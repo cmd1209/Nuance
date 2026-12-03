@@ -1,6 +1,7 @@
 import { Pencil, Trash2 } from "lucide-react";
 import { FORM_GROUPS, FORM_SETTING_LABELS, MAX_SAVED_FORM_CONFIGURATIONS, type SavedFormConfiguration } from "../../domain/form";
 import { CollectionGrid } from "../CollectionGrid";
+import { IngredientCard } from "../IngredientCard";
 import { Button } from "../Button";
 import { FormSettingIcon } from "./FormSettingIcon";
 
@@ -21,18 +22,14 @@ export function SavedFormConfigurations<T extends SavedFormConfiguration>({ item
             <span>{configurations.length}/{MAX_SAVED_FORM_CONFIGURATIONS}</span>
           </div>
           <CollectionGrid items={configurations} className="form-grid--saved" label={`Saved ${FORM_SETTING_LABELS[setting]}`}
-            renderItem={item => <div className="form-study-card">
-              <span className="form-setting__identity">
-                <FormSettingIcon setting={setting} />
-                <span className="form-setting__name">{item.name}</span>
-              </span>
+            renderItem={item => <IngredientCard className="form-study-card" icon={<FormSettingIcon setting={setting} />} name={item.name}>
               <div className="form-study-card__actions">
                 <Button disabled={busy} aria-label={`Edit ${item.name}`} title="Edit study"
                   onClick={() => onOpen(item)} leadingIcon={<Pencil size={16} aria-hidden="true" />} />
                 {onDelete && <Button disabled={busy} aria-label={`Delete ${item.name}`} title="Delete study"
                   onClick={() => onDelete(item)} leadingIcon={<Trash2 size={16} aria-hidden="true" />} />}
               </div>
-            </div>} />
+            </IngredientCard>} />
         </div>;
       })}
       {!items.some(item => (group.settings as readonly string[]).includes(item.setting)) && <p className="form-group__empty">No saved components yet.</p>}

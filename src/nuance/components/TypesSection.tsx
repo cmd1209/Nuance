@@ -17,7 +17,7 @@ import "./types/types.css";
 const WEIGHT_LABELS:Readonly<Record<number,string>>={100:"Thin",200:"Extra Light",300:"Light",400:"Normal",500:"Medium",600:"Semibold",700:"Bold",800:"Extra Bold",900:"Black"};
 const weightLabel=(weight:number)=>`${WEIGHT_LABELS[weight]??"Weight"} (${weight})`;
 
-export function TypesSection({hidden,onViewChange,account,onSignIn,favorites}:{favorites:TypefaceFavorites;hidden:boolean;onViewChange:()=>void;account:Pick<Account,"user"|"authLoading"|"dataLoading">;onSignIn:()=>void}) {
+export function TypesSection({hidden,onViewChange,account,onSignIn,favorites,savedViewRequest=0}:{savedViewRequest?:number;favorites:TypefaceFavorites;hidden:boolean;onViewChange:()=>void;account:Pick<Account,"user"|"authLoading"|"dataLoading">;onSignIn:()=>void}) {
   const [state,dispatch]=useReducer(typesReducer,undefined,createTypesState);
   const [specimenSizes,setSpecimenSizes]=useState<Record<string,number>>({});
   const [specimenModes,setSpecimenModes]=useState<Record<string,"quote"|"alphabet"|"edit">>({});
@@ -25,6 +25,11 @@ export function TypesSection({hidden,onViewChange,account,onSignIn,favorites}:{f
   const [editingText,setEditingText]=useState(false);
   const [specimenWeights,setSpecimenWeights]=useState<Record<string,number>>({});
   const focusPreview=useRef(false);
+  // An explicit library link opens Saved; ordinary section navigation retains its view.
+  useLayoutEffect(()=>{
+    if(!savedViewRequest)return;
+    dispatch({type:"view",view:"saved"});setEditingText(false);
+  },[savedViewRequest]);
   const [saving,setSaving]=useState(false),[notice,setNotice]=useState("");
   const saveInProgress=useRef(false),owner=useRef(account.user?.id),previousOwner=useRef(account.user?.id);
   owner.current=account.user?.id;

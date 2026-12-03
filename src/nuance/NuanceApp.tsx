@@ -15,7 +15,7 @@ import { AppHeader } from "./components/AppHeader";
 import { FormSection } from "./components/FormSection";
 import { TypesSection } from "./components/TypesSection";
 import { DesignsSection } from "./components/DesignsSection";
-import type { DesignCategoryId } from "./domain/categories";
+import type { DesignCategoryId, FoundationSectionId } from "./domain/categories";
 import { applicationReducer, createApplicationState } from "./state/application";
 import { SectionLayout } from "./components/SectionLayout";
 import { SectionNavigation } from "./components/SectionNavigation";
@@ -34,6 +34,7 @@ import "./nuance.css";
 export default function NuanceApp() {
   const [application, dispatchApplication] = useReducer(applicationReducer, undefined, createApplicationState);
   const [state, dispatch] = useReducer(editorReducer, undefined, createEditorState);
+  const [savedViewRequests, setSavedViewRequests] = useState({ types: 0, form: 0 });
   const account = useAccount();
   const favorites = useTypefaceFavorites(account.user?.id);
   const studies = useFormStudies(account.user?.id);
@@ -119,6 +120,10 @@ export default function NuanceApp() {
     dispatch({ type: "section", view });
     navigate("colors");
   }
+  function openSavedFoundation(section: FoundationSectionId) {
+    setSavedViewRequests(previous => ({ ...previous, [section]: previous[section] + 1 }));
+    navigate(section);
+  }
   function rememberEditorTrigger() {
     selectionTrigger.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
   }
@@ -199,10 +204,10 @@ export default function NuanceApp() {
       </section>
       </>}
     </SectionLayout>
-    <TypesSection favorites={favorites} hidden={application.activeSection !== "types"} account={account} onSignIn={() => setAccountOpen(true)} onViewChange={() => main.current?.scrollIntoView({ block: "start", behavior: "instant" })} />
-    <FormSection studies={studies} hidden={application.activeSection !== "form"} account={account} onSignIn={() => setAccountOpen(true)}
+    <TypesSection savedViewRequest={savedViewRequests.types} favorites={favorites} hidden={application.activeSection !== "types"} account={account} onSignIn={() => setAccountOpen(true)} onViewChange={() => main.current?.scrollIntoView({ block: "start", behavior: "instant" })} />
+    <FormSection savedViewRequest={savedViewRequests.form} studies={studies} hidden={application.activeSection !== "form"} account={account} onSignIn={() => setAccountOpen(true)}
       onViewChange={() => main.current?.scrollIntoView({ block: "start", behavior: "instant" })} />
-    <DesignsSection favorites={favorites} studies={studies} hidden={application.activeSection !== "designs" || !designReady} account={account} onVisit={navigate}
+    <DesignsSection favorites={favorites} studies={studies} hidden={application.activeSection !== "designs" || !designReady} account={account} onVisit={openSavedFoundation}
       onSavedColors={() => openColorView("saved")} onExploreColors={() => openColorView("explore")} onSignIn={() => setAccountOpen(true)} />
   </AppShell>;
 }

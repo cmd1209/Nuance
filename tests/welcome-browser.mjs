@@ -136,8 +136,59 @@ try {
     assert.equal(disabled, mask !== 7, `saved ingredient mask ${mask}`);
   }
   await accountPage.getByRole('button', { name: 'View Design', exact: true }).click();
-  await accountPage.locator('.designs-assembly').getByText('Sizing example', { exact: true }).waitFor();
-  assert.equal(await accountPage.locator('.designs-assembly').getByText(font.family, { exact: true }).isVisible(), true);
+  await accountPage.locator('.designs-ingredients').getByText('Sizing example', { exact: true }).waitFor();
+  assert.equal(await accountPage.locator('.designs-ingredients').getByText(font.family, { exact: true }).isVisible(), true);
+  const singleLibrary = { colors, fonts, forms };
+  colors = domain.WADA_PALETTES.slice(0, 8).map(palette => {
+    const document = domain.editorComposition(domain.historicalComposition(palette));
+    return { id: document.id, owner_id: user.id, document, updated_at: new Date().toISOString() };
+  });
+  fonts = domain.TYPEFACES.slice(0, 8).map(typeface => ({ font_id: typeface.id, source: typeface.source, registry_version: domain.TYPEFACE_REGISTRY_VERSION, updated_at: new Date().toISOString() }));
+  const secondStudy = domain.createSizingStudy('33333333-3333-4333-8333-333333333333', 'A longer saved sizing study name for layout review', domain.createSizingConfiguration());
+  forms = [...forms, { id: secondStudy.id, setting: 'sizing', document: secondStudy, updated_at: new Date().toISOString() }];
+  await accountPage.reload();
+  await accountPage.waitForFunction(() => !document.querySelector('[aria-label="View Design"]').disabled);
+  await accountPage.getByRole('button', { name: 'View Design', exact: true }).click();
+  assert.equal(await accountPage.locator('.designs-ingredients .ingredient-card').count(), 18);
+  for (const typeface of domain.TYPEFACES.slice(0, 8)) {
+    const card = accountPage.locator('.designs-ingredients [data-font-id]').filter({ hasText: typeface.family });
+    await card.locator('[style]').waitFor();
+    await accountPage.waitForFunction(id => document.querySelector(`.designs-ingredients [data-font-id="${id}"]`)?.dataset.fontStatus === 'loaded', typeface.id);
+    const family = await card.locator('.ingredient-card__name > span').evaluate(n => getComputedStyle(n).fontFamily);
+    assert.ok(family.includes(typeface.loading.family));
+  }
+
+  assert.equal(await accountPage.locator('.designs-ingredients [draggable]').count(), 0);
+  for (const width of [1545, 1024, 700, 390, 320]) {
+    await accountPage.setViewportSize({ width, height: 1000 });
+    const geometry = await accountPage.locator('.designs-ingredients').evaluate(root => {
+      const color = root.children[0].getBoundingClientRect(), type = root.children[1].getBoundingClientRect(), form = root.children[2].getBoundingClientRect();
+      return { overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth, color: { x: color.x, y: color.y, bottom: color.bottom }, type: { x: type.x, y: type.y, bottom: type.bottom }, form: { y: form.y }, cards: [...root.querySelectorAll('.ingredient-card')].map(n => n.scrollWidth > n.clientWidth) };
+    });
+    assert.equal(geometry.overflow, false);
+    assert.ok(geometry.cards.every(overflow => !overflow));
+    if (width > 700) { assert.ok(geometry.type.x > geometry.color.x); assert.equal(geometry.color.y, geometry.type.y); }
+    assert.ok(geometry.form.y >= Math.max(geometry.color.bottom, geometry.type.bottom));
+    if ([1545, 390].includes(width)) await accountPage.screenshot({ path: join(artifacts, `design-${width}-dark.png`), fullPage: true });
+  }
+  await accountPage.getByRole('button', { name: 'Switch to light theme' }).click();
+  await accountPage.screenshot({ path: join(artifacts, 'design-320-light.png'), fullPage: true });
+  await accountPage.setViewportSize({ width: 1545, height: 1000 });
+  await accountPage.getByRole('button', { name: 'Edit saved colors', exact: true }).click();
+  assert.equal(await accountPage.getByRole('tab', { name: 'Saved', exact: true }).getAttribute('aria-selected'), 'true');
+  for (const [label, section] of [['Edit saved typefaces', 'Type'], ['Edit saved Form components', 'Form']]) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      await nav(accountPage).getByRole('button', { name: 'Design', exact: true }).click();
+      await accountPage.getByRole('button', { name: label, exact: true }).click();
+      assert.equal(await accountPage.getByRole('heading', { name: section, level: 1, exact: true }).isVisible(), true);
+      assert.equal(await accountPage.getByRole('tab', { name: 'Saved', exact: true }).getAttribute('aria-selected'), 'true');
+      await accountPage.getByRole('tab', { name: 'Explore', exact: true }).click();
+    }
+  }
+  ({ colors, fonts, forms } = singleLibrary);
+  await accountPage.reload();
+  await accountPage.waitForFunction(() => !document.querySelector('[aria-label="View Design"]').disabled);
+  await accountPage.getByRole('button', { name: 'View Design', exact: true }).click();
   await nav(accountPage).getByRole('button', { name: 'Type', exact: true }).click();
   await accountPage.getByRole('tab', { name: 'Saved', exact: true }).click();
   accountPage.on('dialog', dialog => dialog.accept());

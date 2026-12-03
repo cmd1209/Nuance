@@ -36,7 +36,7 @@ The initial application view is `welcome`, separate from the four creative desti
 
 Form currently persists Sizing studies only; one saved Sizing study satisfies the Form requirement. The existing Form migrations are required, with no new database schema for welcome. A loading or failed library never grants access; the corresponding Saved view provides retry controls.
 
-Design remains an assembly foundation. It lists actual saved palette, font and Form-study names from the shared libraries and links to the creative sections. It does not yet select ingredients, generate a preview or export a design system.
+Design remains an assembly foundation. Saved Color and Type occupy the first two columns, followed by Form across the full width with its categories in a two-column grid. All ingredients use the shared compact `IngredientCard`, also used by Saved Form. Color cards display full-width color strips, with palette attribution in tooltips and accessible labels; Type and Form use their existing icons and saved names. On phones the columns stack in Color → Type → Form order. Header edit icons open the corresponding Saved views. Type and Form receive explicit view requests so repeated library links reopen Saved while ordinary navigation retains each workspace and its draft. There is no ingredient-selection state, drag interaction, generated preview or export in this layout phase.
 
 ## Navigation, focus, and persistence
 

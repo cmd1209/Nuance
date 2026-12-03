@@ -20,8 +20,8 @@ import "./form/form.css";
 
 const GUEST_ACCOUNT = { user: null, authLoading: false };
 
-export function FormSection({ hidden, onViewChange, account = GUEST_ACCOUNT, onSignIn = () => {}, studies }: {
-  studies: FormStudies; hidden: boolean; onViewChange: () => void;
+export function FormSection({ hidden, onViewChange, account = GUEST_ACCOUNT, onSignIn = () => {}, studies, savedViewRequest = 0 }: {
+  savedViewRequest?: number; studies: FormStudies; hidden: boolean; onViewChange: () => void;
   account?: Pick<Account, "user" | "authLoading">; onSignIn?: () => void;
 }) {
   const [view, setView] = useState<CreativeView>("explore");
@@ -40,6 +40,10 @@ export function FormSection({ hidden, onViewChange, account = GUEST_ACCOUNT, onS
   const activeStudy = documents.find(item => item.id === editingId);
   const focusSaved = useRef(false);
   const focusEditor = useRef(false);
+  useLayoutEffect(() => {
+    if (!savedViewRequest) return;
+    setView("saved"); setDialog(null); setNotice("");
+  }, [savedViewRequest]);
   useEffect(() => {
     if (previousOwner.current && previousOwner.current !== account.user?.id) {
       setSizing(createSizingConfiguration()); setResetSizing(createSizingConfiguration());

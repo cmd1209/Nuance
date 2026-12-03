@@ -786,10 +786,11 @@ function designsMarkup(account: Account) {
 
 test("Design presents three ingredients without creative tabs, fake selections, or export controls", () => {
   const markup = designsMarkup(accountFixture());
-  assert.match(markup, /Your Design/);
-  assert.equal((markup.match(/class="designs-ingredient"/g) ?? []).length, 3);
+  assert.match(markup, /id="design-colors-heading">Color/);
+  assert.ok(markup.indexOf('id="design-types-heading"') < markup.indexOf('id="design-form-heading"'));
+  assert.equal((markup.match(/class="designs-ingredient(?: designs-ingredient--form)?"/g) ?? []).length, 3);
   assert.match(markup, /No saved palettes yet/);
-  assert.match(markup, /Explore colors/);
+  assert.match(markup, /aria-label="Edit saved colors"/);
   assert.ok(!markup.includes('role="tab'));
   assert.ok(!markup.includes('palette-card'));
   assert.ok(!markup.includes('<select'));
@@ -803,9 +804,11 @@ test("Design presents three ingredients without creative tabs, fake selections, 
 test("Designs derives available palette names and counts from actual saved records", () => {
   const composition = fixture();
   const markup = designsMarkup(accountFixture({ saved: [{ id: composition.id, updatedAt: composition.updatedAt, composition }] }));
-  assert.match(markup, /1 saved palette available/);
+  assert.match(markup, /designs-ingredient__count">1 saved/);
+  for (const color of composition.colors) assert.ok(markup.includes(color.hex));
+  assert.ok(!markup.includes("draggable="));
   assert.ok(markup.includes(paletteAttribution(composition)));
-  assert.match(markup, /View saved colors/);
+  assert.match(markup, /aria-label="Edit saved colors"/);
   assert.ok(!markup.includes('No saved palettes yet'));
 });
 

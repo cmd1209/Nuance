@@ -1389,42 +1389,121 @@
     color: var(--color-text-tertiary);
 }
 
-/* Designs groups saved ingredients without introducing a second tool editor. */
-.designs-ingredients {
+/* Compact identity rows shared by saved Form and Design ingredients. */
+.ingredient-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--gap-sm);
+    min-width: 0;
+    min-height: 72px;
+    height: 100%;
+    padding: var(--padding-md);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-card);
+    background: var(--color-bg-surface);
+}
+
+.ingredient-card__identity {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--gap-sm);
+    min-width: 0;
+    font-size: var(--body-sm-font-size);
+    line-height: var(--body-sm-line-height);
+}
+
+.ingredient-card__identity > svg {
+    flex-shrink: 0;
+}
+
+.ingredient-card__name {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+/* Saved Color and Type sit above Form's two-column category grid. */
+.designs-ingredients,
+.designs-form-groups {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--gap-2xl);
-    margin: var(--gap-xl) 0 0;
-    padding: 0;
-    list-style: none;
 }
 
-.designs-ingredient {
+.designs-ingredient,
+.designs-form-group {
     display: flex;
     flex-direction: column;
-    align-items: flex-start;
     min-width: 0;
     gap: var(--gap-lg);
 }
 
-.designs-ingredient p,
-.designs-saved-colors {
+.designs-ingredient--form {
+    grid-column: 1 / -1;
+}
+
+.designs-ingredient__heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--gap-md);
+}
+
+.designs-ingredient__actions {
+    display: flex;
+    align-items: center;
+    gap: var(--gap-xs);
+}
+
+.designs-ingredient__actions .nuance-button {
+    min-width: var(--size-target-min);
+    min-height: var(--size-target-min);
+    padding: var(--padding-sm);
+}
+
+.designs-ingredient__count {
+    flex-shrink: 0;
+    color: var(--color-text-tertiary);
+    font-size: var(--caption-font-size);
+    line-height: var(--caption-line-height);
+}
+
+.designs-ingredient p {
     margin: 0;
     font-size: var(--body-sm-font-size);
     line-height: var(--body-sm-line-height);
 }
 
-.designs-saved-colors {
-    display: flex;
-    flex-direction: column;
-    gap: var(--gap-sm);
-    padding: 0;
+.designs-ingredient__empty {
     color: var(--color-text-tertiary);
-    list-style: none;
+}
+
+.collection-grid.designs-ingredient-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--gap-md);
+}
+
+.ingredient-card.designs-color-swatches {
+    align-items: stretch;
+    gap: 0;
+    padding: 0;
+    overflow: hidden;
+}
+
+.designs-color-swatches span {
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+@media (max-width: 1024px) {
+    .collection-grid.designs-ingredient-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
 }
 
 @media (max-width: 700px) {
-    .designs-ingredients {
+    .designs-ingredients,
+    .designs-form-groups {
         grid-template-columns: minmax(0, 1fr);
     }
 }
