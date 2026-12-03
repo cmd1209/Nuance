@@ -1,4 +1,4 @@
-import { emptyFormStudies, emptyTypefaceFavorites } from "./libraryFixtures";
+import { emptySavedDesigns, emptyFormStudies, emptyTypefaceFavorites } from "./libraryFixtures";
 import { applicationReducer, createApplicationState } from "../src/nuance/state/application";
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -780,18 +780,20 @@ test("Form allows two configurations per component and updates at capacity", () 
 });
 
 function designsMarkup(account: Account) {
-  return renderToStaticMarkup(createElement(DesignsSection, { favorites: emptyTypefaceFavorites, studies: emptyFormStudies, account, hidden: false, onSavedColors: noop,
+  return renderToStaticMarkup(createElement(DesignsSection, { designs: emptySavedDesigns, favorites: emptyTypefaceFavorites, studies: emptyFormStudies, account, hidden: false, onSavedColors: noop,
     onExploreColors: noop, onVisit: noop, onSignIn: noop }));
 }
 
-test("Design presents three ingredients without creative tabs, fake selections, or export controls", () => {
+test("Design presents ingredient groups and preview controls without creative editor tabs or export controls", () => {
   const markup = designsMarkup(accountFixture());
   assert.match(markup, /id="design-colors-heading">Color/);
   assert.ok(markup.indexOf('id="design-types-heading"') < markup.indexOf('id="design-form-heading"'));
   assert.equal((markup.match(/class="designs-ingredient(?: designs-ingredient--form)?"/g) ?? []).length, 3);
   assert.match(markup, /No saved palettes yet/);
   assert.match(markup, /aria-label="Edit saved colors"/);
-  assert.ok(!markup.includes('role="tab'));
+  assert.ok(!markup.includes('id="designs-explore-tab"'));
+  assert.match(markup, /aria-label="Design workspace"/);
+  assert.match(markup, /aria-label="Preview template"/);
   assert.ok(!markup.includes('palette-card'));
   assert.ok(!markup.includes('<select'));
   assert.ok(!markup.includes('Export'));
@@ -801,13 +803,12 @@ test("Design presents three ingredients without creative tabs, fake selections, 
   assert.match(failed, /role="alert"/); assert.match(failed, /Try again/);
 });
 
-test("Designs derives available palette names and counts from actual saved records", () => {
+test("Design derives palette availability from saved records and presents one compact chooser", () => {
   const composition = fixture();
   const markup = designsMarkup(accountFixture({ saved: [{ id: composition.id, updatedAt: composition.updatedAt, composition }] }));
   assert.match(markup, /designs-ingredient__count">1 saved/);
-  for (const color of composition.colors) assert.ok(markup.includes(color.hex));
+  assert.match(markup, /role="combobox"[^>]*aria-label="Color palette"/);
   assert.ok(!markup.includes("draggable="));
-  assert.ok(markup.includes(paletteAttribution(composition)));
   assert.match(markup, /aria-label="Edit saved colors"/);
   assert.ok(!markup.includes('No saved palettes yet'));
 });
@@ -869,4 +870,93 @@ test("Welcome is the initial home and presents actionable ingredients with a dis
   assert.ok(!unlocked.includes("Not available yet"));
   const navigation = renderToStaticMarkup(createElement(Navigation, { activeSection: "colors", designReady: true }));
   assert.ok(!navigation.includes('disabled=""'));
+});
+
+import { createDesignSelection, designSelectionReducer, reconcileDesignSelection } from "../src/nuance/state/design";
+
+test("Design choices replace within their own ingredient group and keep source libraries untouched", () => {
+  const initial = createDesignSelection("alice");
+  let state = designSelectionReducer(initial, { type: "color", ownerId: "alice", id: "palette-1" });
+  state = designSelectionReducer(state, { type: "typeface", ownerId: "alice", id: "font-1" });
+  state = designSelectionReducer(state, { type: "form", ownerId: "alice", setting: "sizing", id: "size-1" });
+  state = designSelectionReducer(state, { type: "form", ownerId: "alice", setting: "spacing", id: "space-1" });
+  state = designSelectionReducer(state, { type: "color", ownerId: "alice", id: "palette-2" });
+  state = designSelectionReducer(state, { type: "form", ownerId: "alice", setting: "sizing", id: "size-2" });
+  assert.deepEqual(state, { ownerId: "alice", colorId: "palette-2", typefaceId: "font-1", formIds: { sizing: "size-2", spacing: "space-1" } });
+  assert.deepEqual(initial, createDesignSelection("alice"));
+  assert.equal(designSelectionReducer(state, { type: "color", ownerId: "alice", id: "palette-2" }), state, "Choosing the same option leaves the selection unchanged");
+});
+
+test("Design choices discard removed ingredients and never cross account ownership", () => {
+  const selected = { ownerId: "alice", colorId: "palette", typefaceId: "font", formIds: { sizing: "size", spacing: "space" } };
+  const libraries = { colors: [{ id: "palette" }], typefaces: [{ id: "font" }], forms: [{ id: "size", setting: "sizing" as const }, { id: "space", setting: "spacing" as const }] };
+  assert.equal(reconcileDesignSelection(selected, "alice", libraries), selected, "Stable saved IDs preserve choices through edits and navigation");
+  const cleared = designSelectionReducer(selected, { type: "sync", ownerId: "alice", libraries: { ...libraries, typefaces: [], forms: [{ id: "space", setting: "spacing" }] } });
+  assert.deepEqual(cleared, { ownerId: "alice", colorId: "palette", typefaceId: null, formIds: { spacing: "space" } });
+  assert.deepEqual(reconcileDesignSelection(cleared, "alice", libraries), cleared, "Readding a deleted ingredient does not silently reselect it");
+  assert.deepEqual(reconcileDesignSelection(selected, "bob", libraries), createDesignSelection("bob"));
+  assert.deepEqual(reconcileDesignSelection(selected, null, libraries), createDesignSelection(null));
+  assert.deepEqual(designSelectionReducer(selected, { type: "typeface", ownerId: "bob", id: "font-2" }), { ...createDesignSelection("bob"), typefaceId: "font-2" });
+});
+
+
+import { previewColors, previewContrast, previewSizing } from "../src/nuance/domain/designPreview";
+import { createSizingStudy } from "../src/nuance/domain/formStudies";
+
+test("Preview palette roles keep text readable without changing saved colors", () => {
+  for (const hexes of [["#000000", "#101010", "#222222"], ["#FFFFFF", "#EEEEEE", "#DDDDDD"], ["#777777", "#787878", "#797979"], ["#F05A28", "#004E64", "#F4D35E"]]) {
+    const composition = createComposition(hexes, "Preview contrast test");
+    const before = serializeComposition(composition);
+    const theme = previewColors(composition);
+    assert.ok(previewContrast(theme.background, theme.ink) >= 4.5);
+    assert.ok(previewContrast(theme.surface, theme.ink) >= 4.5);
+    assert.ok(previewContrast(theme.surface, theme.muted) >= 4.5);
+    assert.ok(previewContrast(theme.accent, theme.accentInk) >= 4.5);
+    assert.ok(hexes.includes(theme.accent));
+    assert.equal(serializeComposition(composition), before);
+  }
+});
+
+test("Preview dimensions derive from saved Sizing tokens and remain usable for extreme scales", () => {
+  const defaultScale = previewSizing();
+  const study = createSizingStudy(crypto.randomUUID(), "Compact", { ...createSizingConfiguration(), maxSize: 72, steps: 8, precision: 2 });
+  const before = JSON.stringify(study);
+  assert.notDeepEqual(previewSizing(study), defaultScale);
+  assert.equal(JSON.stringify(study), before);
+  for (const maxSize of [12, 4096]) {
+    const extreme = createSizingStudy(crypto.randomUUID(), "Extreme", { ...createSizingConfiguration(), maxSize });
+    const scale = previewSizing(extreme);
+    assert.ok(scale.gap >= 6 && scale.gap <= 20);
+    assert.ok(scale.padding >= 12 && scale.padding <= 32);
+    assert.ok(scale.control >= 30 && scale.control <= 48);
+  }
+});
+
+
+import { readDesign, validDesignName, MAX_SAVED_DESIGNS } from "../src/nuance/domain/designs";
+import { readSavedDesign } from "../src/nuance/account/designRepository";
+import { selectTypeface } from "../src/nuance/domain/typefaces";
+
+test("saved designs snapshot all ingredients and validate their format", () => {
+  const source = { schemaVersion: 1, id: "44444444-4444-4444-8444-444444444444", name: "  My design  ", template: "dashboard",
+    color: fixture(), typeface: selectTypeface("google-fonts:inter"), forms: [createSizingStudy("55555555-5555-4555-8555-555555555555", "Sizing", createSizingConfiguration())] };
+  const saved = readDesign(source);
+  assert.equal(MAX_SAVED_DESIGNS, 4);
+  assert.equal(saved.name, "My design");
+  assert.equal(saved.template, "dashboard");
+  assert.deepEqual(readDesign(JSON.parse(JSON.stringify(saved))), saved);
+  assert.notEqual(saved.color, source.color);
+  assert.notEqual(saved.forms[0], source.forms[0]);
+  source.forms[0].name = "Changed source";
+  source.color.colors[0].hex = "#FFFFFF";
+  assert.equal(saved.forms[0].name, "Sizing");
+  assert.notEqual(saved.color.colors[0].hex, source.color.colors[0].hex);
+  assert.equal(validDesignName(" "), false);
+  assert.equal(validDesignName("x".repeat(81)), false);
+  for (const patch of [{ id: "bad" }, { schemaVersion: 2 }, { name: "" }, { template: "unknown" }, { forms: [] },
+    { forms: [saved.forms[0], saved.forms[0]] }, { color: {} }, { typeface: { ...saved.typeface, fontId: "missing" } },
+    { typeface: { ...saved.typeface, fontWeight: 123 } }]) assert.throws(() => readDesign({ ...saved, ...patch }));
+  assert.deepEqual(readSavedDesign({ id: saved.id, document: saved, updated_at: "2026-12-03T12:00:00Z" }).document, saved);
+  assert.throws(() => readSavedDesign({ id: "mismatch", document: saved, updated_at: "2026-12-03T12:00:00Z" }));
+  assert.throws(() => readSavedDesign({ id: saved.id, document: saved, updated_at: "invalid" }));
 });

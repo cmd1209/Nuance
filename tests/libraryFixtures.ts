@@ -8,3 +8,7 @@ export const emptyFormStudies: FormStudies = {
 export const emptyTypefaceFavorites: TypefaceFavorites = {
   saved: [], loading: false, error: "", refresh: async () => {}, save: async () => {}, remove: async () => {},
 };
+
+export const emptySavedDesigns: import("../src/nuance/account/useSavedDesigns").SavedDesigns = {
+  saved: [], loading: false, error: "", refresh: async () => {}, save: unavailable, remove: async () => {},
+};

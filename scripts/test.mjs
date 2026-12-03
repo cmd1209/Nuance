@@ -19,6 +19,6 @@ try {
   await build({ entryPoints:["tests/typefaces.test.ts"], outfile:typefaces, bundle:true, platform:"node", format:"esm", define:{"import.meta.env":"{}","window.location.href":JSON.stringify("http://localhost/")} });
   const formStudies = join(directory, "form-studies.test.mjs");
   await build({ entryPoints: ["tests/form-studies.test.ts"], outfile: formStudies, bundle: true, platform: "node", format: "esm" });
-  const result = spawnSync(process.execPath, ["--test", outfile, werner, unified, typefaces, formStudies, "tests/account-database.test.mjs", "tests/avatar-database.test.mjs", "tests/typeface-database.test.mjs", "tests/form-studies-database.test.mjs"], { stdio: "inherit" });
+  const result = spawnSync(process.execPath, ["--test", outfile, werner, unified, typefaces, formStudies, "tests/account-database.test.mjs", "tests/avatar-database.test.mjs", "tests/typeface-database.test.mjs", "tests/form-studies-database.test.mjs", "tests/designs-database.test.mjs"], { stdio: "inherit" });
   process.exitCode = result.status ?? 1;
 } finally { await rm(directory, { recursive: true, force: true }); }

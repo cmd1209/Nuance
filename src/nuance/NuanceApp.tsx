@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useReducer, useRef, useState }
 import { HeartPlus, RotateCcw } from "lucide-react";
 import { useAccount, accountError } from "./account/useAccount";
 import { useTypefaceFavorites } from "./account/useTypefaceFavorites";
+import { useSavedDesigns } from "./account/useSavedDesigns";
 import { useFormStudies } from "./account/useFormStudies";
 import { designIsReady } from "./domain/designReadiness";
 import { WelcomeScreen } from "./components/WelcomeScreen";
@@ -38,13 +39,14 @@ export default function NuanceApp() {
   const account = useAccount();
   const favorites = useTypefaceFavorites(account.user?.id);
   const studies = useFormStudies(account.user?.id);
-  const designReady = designIsReady({
+  const designs = useSavedDesigns(account.user?.id);
+  const designReady = (!!account.user && !designs.loading && !designs.error && designs.saved.length > 0) || designIsReady({
     signedIn: !!account.user,
     loading: account.authLoading || account.dataLoading || favorites.loading || studies.loading,
     error: !!(account.error || favorites.error || studies.error),
     colors: account.saved.length, fonts: favorites.saved.length, forms: studies.saved.length,
   });
-  const returning = !!account.user && (account.saved.length > 0 || favorites.saved.length > 0 || studies.saved.length > 0);
+  const returning = !!account.user && (account.saved.length > 0 || favorites.saved.length > 0 || studies.saved.length > 0 || designs.saved.length > 0);
   const welcome = application.activeSection === "welcome";
   useEffect(() => {
     if (application.activeSection === "designs" && !designReady) dispatchApplication({ type: "navigate", section: "welcome" });
@@ -207,7 +209,7 @@ export default function NuanceApp() {
     <TypesSection savedViewRequest={savedViewRequests.types} favorites={favorites} hidden={application.activeSection !== "types"} account={account} onSignIn={() => setAccountOpen(true)} onViewChange={() => main.current?.scrollIntoView({ block: "start", behavior: "instant" })} />
     <FormSection savedViewRequest={savedViewRequests.form} studies={studies} hidden={application.activeSection !== "form"} account={account} onSignIn={() => setAccountOpen(true)}
       onViewChange={() => main.current?.scrollIntoView({ block: "start", behavior: "instant" })} />
-    <DesignsSection favorites={favorites} studies={studies} hidden={application.activeSection !== "designs" || !designReady} account={account} onVisit={openSavedFoundation}
+    <DesignsSection designs={designs} favorites={favorites} studies={studies} hidden={application.activeSection !== "designs" || !designReady} account={account} onVisit={openSavedFoundation}
       onSavedColors={() => openColorView("saved")} onExploreColors={() => openColorView("explore")} onSignIn={() => setAccountOpen(true)} />
   </AppShell>;
 }

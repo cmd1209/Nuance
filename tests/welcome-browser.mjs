@@ -95,6 +95,7 @@ try {
   const composition = domain.editorComposition(domain.historicalComposition(domain.WADA_PALETTES[0]));
   const study = domain.createSizingStudy('22222222-2222-4222-8222-222222222222', 'Sizing example', domain.createSizingConfiguration());
   const font = domain.TYPEFACES[0];
+  let savedDesigns = [], failDesignSave = false;
   let colors = [], fonts = [], forms = [], failForms = false, releaseForm;
   await signed.route('**/*', async route => {
     const request = route.request(), url = new URL(request.url());
@@ -104,6 +105,19 @@ try {
     if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
     if (url.pathname.endsWith('/user')) return reply(user);
     if (url.pathname.endsWith('/profiles')) return reply([{ id: user.id, display_name: 'Welcome test' }]);
+    if (url.pathname.endsWith('/designs')) {
+      const id = url.searchParams.get('id')?.replace(/^eq\./, '');
+      if (request.method() === 'POST' || request.method() === 'PATCH') {
+        const body = request.postDataJSON();
+        if (failDesignSave) return reply({ message: 'Test design save failure' }, 500);
+        if (request.method() === 'POST' && savedDesigns.length >= 4) return reply({ message: 'Four designs maximum' }, 400);
+        const row = { id: body.id || id, document: body.document, updated_at: new Date().toISOString() };
+        savedDesigns = [row, ...savedDesigns.filter(item => item.id !== row.id)];
+        return reply(row);
+      }
+      if (request.method() === 'DELETE') { savedDesigns = savedDesigns.filter(item => item.id !== id); return reply(null); }
+      return reply(savedDesigns);
+    }
     if (url.pathname.endsWith('/compositions')) return reply(colors);
     if (url.pathname.endsWith('/form_studies')) {
       if (releaseForm) { const wait = releaseForm; releaseForm = undefined; await wait; }
@@ -136,44 +150,136 @@ try {
     assert.equal(disabled, mask !== 7, `saved ingredient mask ${mask}`);
   }
   await accountPage.getByRole('button', { name: 'View Design', exact: true }).click();
-  await accountPage.locator('.designs-ingredients').getByText('Sizing example', { exact: true }).waitFor();
-  assert.equal(await accountPage.locator('.designs-ingredients').getByText(font.family, { exact: true }).isVisible(), true);
+  await accountPage.getByRole('combobox', { name: 'Sizing configuration', exact: true }).click();
+  await accountPage.getByRole('option', { name: 'Sizing example', exact: true }).waitFor();
+  await accountPage.getByRole('combobox', { name: 'Sizing configuration', exact: true }).press('Escape');
+  await accountPage.getByRole('combobox', { name: 'Typeface', exact: true }).click();
+  assert.equal(await accountPage.getByRole('option', { name: font.family, exact: true }).isVisible(), true);
+  await accountPage.getByRole('combobox', { name: 'Typeface', exact: true }).press('Escape');
   const singleLibrary = { colors, fonts, forms };
   colors = domain.WADA_PALETTES.slice(0, 8).map(palette => {
     const document = domain.editorComposition(domain.historicalComposition(palette));
     return { id: document.id, owner_id: user.id, document, updated_at: new Date().toISOString() };
   });
   fonts = domain.TYPEFACES.slice(0, 8).map(typeface => ({ font_id: typeface.id, source: typeface.source, registry_version: domain.TYPEFACE_REGISTRY_VERSION, updated_at: new Date().toISOString() }));
-  const secondStudy = domain.createSizingStudy('33333333-3333-4333-8333-333333333333', 'A longer saved sizing study name for layout review', domain.createSizingConfiguration());
+  const secondStudy = domain.createSizingStudy('33333333-3333-4333-8333-333333333333', 'A longer saved sizing study name for layout review', { ...domain.createSizingConfiguration(), maxSize: 72, steps: 8, precision: 2 });
   forms = [...forms, { id: secondStudy.id, setting: 'sizing', document: secondStudy, updated_at: new Date().toISOString() }];
   await accountPage.reload();
   await accountPage.waitForFunction(() => !document.querySelector('[aria-label="View Design"]').disabled);
   await accountPage.getByRole('button', { name: 'View Design', exact: true }).click();
-  assert.equal(await accountPage.locator('.designs-ingredients .ingredient-card').count(), 18);
-  for (const typeface of domain.TYPEFACES.slice(0, 8)) {
-    const card = accountPage.locator('.designs-ingredients [data-font-id]').filter({ hasText: typeface.family });
-    await card.locator('[style]').waitFor();
-    await accountPage.waitForFunction(id => document.querySelector(`.designs-ingredients [data-font-id="${id}"]`)?.dataset.fontStatus === 'loaded', typeface.id);
-    const family = await card.locator('.ingredient-card__name > span').evaluate(n => getComputedStyle(n).fontFamily);
-    assert.ok(family.includes(typeface.loading.family));
-  }
-
+  const design = accountPage.locator('.designs-ingredients');
+  const colorChoices = design.getByRole('combobox', { name: 'Color palette', exact: true });
+  const typeChoices = design.getByRole('combobox', { name: 'Typeface', exact: true });
+  const sizingChoices = design.getByRole('combobox', { name: 'Sizing configuration', exact: true });
+  assert.equal(await design.getByRole('combobox').count(), 3);
+  assert.equal(await design.getByRole('listbox').count(), 0);
   assert.equal(await accountPage.locator('.designs-ingredients [draggable]').count(), 0);
+  async function choose(control, index) {
+    await control.click();
+    await design.getByRole('listbox').getByRole('option').nth(index).click();
+    assert.equal(await design.getByRole('listbox').count(), 0);
+  }
+  await colorChoices.click();
+  assert.equal(await design.getByRole('listbox').getByRole('option').count(), 8);
+  await accountPage.screenshot({ path: join(artifacts, 'design-palette-dropdown.png'), fullPage: true });
+  await colorChoices.press('Escape');
+  await choose(colorChoices, 0);
+  const firstPreviewBackground = await accountPage.locator('.design-preview-surface').evaluate(n => n.style.getPropertyValue('--preview-bg'));
+  await choose(colorChoices, 1);
+  assert.notEqual(await accountPage.locator('.design-preview-surface').evaluate(n => n.style.getPropertyValue('--preview-bg')), firstPreviewBackground);
+  await colorChoices.press('ArrowDown');
+  await colorChoices.press('ArrowDown');
+  await colorChoices.press('Enter');
+  assert.equal(await colorChoices.getAttribute('data-value'), colors[2].id);
+  await typeChoices.press('Space');
+  await typeChoices.press('ArrowDown');
+  await typeChoices.press('Enter');
+  assert.equal(await typeChoices.getAttribute('data-value'), domain.TYPEFACES[1].id);
+  await typeChoices.press('Enter');
+  await typeChoices.press('Home');
+  await typeChoices.press('Escape');
+  assert.equal(await typeChoices.getAttribute('data-value'), domain.TYPEFACES[1].id, 'Escape cancels rather than changing the selection');
+  await typeChoices.press('Enter');
+  await typeChoices.press('Enter');
+  assert.equal(await typeChoices.getAttribute('data-value'), domain.TYPEFACES[1].id, 'Reopening starts on the selected option');
+  await typeChoices.press('m');
+  await typeChoices.press('Escape');
+  await typeChoices.press('Enter');
+  await typeChoices.press('Tab');
+  assert.equal(await typeChoices.getAttribute('aria-expanded'), 'false', 'Tab dismisses the menu');
+  await sizingChoices.click();
+  await colorChoices.click();
+  assert.equal(await sizingChoices.getAttribute('aria-expanded'), 'false', 'Clicking outside closes a menu');
+  await colorChoices.press('Escape');
+  await choose(sizingChoices, 0);
+  const firstPreviewGap = await accountPage.locator('.design-preview-surface').evaluate(n => n.style.getPropertyValue('--preview-gap'));
+  await choose(sizingChoices, 1);
+  assert.notEqual(await accountPage.locator('.design-preview-surface').evaluate(n => n.style.getPropertyValue('--preview-gap')), firstPreviewGap);
+  await nav(accountPage).getByRole('button', { name: 'Color', exact: true }).click();
+  await nav(accountPage).getByRole('button', { name: 'Design', exact: true }).click();
+  assert.equal(await colorChoices.getAttribute('data-value'), colors[2].id);
+  assert.equal(await typeChoices.getAttribute('data-value'), domain.TYPEFACES[1].id);
+  assert.equal(await sizingChoices.getAttribute('data-value'), secondStudy.id);
+  const previewSurface = accountPage.locator('.design-preview-surface');
+  const selectedIds = await design.locator('[role=combobox]').evaluateAll(nodes => nodes.map(n => n.dataset.value));
+  await accountPage.waitForFunction(() => document.querySelector('.design-preview-surface')?.dataset.fontStatus === 'loaded');
+  const previewFont = await accountPage.locator('.preview-hero-title').evaluate(n => getComputedStyle(n).fontFamily);
+  assert.ok(previewFont.includes(domain.TYPEFACES[1].loading.family));
+  const selectedStyle = await previewSurface.getAttribute('style');
+  await accountPage.getByRole('tab', { name: 'Dashboard', exact: true }).click();
+  assert.equal(await previewSurface.getAttribute('data-template'), 'dashboard');
+  assert.equal(await previewSurface.getAttribute('style'), selectedStyle);
+  assert.deepEqual(await design.locator('[role=combobox]').evaluateAll(nodes => nodes.map(n => n.dataset.value)), selectedIds);
+  await accountPage.screenshot({ path: join(artifacts, 'design-dashboard-desktop.png'), fullPage: true });
+  await accountPage.getByRole('tab', { name: 'Landing page', exact: true }).click();
+  assert.equal(await previewSurface.getAttribute('data-template'), 'landing');
+
+
   for (const width of [1545, 1024, 700, 390, 320]) {
     await accountPage.setViewportSize({ width, height: 1000 });
-    const geometry = await accountPage.locator('.designs-ingredients').evaluate(root => {
-      const color = root.children[0].getBoundingClientRect(), type = root.children[1].getBoundingClientRect(), form = root.children[2].getBoundingClientRect();
-      return { overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth, color: { x: color.x, y: color.y, bottom: color.bottom }, type: { x: type.x, y: type.y, bottom: type.bottom }, form: { y: form.y }, cards: [...root.querySelectorAll('.ingredient-card')].map(n => n.scrollWidth > n.clientWidth) };
+    if (width <= 1024) await accountPage.getByRole('tab', { name: 'Choose', exact: true }).click();
+    const geometry = await accountPage.locator('.designs-workspace').evaluate(root => {
+      const color = root.querySelector('[aria-labelledby="design-colors-heading"]').getBoundingClientRect();
+      const type = root.querySelector('[aria-labelledby="design-types-heading"]').getBoundingClientRect();
+      const form = root.querySelector('[aria-labelledby="design-form-heading"]').getBoundingClientRect();
+      const preview = root.querySelector('.designs-preview-panel').getBoundingClientRect();
+      return { overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth, color: { x: color.x, y: color.y, bottom: color.bottom }, type: { x: type.x, y: type.y, bottom: type.bottom }, form: { y: form.y }, preview: { x: preview.x }, cards: [...root.querySelectorAll('.ingredient-card')].map(n => n.scrollWidth > n.clientWidth) };
     });
     assert.equal(geometry.overflow, false);
     assert.ok(geometry.cards.every(overflow => !overflow));
-    if (width > 700) { assert.ok(geometry.type.x > geometry.color.x); assert.equal(geometry.color.y, geometry.type.y); }
-    assert.ok(geometry.form.y >= Math.max(geometry.color.bottom, geometry.type.bottom));
+    assert.equal(geometry.color.x, geometry.type.x);
+    assert.ok(geometry.type.y >= geometry.color.bottom);
+    assert.ok(geometry.form.y >= geometry.type.bottom);
+    if (width > 1024) {
+      assert.ok(geometry.preview.x > geometry.color.x);
+      assert.equal(await accountPage.locator('.designs-preview-panel').evaluate(n => getComputedStyle(n).position), 'sticky');
+    } else {
+      if (width === 390) await accountPage.screenshot({ path: join(artifacts, 'design-choose-dropdowns-phone.png'), fullPage: true });
+      assert.equal(await accountPage.locator('.designs-preview-panel').isVisible(), false);
+      await accountPage.getByRole('tab', { name: 'Preview', exact: true }).click();
+      assert.equal(await accountPage.locator('.designs-preview-panel').isVisible(), true);
+      assert.equal(await design.isVisible(), false);
+      assert.deepEqual(await design.locator('[role=combobox]').evaluateAll(nodes => nodes.map(n => n.dataset.value)), selectedIds);
+    }
+    assert.equal(await accountPage.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth), false);
     if ([1545, 390].includes(width)) await accountPage.screenshot({ path: join(artifacts, `design-${width}-dark.png`), fullPage: true });
+    await accountPage.getByRole('tab', { name: 'Dashboard', exact: true }).click();
+    assert.equal(await previewSurface.getAttribute('data-template'), 'dashboard');
+    assert.equal(await accountPage.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth), false);
+    if (width === 390) {
+      await accountPage.getByRole('tab', { name: 'Choose', exact: true }).click();
+      await accountPage.getByRole('tab', { name: 'Preview', exact: true }).click();
+      assert.equal(await previewSurface.getAttribute('data-template'), 'dashboard');
+    }
+    if (width === 390) await accountPage.screenshot({ path: join(artifacts, 'design-dashboard-phone.png'), fullPage: true });
+    await accountPage.getByRole('tab', { name: 'Landing page', exact: true }).click();
   }
   await accountPage.getByRole('button', { name: 'Switch to light theme' }).click();
   await accountPage.screenshot({ path: join(artifacts, 'design-320-light.png'), fullPage: true });
+  await accountPage.setViewportSize({ width: 1545, height: 700 });
+  assert.equal(await accountPage.locator('.designs-preview-panel').evaluate(n => getComputedStyle(n).position), 'static');
   await accountPage.setViewportSize({ width: 1545, height: 1000 });
+  await accountPage.evaluate(() => window.scrollTo(0, 0));
   await accountPage.getByRole('button', { name: 'Edit saved colors', exact: true }).click();
   assert.equal(await accountPage.getByRole('tab', { name: 'Saved', exact: true }).getAttribute('aria-selected'), 'true');
   for (const [label, section] of [['Edit saved typefaces', 'Type'], ['Edit saved Form components', 'Form']]) {
@@ -189,17 +295,22 @@ try {
   await accountPage.reload();
   await accountPage.waitForFunction(() => !document.querySelector('[aria-label="View Design"]').disabled);
   await accountPage.getByRole('button', { name: 'View Design', exact: true }).click();
+  await choose(accountPage.getByRole('combobox', { name: 'Typeface', exact: true }), 0);
   await nav(accountPage).getByRole('button', { name: 'Type', exact: true }).click();
   await accountPage.getByRole('tab', { name: 'Saved', exact: true }).click();
-  accountPage.on('dialog', dialog => dialog.accept());
+  const confirmations = [];
+  accountPage.on('dialog', dialog => { confirmations.push(dialog.message()); return dialog.accept(); });
   await accountPage.getByRole('button', { name: `Delete ${font.family}`, exact: true }).click();
   await accountPage.getByText('0 / 8 saved', { exact: true }).waitFor();
+  assert.equal(await accountPage.locator('.designs-ingredients [role=combobox]').count(), 2);
   assert.equal(await nav(accountPage).getByRole('button', { name: 'Design', exact: true }).isDisabled(), true);
   await accountPage.getByRole('tab', { name: 'Explore', exact: true }).click();
   await accountPage.getByRole('button', { name: `Preview ${font.family}`, exact: true }).click();
   await accountPage.getByRole('button', { name: 'Save typeface', exact: true }).click();
   await accountPage.getByText('Typeface saved to your account.', { exact: true }).waitFor();
   assert.equal(await nav(accountPage).getByRole('button', { name: 'Design', exact: true }).isEnabled(), true);
+  await nav(accountPage).getByRole('button', { name: 'Design', exact: true }).click();
+  assert.equal(await accountPage.getByRole('combobox', { name: 'Typeface', exact: true }).getAttribute('data-value'), '');
   await home(accountPage);
   let resolveForm;
   releaseForm = new Promise(resolve => { resolveForm = resolve; });
@@ -218,8 +329,83 @@ try {
   failForms = false;
   await accountPage.getByRole('button', { name: 'Try again', exact: true }).click();
   await accountPage.waitForFunction(() => !document.querySelector('.nuance-navigation button:last-child').disabled);
+  // Four saved snapshots remain usable independently of their ingredient libraries.
+  await nav(accountPage).getByRole('button', { name: 'Design', exact: true }).click();
+  await choose(colorChoices, 0);
+  await choose(typeChoices, 0);
+  await choose(sizingChoices, 0);
+  await accountPage.getByRole('tab', { name: 'Dashboard', exact: true }).click();
+  async function saveNamed(name, copy = false) {
+    await accountPage.getByRole('button', { name: 'Save design', exact: true }).click();
+    const modal = accountPage.getByRole('dialog', { name: 'Save design', exact: true });
+    await modal.getByLabel('Name', { exact: true }).fill(name);
+    if (copy) await modal.getByLabel('Save as a new design').check();
+    await modal.getByRole('button', { name: copy || savedDesigns.length === 0 ? 'Save design' : 'Update design', exact: true }).click();
+    await modal.waitFor({ state: 'detached' });
+  }
+  failDesignSave = true;
+  await accountPage.getByRole('button', { name: 'Save design', exact: true }).click();
+  const failedSave = accountPage.getByRole('dialog', { name: 'Save design', exact: true });
+  await failedSave.getByRole('button', { name: 'Save design', exact: true }).click();
+  await failedSave.getByRole('alert').getByText('Test design save failure', { exact: false }).waitFor();
+  assert.equal(savedDesigns.length, 0);
+  failDesignSave = false;
+  await failedSave.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await saveNamed('First design');
+  assert.equal(savedDesigns.length, 1);
+  const first = structuredClone(savedDesigns[0]);
+  assert.equal(first.document.template, 'dashboard');
+  await saveNamed('Second design', true);
+  await saveNamed('Third design', true);
+  await saveNamed('Fourth design', true);
+  assert.equal(savedDesigns.length, 4);
+  await accountPage.getByText('4 / 4 saved', { exact: true }).waitFor();
+  await accountPage.getByRole('tab', { name: 'Landing page', exact: true }).click();
+  await saveNamed('Fourth updated');
+  assert.equal(savedDesigns.length, 4);
+  assert.equal(savedDesigns[0].document.template, 'landing');
+  await accountPage.getByRole('button', { name: 'Rename design', exact: true }).click();
+  const rename = accountPage.getByRole('dialog', { name: 'Rename design', exact: true });
+  await rename.getByLabel('Name', { exact: true }).fill('Fourth renamed');
+  await rename.getByRole('button', { name: 'Rename design', exact: true }).click();
+  await rename.waitFor({ state: 'detached' });
+  assert.equal(savedDesigns[0].document.name, 'Fourth renamed');
+  const confirmationCount = confirmations.length;
+  await accountPage.getByRole('button', { name: 'New design', exact: true }).click();
+  assert.equal(confirmations.length, confirmationCount, 'A saved clean design should not prompt to discard changes');
+  await choose(colorChoices, 0); await choose(typeChoices, 0); await choose(sizingChoices, 0);
+  assert.equal(await accountPage.getByRole('button', { name: 'Save design', exact: true }).isDisabled(), true);
+  await accountPage.getByRole('combobox', { name: 'Saved design', exact: true }).click();
+  await accountPage.getByRole('option', { name: 'First design', exact: true }).click();
+  assert.equal(await previewSurface.getAttribute('data-template'), 'dashboard');
+  assert.equal(await colorChoices.getAttribute('data-value'), first.document.color.id);
+  await accountPage.getByRole('button', { name: 'Delete design', exact: true }).click();
+  await accountPage.getByText('3 / 4 saved', { exact: true }).waitFor();
+  await choose(colorChoices, 0); await choose(typeChoices, 0); await choose(sizingChoices, 0);
+  await accountPage.getByRole('button', { name: 'Save design', exact: true }).click();
+  const saveNew = accountPage.getByRole('dialog', { name: 'Save design', exact: true });
+  await saveNew.getByLabel('Name', { exact: true }).fill('Replacement');
+  await saveNew.getByRole('button', { name: 'Save design', exact: true }).click();
+  await saveNew.waitFor({ state: 'detached' });
+  assert.equal(savedDesigns.length, 4);
+  // Reload after deleting every original ingredient; saved snapshots still open.
+  colors = []; fonts = []; forms = [];
+  await accountPage.reload();
+  await accountPage.waitForFunction(() => !document.querySelector('[aria-label="View Design"]').disabled);
+  await accountPage.getByRole('button', { name: 'View Design', exact: true }).click();
+  await accountPage.getByRole('combobox', { name: 'Saved design', exact: true }).click();
+  await accountPage.getByRole('option', { name: 'Second design', exact: true }).click();
+  assert.equal(await colorChoices.getAttribute('data-value'), first.document.color.id);
+  assert.equal(await typeChoices.getAttribute('data-value'), first.document.typeface.fontId);
+  assert.equal(await sizingChoices.getAttribute('data-value'), first.document.forms[0].id);
+  assert.equal(await previewSurface.getAttribute('data-template'), 'dashboard');
+  assert.equal(await accountPage.getByRole('button', { name: 'Save design', exact: true }).isEnabled(), true);
+  await accountPage.screenshot({ path: join(artifacts, 'saved-design-desktop.png'), fullPage: true });
+  await accountPage.setViewportSize({ width: 390, height: 844 });
+  assert.equal(await accountPage.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+  await accountPage.screenshot({ path: join(artifacts, 'saved-design-phone.png'), fullPage: true });
   await signed.close();
   assert.deepEqual(exceptions, []);
-  await writeFile(join(artifacts, 'report.json'), JSON.stringify({ layouts: reports, ingredientCombinations: 8, saveDeleteAndLoadingErrors: 'passed', exceptions }, null, 2));
-  console.log(`Welcome checks passed: 5 viewport sizes, both themes, home/editor continuity, 8 ingredient combinations, live save/delete, loading and retry. Artifacts: ${artifacts}`);
+  await writeFile(join(artifacts, 'report.json'), JSON.stringify({ layouts: reports, ingredientCombinations: 8, saveDeleteAndLoadingErrors: 'passed', savedDesigns: 'four-slot save/update/rename/delete, errors and orphaned snapshots passed', exceptions }, null, 2));
+  console.log(`Welcome checks passed: 5 viewport sizes, both themes, home/editor continuity, 8 ingredient combinations, live save/delete, four saved designs, loading and retry. Artifacts: ${artifacts}`);
 } finally { await browser.close(); await rm(temporary, { recursive: true, force: true }); }

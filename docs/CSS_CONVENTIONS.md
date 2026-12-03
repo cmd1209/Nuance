@@ -115,7 +115,7 @@ Nuance's UI headings are defined once in `src/nuance/nuance.css`, scoped to `.nu
 
 Use semantic heading elements and inherit these defaults. Component classes should control layout and spacing, rather than redefine heading size, weight or line height. Let headings wrap naturally. No `h4`–`h6` roles are currently needed; extend the shared hierarchy when a real content structure requires them.
 
-Welcome cards place their `h3` outside the action button; a stretched button target preserves whole-card interaction without nesting headings inside buttons. Typeface specimen artwork remains independently adjustable, while the specimen's UI heading uses the shared `h2` style. The development-only curation studio is outside this product hierarchy.
+Welcome cards place their `h3` outside the action button; a stretched button target preserves whole-card interaction without nesting headings inside buttons. Typeface specimen artwork remains independently adjustable, while the specimen's UI heading uses the shared `h2` style. The Design preview is example output, so its scoped headings use the selected typeface and template scale; the surrounding Design UI still uses the shared hierarchy. Preview styles and palette variables stay scoped to the preview surface. The development-only curation studio is outside this product hierarchy.
 
 ## 4. Declaration order
 
