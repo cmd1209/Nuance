@@ -24,6 +24,32 @@
     outline-offset: 4px;
 }
 
+/* Shared UI heading hierarchy. Components own layout, not heading typography. */
+.nuance-app h1,
+.nuance-app h2,
+.nuance-app h3 {
+    margin: 0;
+    font-family: var(--family-sans), sans-serif;
+}
+
+.nuance-app h1 {
+    font-size: var(--heading-lg-font-size);
+    line-height: var(--heading-lg-line-height);
+    font-weight: var(--font-weight-regular);
+}
+
+.nuance-app h2 {
+    font-size: var(--heading-sm-font-size);
+    line-height: var(--heading-sm-line-height);
+    font-weight: var(--font-weight-regular);
+}
+
+.nuance-app h3 {
+    font-size: var(--label-lg-font-size);
+    line-height: var(--label-lg-line-height);
+    font-weight: var(--label-lg-font-weight);
+}
+
 /* ==========================================================================
    App shell and page layout
    ========================================================================== */
@@ -95,13 +121,6 @@
     padding-block: var(--padding-sm);
     padding-top: max(var(--padding-sm), env(safe-area-inset-top, 0px));
     background-color: var(--color-bg-canvas);
-}
-
-.section-layout__heading h1 {
-    margin: 0;
-    font-size: var(--heading-lg-font-size);
-    line-height: var(--heading-lg-line-height);
-    font-weight: var(--font-weight-regular);
 }
 
 .section-layout__description {
@@ -692,17 +711,7 @@
 .account-dialog h2 {
     min-width: 0;
     margin: 0;
-    font-size: var(--heading-sm-font-size);
-    line-height: var(--heading-sm-line-height);
-    font-weight: var(--font-weight-medium);
     overflow-wrap: anywhere;
-}
-
-.account-dialog h3 {
-    margin: 0;
-    font-size: var(--label-md-font-size);
-    line-height: var(--label-md-line-height);
-    font-weight: var(--label-md-font-weight);
 }
 
 .account-dialog p {
@@ -1381,13 +1390,6 @@
 }
 
 /* Designs groups saved ingredients without introducing a second tool editor. */
-.designs-assembly h2 {
-    margin: 0;
-    font-size: var(--heading-sm-font-size);
-    line-height: var(--heading-sm-line-height);
-    font-weight: var(--font-weight-medium);
-}
-
 .designs-ingredients {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1403,13 +1405,6 @@
     align-items: flex-start;
     min-width: 0;
     gap: var(--gap-lg);
-}
-
-.designs-ingredient h3 {
-    margin: 0;
-    font-size: var(--label-lg-font-size);
-    line-height: var(--label-lg-line-height);
-    font-weight: var(--font-weight-medium);
 }
 
 .designs-ingredient p,

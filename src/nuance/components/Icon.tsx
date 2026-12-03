@@ -57,7 +57,7 @@ const icons: Record<IconName, { viewBox: string; path: string; strokeWidth?: num
   },
 };
 
-export function Icon({ name, size = 16 }: { name: IconName; size?: 16 | 20 }) {
+export function Icon({ name, size = 16 }: { name: IconName; size?: 16 | 20 | 24 }) {
   const { viewBox, path, strokeWidth = 1.2 } = icons[name];
   return <svg aria-hidden="true" focusable="false" className="nuance-icon" width={size} height={size}
     viewBox={viewBox} fill="none" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round">

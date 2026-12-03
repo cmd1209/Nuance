@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ArrowUpRight, HeartPlus, RotateCcw } from "lucide-react";
+import { HeartPlus, RotateCcw } from "lucide-react";
 import { FORM_GROUPS, FORM_SETTING_LABELS, INITIAL_FORM_SETTINGS, type FormSettingId } from "../domain/form";
 import { FOUNDATION_SECTIONS, type CreativeView } from "../domain/sections";
 import { Button } from "./Button";
@@ -12,29 +12,27 @@ import { SizingEditor } from "./form/SizingEditor";
 import { createSizingConfiguration } from "../domain/sizing";
 import { newId } from "../domain/composition";
 import { createSizingStudy, type SizingStudy } from "../domain/formStudies";
-import { useFormStudies } from "../account/useFormStudies";
+import { type FormStudies } from "../account/useFormStudies";
 import { accountError, type Account } from "../account/useAccount";
 import { FormStudyDialog } from "./form/FormStudyDialog";
-import { SizingMiniature } from "./form/SizingMiniature";
 import { EmptyState } from "./EmptyState";
 import "./form/form.css";
 
 const GUEST_ACCOUNT = { user: null, authLoading: false };
 
-export function FormSection({ hidden, onViewChange, account = GUEST_ACCOUNT, onSignIn = () => {} }: {
-  hidden: boolean; onViewChange: () => void;
+export function FormSection({ hidden, onViewChange, account = GUEST_ACCOUNT, onSignIn = () => {}, studies }: {
+  studies: FormStudies; hidden: boolean; onViewChange: () => void;
   account?: Pick<Account, "user" | "authLoading">; onSignIn?: () => void;
 }) {
   const [view, setView] = useState<CreativeView>("explore");
   const [selection, setSelection] = useState<FormSettingId | null>(null);
   const [sizing, setSizing] = useState(createSizingConfiguration);
-  const studies = useFormStudies(account.user?.id);
   const [resetSizing, setResetSizing] = useState(createSizingConfiguration);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [valid, setValid] = useState(true);
   const [editorRevision, setEditorRevision] = useState(0);
   const [notice, setNotice] = useState("");
-  const [dialog, setDialog] = useState<{ mode: "save" | "rename"; study?: SizingStudy } | null>(null);
+  const [dialog, setDialog] = useState<{ study?: SizingStudy } | null>(null);
   const [busy, setBusy] = useState(false), [dialogError, setDialogError] = useState("");
   const owner = useRef(account.user?.id), previousOwner = useRef(account.user?.id), mutating = useRef(false);
   owner.current = account.user?.id;
@@ -65,20 +63,18 @@ export function FormSection({ hidden, onViewChange, account = GUEST_ACCOUNT, onS
   }
   function openSave() {
     if (!account.user) { onSignIn(); return; }
-    setDialogError(""); setDialog({ mode: "save", study: activeStudy });
+    setDialogError(""); setDialog({ study: activeStudy });
   }
   async function saveStudy(name: string, targetId?: string) {
     if (mutating.current) return;
     const operationOwner = owner.current;
-    const mode = dialog?.mode;
-    const source = mode === "rename" ? dialog!.study!.values : sizing;
     mutating.current = true; setBusy(true); setDialogError("");
     try {
-      const document = createSizingStudy(targetId ?? newId(), name, source);
+      const document = createSizingStudy(targetId ?? newId(), name, sizing);
       const result = await studies.save(document);
       if (owner.current !== operationOwner) return;
-      if (mode === "save") { setEditingId(result.document.id); setResetSizing(result.document.values); }
-      setDialog(null); setNotice(mode === "rename" ? "Study renamed." : "Sizing study saved.");
+      setEditingId(result.document.id); setResetSizing(result.document.values);
+      setDialog(null); setNotice("Sizing study saved.");
     } catch (error) { if (owner.current === operationOwner) setDialogError(accountError(error)); }
     finally { mutating.current = false; setBusy(false); }
   }
@@ -122,17 +118,20 @@ export function FormSection({ hidden, onViewChange, account = GUEST_ACCOUNT, onS
   return <SectionLayout hidden={hidden} title={definition.title} headingId="form-heading" notice={notice} description={definition.descriptions[view]}
     navigation={<SectionNavigation prefix="form" label="Form views" value={view} hasDraft={!!selection} onChange={changeView} />}>
     <section id="form-explore-panel" role="tabpanel" aria-labelledby="form-explore-tab" hidden={view !== "explore"}>
-      <div className="form-groups">
+      <div className="form-groups form-groups--explore">
         {FORM_GROUPS.map(group => <section key={group.id} className="form-group" aria-labelledby={`form-explore-${group.id}`}>
           <header className="form-group__heading">
             <h2 id={`form-explore-${group.id}`}>{group.title}</h2>
           </header>
-          <CollectionGrid items={group.settings.map(id => ({ id }))} className="form-grid" label={`${group.title} settings`}
+          <CollectionGrid items={group.settings.map(id => ({ id }))} className="form-grid form-grid--explore" label={`${group.title} settings`}
             renderItem={({ id }) => {
               const available = INITIAL_FORM_SETTINGS.includes(id);
-              return <button type="button" className="form-setting" disabled={!available} onClick={() => select(id)}>
-                <span className="form-setting__identity"><FormSettingIcon setting={id} /><span className="form-setting__name">{FORM_SETTING_LABELS[id]}</span></span>
-                {available ? <ArrowUpRight size={20} aria-hidden="true" /> : <span className="form-setting__status">Coming soon</span>}
+              return <button type="button" className="form-setting form-setting--tile" aria-disabled={!available || undefined}
+                aria-label={FORM_SETTING_LABELS[id]} aria-describedby={!available ? `form-${id}-status` : undefined}
+                onClick={() => { if (available) select(id); }}>
+                <FormSettingIcon setting={id} />
+                <span className="form-setting__name">{FORM_SETTING_LABELS[id]}</span>
+                {!available && <span id={`form-${id}-status`} className="form-setting__status" role="tooltip">Coming soon</span>}
               </button>;
             }} />
         </section>)}
@@ -145,8 +144,7 @@ export function FormSection({ hidden, onViewChange, account = GUEST_ACCOUNT, onS
           {studies.loading && <p role="status">Loading Form studies…</p>}
           {studies.error && <div><p role="alert">{studies.error}</p><Button disabled={busy || studies.loading} onClick={() => { void studies.refresh(); }}>Try again</Button></div>}
           {(!studies.loading && !studies.error || documents.length > 0) && <SavedFormConfigurations items={documents} busy={busy || studies.loading}
-            onOpen={openStudy} onRename={item => { setDialogError(""); setDialog({ mode: "rename", study: item }); }}
-            onDelete={item => { void deleteStudy(item); }} renderPreview={item => <SizingMiniature value={item.values} />} />}
+            onOpen={openStudy} onDelete={item => { void deleteStudy(item); }} />}
         </>}
     </section>
     {selection && <section id="form-edit-panel" role="tabpanel" aria-labelledby="form-edit-tab" hidden={view !== "edit"}>
@@ -172,7 +170,7 @@ export function FormSection({ hidden, onViewChange, account = GUEST_ACCOUNT, onS
         </>}
       </div>
     </section>}
-    {dialog && !hidden && <FormStudyDialog key={`${dialog.mode}:${dialog.study?.id ?? "new"}`} mode={dialog.mode} study={dialog.study}
+    {dialog && !hidden && <FormStudyDialog key={dialog.study?.id ?? "new"} study={dialog.study}
       saved={documents} busy={busy} error={dialogError} onCancel={() => { if (!busy) setDialog(null); }}
       onSave={(name, targetId) => { void saveStudy(name, targetId); }} />}
   </SectionLayout>;

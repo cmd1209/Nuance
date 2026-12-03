@@ -1,3 +1,4 @@
+import { emptyFormStudies, emptyTypefaceFavorites } from "./libraryFixtures";
 import { applicationReducer, createApplicationState } from "../src/nuance/state/application";
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -49,7 +50,7 @@ const fixture = () => createComposition(PRESET_HEXES[0], "Test composition");
 
 test("eight saved compositions blocks new documents while allowing edits and a replacement after deletion", () => {
   assert.equal(MAX_SAVED_COMPOSITIONS, 8);
-  assert.deepEqual(SOURCE_LIBRARY_LIMITS, { colors:8, types:8, form:3 });
+  assert.deepEqual(SOURCE_LIBRARY_LIMITS, { colors:8, types:8, form:2 });
   const saved = Array.from({ length: MAX_SAVED_COMPOSITIONS }, (_, index) => ({ id: `saved-${index}` }));
   assert.equal(canSaveComposition(saved, "new"), false);
   assert.equal(canSaveComposition(saved, "saved-0"), true);
@@ -703,7 +704,7 @@ test("shared section layout exposes generic content, labelled heading, and live 
 test("global navigation exposes four singular destinations and identifies one active section", () => {
   const markup = renderToStaticMarkup(createElement(Navigation, { activeSection: "colors" }));
   assert.equal((markup.match(/aria-current="page"/g) ?? []).length, 1);
-  assert.equal((markup.match(/disabled=""/g) ?? []).length, 0);
+  assert.equal((markup.match(/disabled=""/g) ?? []).length, 1);
   assert.match(markup, /aria-label="Design exploration"/);
   assert.deepEqual(DESIGN_CATEGORIES.map(({label})=>label), ["Color", "Type", "Form", "Design"]);
   assert.equal((markup.match(/<button/g) ?? []).length, 4);
@@ -735,16 +736,16 @@ test("application navigation and theme remain independent of a modified Color ed
 });
 
 test("Form discovery presents four groups and the four initial editor entry points", () => {
-  const markup = renderToStaticMarkup(createElement(FormSection, { hidden: false, onViewChange: noop }));
+  const markup = renderToStaticMarkup(createElement(FormSection, { studies: emptyFormStudies, hidden: false, onViewChange: noop }));
   assert.ok(markup.includes(FOUNDATION_SECTIONS.form.descriptions.explore));
   for (const group of FORM_GROUPS) {
     assert.ok(markup.includes(`id="form-explore-${group.id}"`));
     assert.ok(!markup.includes(group.subtitle));
     assert.ok(!markup.includes(group.description));
   }
-  const buttons = markup.match(/<button[^>]*class="form-setting"[\s\S]*?<\/button>/g) ?? [];
+  const buttons = markup.match(/<button[^>]*class="form-setting form-setting--tile"[\s\S]*?<\/button>/g) ?? [];
   assert.equal(buttons.length, 20);
-  const available = buttons.filter(button => !button.includes('disabled=""'));
+  const available = buttons.filter(button => !button.includes('aria-disabled="true"'));
   assert.equal(available.length, 4);
   for (const name of ["Sizing", "Spacing", "Radii", "Shadows"]) assert.ok(available.some(button => button.includes(name)));
   assert.ok(!markup.includes('id="form-edit-tab"'));
@@ -758,7 +759,7 @@ test("Saved Form groups configurations by section and component without discover
   ];
   const markup = renderToStaticMarkup(createElement(SavedFormConfigurations, { items, onOpen: noop }));
   assert.ok(markup.indexOf("Compact spacing") < markup.indexOf("Soft shadow"));
-  assert.ok(markup.includes("2/3"));
+  assert.ok(markup.includes("2/2"));
   assert.ok(markup.includes('aria-label="Saved Spacing"'));
   for (const group of FORM_GROUPS) {
     assert.ok(markup.includes(`id="form-saved-${group.id}"`));
@@ -767,8 +768,8 @@ test("Saved Form groups configurations by section and component without discover
   }
 });
 
-test("Form allows three configurations per component and updates at capacity", () => {
-  const saved: SavedFormConfiguration[] = Array.from({ length: 3 }, (_, index) => ({
+test("Form allows two configurations per component and updates at capacity", () => {
+  const saved: SavedFormConfiguration[] = Array.from({ length: 2 }, (_, index) => ({
     id: `spacing-${index}`, setting: "spacing", name: `Spacing ${index}`, values: {},
   }));
   const next: SavedFormConfiguration = { id: "new", setting: "spacing", name: "New spacing", values: {} };
@@ -779,7 +780,7 @@ test("Form allows three configurations per component and updates at capacity", (
 });
 
 function designsMarkup(account: Account) {
-  return renderToStaticMarkup(createElement(DesignsSection, { account, hidden: false, onSavedColors: noop,
+  return renderToStaticMarkup(createElement(DesignsSection, { favorites: emptyTypefaceFavorites, studies: emptyFormStudies, account, hidden: false, onSavedColors: noop,
     onExploreColors: noop, onVisit: noop, onSignIn: noop }));
 }
 
@@ -837,4 +838,32 @@ test("avatar validation rejects empty, oversized and unsupported files before up
   assert.throws(() => validateAvatarFile({ size: MAX_AVATAR_BYTES + 1, type: "image/png" }), /up to 2 MB/);
   assert.throws(() => validateAvatarFile({ size: 100, type: "image/svg+xml" }), /JPEG, PNG, or WebP/);
   for (const type of ["image/jpeg", "image/png", "image/webp"]) validateAvatarFile({ size: MAX_AVATAR_BYTES, type });
+});
+
+import { designIsReady } from "../src/nuance/domain/designReadiness";
+import { WelcomeScreen } from "../src/nuance/components/WelcomeScreen";
+
+test("Design requires saved work in all three libraries and a loaded, healthy account", () => {
+  const ready = { signedIn: true, loading: false, error: false, colors: 1, fonts: 1, forms: 1 };
+  for (let mask = 0; mask < 8; mask++) {
+    assert.equal(designIsReady({ ...ready, colors: mask & 1, fonts: mask & 2, forms: mask & 4 }), mask === 7);
+  }
+  assert.equal(designIsReady({ ...ready, signedIn: false }), false);
+  assert.equal(designIsReady({ ...ready, loading: true }), false);
+  assert.equal(designIsReady({ ...ready, error: true }), false);
+  assert.equal(designIsReady({ ...ready, forms: 0 }), false, "Deleting the last Form study locks Design again");
+});
+
+test("Welcome is the initial home and presents actionable ingredients with a disabled Design explanation", () => {
+  assert.equal(createApplicationState().activeSection, "welcome");
+  const markup = renderToStaticMarkup(createElement(WelcomeScreen, { hidden: false, designReady: false, onVisit: noop }));
+  for (const action of ["Explore Color", "Explore Type", "Explore Form"]) assert.ok(markup.includes(`>${action}</button>`));
+  for (const title of ["Color", "Type", "Form", "Design"]) assert.ok(markup.includes(`<h3>${title}</h3>`));
+  assert.match(markup, /disabled="" aria-label="View Design" aria-describedby="design-unlock-requirement"/);
+  assert.match(markup, /Unlocks after you save colors, fonts and forms/);
+  const unlocked = renderToStaticMarkup(createElement(WelcomeScreen, { hidden: false, designReady: true, onVisit: noop }));
+  assert.ok(!unlocked.includes('disabled=""'));
+  assert.ok(!unlocked.includes("Not available yet"));
+  const navigation = renderToStaticMarkup(createElement(Navigation, { activeSection: "colors", designReady: true }));
+  assert.ok(!navigation.includes('disabled=""'));
 });

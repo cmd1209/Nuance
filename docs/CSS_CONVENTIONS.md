@@ -105,6 +105,18 @@ Guidelines:
 
 Design tokens are not an excuse to introduce unnecessary abstraction.
 
+### Shared heading hierarchy
+
+Nuance's UI headings are defined once in `src/nuance/nuance.css`, scoped to `.nuance-app`:
+
+- `h1`: heading-lg size/line height (30px/36px), regular; page and section titles.
+- `h2`: heading-sm size/line height (20px/28px), regular; content groups, editors and dialogs.
+- `h3`: label-lg size/line height (16px/24px), medium; ingredient and component subheadings.
+
+Use semantic heading elements and inherit these defaults. Component classes should control layout and spacing, rather than redefine heading size, weight or line height. Let headings wrap naturally. No `h4`–`h6` roles are currently needed; extend the shared hierarchy when a real content structure requires them.
+
+Welcome cards place their `h3` outside the action button; a stretched button target preserves whole-card interaction without nesting headings inside buttons. Typeface specimen artwork remains independently adjustable, while the specimen's UI heading uses the shared `h2` style. The development-only curation studio is outside this product hierarchy.
+
 ## 4. Declaration order
 
 Group declarations consistently in this order:

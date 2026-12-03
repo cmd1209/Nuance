@@ -5,7 +5,7 @@ import { FOUNDATION_SECTIONS, type CreativeView } from "../domain/sections";
 import { createTypesState, typesReducer } from "../state/types";
 import { Button } from "./Button";
 import { accountError, type Account } from "../account/useAccount";
-import { useTypefaceFavorites } from "../account/useTypefaceFavorites";
+import { type TypefaceFavorites } from "../account/useTypefaceFavorites";
 import { canSaveTypeface, MAX_SAVED_TYPEFACES } from "../account/typefaceRepository";
 import { SavedTypefaces } from "./types/SavedTypefaces";
 import { CollectionGrid } from "./CollectionGrid";
@@ -17,7 +17,7 @@ import "./types/types.css";
 const WEIGHT_LABELS:Readonly<Record<number,string>>={100:"Thin",200:"Extra Light",300:"Light",400:"Normal",500:"Medium",600:"Semibold",700:"Bold",800:"Extra Bold",900:"Black"};
 const weightLabel=(weight:number)=>`${WEIGHT_LABELS[weight]??"Weight"} (${weight})`;
 
-export function TypesSection({hidden,onViewChange,account,onSignIn}:{hidden:boolean;onViewChange:()=>void;account:Pick<Account,"user"|"authLoading"|"dataLoading">;onSignIn:()=>void}) {
+export function TypesSection({hidden,onViewChange,account,onSignIn,favorites}:{favorites:TypefaceFavorites;hidden:boolean;onViewChange:()=>void;account:Pick<Account,"user"|"authLoading"|"dataLoading">;onSignIn:()=>void}) {
   const [state,dispatch]=useReducer(typesReducer,undefined,createTypesState);
   const [specimenSizes,setSpecimenSizes]=useState<Record<string,number>>({});
   const [specimenModes,setSpecimenModes]=useState<Record<string,"quote"|"alphabet"|"edit">>({});
@@ -25,7 +25,6 @@ export function TypesSection({hidden,onViewChange,account,onSignIn}:{hidden:bool
   const [editingText,setEditingText]=useState(false);
   const [specimenWeights,setSpecimenWeights]=useState<Record<string,number>>({});
   const focusPreview=useRef(false);
-  const favorites=useTypefaceFavorites(account.user?.id);
   const [saving,setSaving]=useState(false),[notice,setNotice]=useState("");
   const saveInProgress=useRef(false),owner=useRef(account.user?.id),previousOwner=useRef(account.user?.id);
   owner.current=account.user?.id;

@@ -5,8 +5,8 @@ import { useMobileEditing } from "./mobile/useMobileEditing";
 type Theme = "light" | "dark";
 
 /** Owns document theme, viewport sizing, and navigation clearance for every section. */
-export function AppShell({ theme, header, navigation, children, overlays, mainRef }: {
-  theme: Theme; header: ReactNode; navigation: ReactNode; children: ReactNode; overlays?: ReactNode; mainRef?: Ref<HTMLElement>;
+export function AppShell({ theme, header, navigation, children, overlays, mainRef, welcome = false }: {
+  welcome?: boolean; theme: Theme; header: ReactNode; navigation: ReactNode; children: ReactNode; overlays?: ReactNode; mainRef?: Ref<HTMLElement>;
 }) {
   const root=useRef<HTMLDivElement>(null);
   useMobileEditing(root);
@@ -20,7 +20,7 @@ export function AppShell({ theme, header, navigation, children, overlays, mainRe
     };
   }, [theme]);
 
-  return <div ref={root} className="nuance-app" data-theme={theme}>
+  return <div ref={root} className={`nuance-app${welcome ? " nuance-app--welcome" : ""}`} data-theme={theme}>
     {header}
     <main ref={mainRef} className="nuance-main">{children}</main>
     {navigation}

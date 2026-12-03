@@ -40,7 +40,7 @@ await context.route('**/*', async route => {
     const body = request.postDataJSON();
     if (request.method() === 'POST') {
       assert.equal(body.owner_id, user.id);
-      if (library.length === 3) return reply({ message: 'All three slots are in use.' }, 400);
+      if (library.length >= 2) return reply({ message: 'Both slots are in use.' }, 400);
       const row = { ...body, updated_at: new Date().toISOString() }; library.unshift(row); return reply(row);
     }
     assert.equal(request.method(), 'PATCH');
@@ -51,7 +51,7 @@ await context.route('**/*', async route => {
   return reply({ statusCode: '404', message: 'Not found' }, 404);
 });
 const nav = page.getByRole('navigation', { name: 'Design exploration' });
-const enterForm = () => nav.getByRole('button', { name: 'Form', exact: true }).click();
+const enterForm = async () => await page.getByRole('button', { name: 'Explore Form', exact: true }).isVisible() ? page.getByRole('button', { name: 'Explore Form', exact: true }).click() : nav.getByRole('button', { name: 'Form', exact: true }).click();
 const values = () => page.locator('.sizing-editor__tokens tbody tr').evaluateAll(rows => rows.map(row => Number(row.children[1].textContent.replace('px', ''))));
 const curve = () => page.locator('.sizing-editor__curve').getAttribute('d');
 const saveAction = () => page.getByRole('button', { name: 'Save sizing study', exact: true });
@@ -115,18 +115,32 @@ try {
   await save('Study one'); const firstId = library[0].id, firstDocument = structuredClone(library[0].document);
   await handle.press('ArrowUp'); await save('Study one updated');
   assert.equal(library.length, 1); assert.equal(library[0].id, firstId);
-  await save('Study two', true); await save('Study three', true); assert.equal(library.length, 3);
+  await save('Study two', true); assert.equal(library.length, 2);
   await saveAction().click(); let dialog = page.getByRole('dialog');
   await dialog.getByLabel('Save as a new study').check();
   assert.equal(await dialog.getByRole('button', { name: 'Replace study', exact: true }).isDisabled(), true);
   await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
-  await save('Replacement', true, firstId); assert.equal(library.length, 3);
+  await save('Replacement', true, firstId); assert.equal(library.length, 2);
   await page.getByRole('tab', { name: 'Saved', exact: true }).click();
-  assert.equal(await page.locator('#form-saved-panel .form-study-card').count(), 3);
-  assert.equal(await page.locator('#form-saved-panel .form-study-preview path').count(), 3);
-  await page.getByRole('button', { name: 'Rename Replacement', exact: true }).click();
-  dialog = page.getByRole('dialog'); await dialog.getByLabel('Name', { exact: true }).fill('Renamed');
-  await dialog.getByRole('button', { name: 'Rename study', exact: true }).click(); await dialog.waitFor({ state: 'hidden' });
+  assert.equal(await page.locator('#form-saved-panel .form-study-card').count(), 2);
+  assert.equal(await page.locator('#form-saved-panel .form-study-preview path').count(), 0);
+  for (const width of [1280, 390, 320]) {
+    await page.setViewportSize({ width, height: 900 });
+    const geometry = await page.locator('#form-saved-panel').evaluate(panel => ({
+      columns: getComputedStyle(panel.querySelector('.form-groups')).gridTemplateColumns.split(' ').length,
+      overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+      cards: [...panel.querySelectorAll('.form-study-card')].map(card => ({ height: card.clientHeight, overflow: card.scrollWidth > card.clientWidth })),
+      actions: [...panel.querySelectorAll('.form-study-card button')].map(button => ({ width: button.clientWidth, height: button.clientHeight })),
+    }));
+    assert.equal(geometry.columns, width > 700 ? 2 : 1);
+    assert.equal(geometry.overflow, false);
+    assert.ok(geometry.cards.every(card => card.height < 120 && !card.overflow));
+    assert.ok(geometry.actions.every(action => action.width >= 44 && action.height >= 44));
+    await page.screenshot({ path: `${artifacts}/saved-${width}.png`, fullPage: true });
+  }
+  await page.setViewportSize({ width: 1280, height: 1000 });
+  await page.getByRole('button', { name: 'Edit Replacement', exact: true }).click();
+  await save('Renamed');
   const persisted = structuredClone(library.find(row => row.id === firstId).document);
   await page.reload(); await enterForm(); await page.getByRole('tab', { name: 'Saved', exact: true }).click();
   await page.getByRole('button', { name: 'Edit Renamed', exact: true }).click();
@@ -156,8 +170,8 @@ try {
   assert.notEqual(await curve(), beforeTouch); assert.equal(await page.locator('.sizing-editor__point.is-active').count(), 0);
   await page.getByRole('tab', { name: 'Saved', exact: true }).click();
   page.once('dialog', dialog => dialog.accept()); await page.getByRole('button', { name: 'Delete Renamed', exact: true }).click();
-  await page.waitForFunction(() => document.querySelectorAll('#form-saved-panel .form-study-card').length === 2);
-  assert.equal(library.length, 2);
+  await page.waitForFunction(() => document.querySelectorAll('#form-saved-panel .form-study-card').length === 1);
+  assert.equal(library.length, 1);
   await nav.getByRole('button', { name: 'Color', exact: true }).click();
   await page.locator('.palette-card').first().click();
   await page.locator('.color-region__select').first().click();

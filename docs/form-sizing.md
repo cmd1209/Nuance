@@ -25,13 +25,13 @@ Readers validate the source, supported versions, and an exact reproduction of st
 
 `account/formStudyRepository.ts` and `useFormStudies.ts` load and mutate records independently of Color and Type. Owner and request-generation guards prevent late results from a previous account becoming visible. Failed writes refresh the library so a quota filled in another tab can offer replacement. Account changes clear the private draft. View and main-navigation changes retain working settings. Opening another saved study asks before replacing dirty work.
 
-Saving opens a compact native dialog. An existing study updates its identity; “Save as a new study” allocates another slot. At three slots, the dialog requires an explicit replacement target and labels the action “Replace study.” Replacement updates the chosen record atomically. Saved cards support rename, delete, and miniature curve previews; no empty cards are generated. Reset restores the current study's loaded settings, or the initial curve for a new draft.
+Saving opens a compact native dialog. An existing study updates its identity; “Save as a new study” allocates another slot. At two slots, the dialog requires an explicit replacement target and labels the action “Replace study.” Replacement updates the chosen record atomically. Saved components use two category columns with compact icon-and-name items and Edit/Delete controls. The edit icon opens the study; change its name in the save dialog when updating it. Curve previews and empty placeholder slots are omitted. Reset restores the current study's loaded settings, or the initial curve for a new draft.
 
 ## Database deployment
 
 Apply `supabase/migrations/202611230001_form_studies.sql` to enable live account persistence. It creates only the shared `form_studies` and private `form_study_quotas` tables, policies, indexes, and triggers. It does not change Color, Type, profiles, or existing records.
 
-RLS restricts each record to its owner. Authenticated clients can update only the document; identities and component categories remain stable. A server-maintained counter locks each owner/component quota, enforcing three slots even for simultaneous inserts. Updates and replacements consume no additional slot. The migration is tested locally with PostgreSQL/PGlite; local tests do not deploy it remotely.
+RLS restricts each record to its owner. Authenticated clients can update only the document; identities and component categories remain stable. A server-maintained counter locks each owner/component quota, enforcing two slots even for simultaneous inserts after applying `202612030001_form_study_two_slots.sql`. Existing third saves are preserved and remain editable/deletable, but new inserts require the count to fall below two. Updates and replacements consume no additional slot. The migration is tested locally with PostgreSQL/PGlite; local tests do not deploy it remotely.
 
 ## Validation
 

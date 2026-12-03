@@ -96,7 +96,7 @@ function LoadNotice({status,classification}:{status:string;classification:Typefa
 function SpecimenHeader({font,action,heading=false,classificationId}:{font:Typeface;action?:ReactNode;heading?:boolean;classificationId?:string}) {
   return <header className="palette-card__header">
     <div className="type-specimen__identity">
-      {heading ? <h2 className="palette-card__label composition-source__name" id="types-detail-heading" tabIndex={-1}>{font.family}</h2>
+      {heading ? <h2 id="types-detail-heading" tabIndex={-1}>{font.family}</h2>
         : <span className="palette-card__label composition-source__name">{font.family}</span>}
       <span className="type-specimen__metadata"><span aria-hidden="true">|</span><span id={classificationId} title={font.sourceLabel}>{TYPEFACE_CLASSIFICATION_LABELS[font.classification]}</span></span>
     </div>

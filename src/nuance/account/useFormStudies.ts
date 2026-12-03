@@ -58,7 +58,7 @@ export function useFormStudies(userId: string | undefined) {
   async function save(document: SizingStudy) {
     const updating = saved.some(item => item.document.id === document.id && item.document.setting === document.setting);
     if (!updating && saved.filter(item => item.document.setting === document.setting).length >= MAX_SAVED_FORM_CONFIGURATIONS) {
-      throw new Error("All three slots are in use. Choose a study to replace.");
+      throw new Error("Both slots are in use. Choose a study to replace.");
     }
     return mutate(() => saveFormStudy(supabase!, userId!, document, updating),
       (previous, result) => [result, ...previous.filter(item => item.document.id !== result.document.id)]);

@@ -68,3 +68,7 @@ NUANCE_PLAYWRIGHT_MODULE=/private/tmp/nuance-account-browser/node_modules/playwr
 ```
 
 This covers mode retention and password clearing, confirmation notices and callback targets, request disabling, optional and legacy names, save failures, invalid avatar rejection before network requests, automatic upload/replacement/removal, failure preservation, refresh restoration, loading retry, first-use/returning destinations, narrow screens, logout errors, two-account isolation, cross-tab sign-out and Escape/focus return. Artifacts are written to `/private/tmp/nuance-account-review`. It does not verify live email delivery, remote URL configuration or an applied remote storage migration.
+
+## Form study slots
+
+Apply `202611230001_form_studies.sql`, then `202612030001_form_study_two_slots.sql` for the two-save limit per Form component. The follow-up migration changes only the insert quota trigger. Existing third saves remain available to edit, replace or delete; it does not delete records or alter ownership rules. The client also blocks a new save at two records. Deploy the follow-up migration with this client change to enforce the same limit for concurrent requests.
