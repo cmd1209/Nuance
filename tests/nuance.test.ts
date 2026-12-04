@@ -1114,3 +1114,30 @@ test("advanced typography snapshots validate role weights and exact positive siz
   assert.deepEqual(selection.typography, saved.typography);
   assert.deepEqual(designSelectionReducer(selection, { type: "reset", ownerId: "alice" }), createDesignSelection("alice"));
 });
+
+import { colorSpectrum } from "../src/nuance/domain/colorSpectrum";
+
+test("color spectra preserve exact originals and generate deterministic ordered sRGB tones", () => {
+  for (const hex of ["#FFFFFF", "#000000", "#808080", "#FF0000", "#00FF00", "#0000FF", "#FFFF00", "#F8E8D0", "#15262A"]) {
+    const spectrum = colorSpectrum(hex);
+    assert.equal(spectrum.original, hex);
+    assert.deepEqual(colorSpectrum(hex), spectrum);
+    assert.deepEqual(spectrum.shades.map(shade => shade.step), [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950]);
+    let previous = 1;
+    for (const shade of spectrum.shades) {
+      assert.match(shade.hex, /^#[0-9A-F]{6}$/);
+      const lab = hexToOklab(shade.hex);
+      assert.ok(lab.l < previous, `${hex}: ${shade.step} must be darker than the previous step`);
+      previous = lab.l;
+      if (["#FFFFFF", "#000000", "#808080"].includes(hex)) {
+        assert.equal(shade.hex.slice(1, 3), shade.hex.slice(3, 5));
+        assert.equal(shade.hex.slice(3, 5), shade.hex.slice(5, 7));
+      }
+    }
+  }
+  assert.equal(colorSpectrum("abc").original, "#AABBCC");
+  assert.throws(() => colorSpectrum("not-a-color"), /HEX/);
+  const composition = fixture(), before = JSON.stringify(composition);
+  composition.colors.forEach(color => colorSpectrum(color.hex));
+  assert.equal(JSON.stringify(composition), before, "shade generation never edits the saved palette or layout");
+});

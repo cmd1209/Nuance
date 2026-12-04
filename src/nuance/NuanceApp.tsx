@@ -26,6 +26,7 @@ import { activeComposition, createEditorState, editorReducer } from "./state/edi
 import { Artwork } from "./components/Artwork";
 import { CollectionGrid } from "./components/CollectionGrid";
 import { PaletteCard } from "./components/PaletteCard";
+import { ColorSpectrum } from "./components/ColorSpectrum";
 import { ColorEditor } from "./components/ColorEditor";
 import { Navigation } from "./components/Navigation";
 import { Button } from "./components/Button";
@@ -157,7 +158,7 @@ export default function NuanceApp() {
     <SectionLayout hidden={application.activeSection !== "colors"} title="Color" headingId="color-heading" notice={notice}
       navigation={<SectionNavigation prefix="color" label="Color views" value={editing ? "edit" : state.sectionView} hasDraft={!!composition}
         onChange={view => { dispatch(view === "edit" ? { type: "resume-editor" } : { type: "section", view }); closeEditor(); setNotice(""); }} />}
-      description={editing ? "Drag the borders to adjust color proportions."
+      description={editing ? "Drag the borders to adjust color proportions or use the advanced editor to see derived shades."
         : state.sectionView === "saved" ? "Your saved palettes."
         : "Explore color and proportion."}>
       {editing ? <section id="color-edit-panel" role="tabpanel" aria-labelledby="color-edit-tab" className="nuance-workspace">
@@ -171,7 +172,7 @@ export default function NuanceApp() {
               onResize={(splitId, ratio) => dispatch({ type: "resize", splitId, ratio })} />
             {adjusting && selected && <ColorEditor color={selected} onChange={hex => dispatch({ type: "color", colorId: selected.id, hex })} onClose={closeEditor} />}
           </div>
-          <div className="composition-actions" role="group" aria-label="Composition actions">
+          <ColorSpectrum key={composition.id} composition={composition}>
             {(composition.historical || composition.curated) && <Button className="composition-action" aria-label="Reset composition"
               title="Reset composition to its original colors and proportions"
               onClick={() => { dispatch({ type: "reset" }); closeEditor(); setNotice((composition.historical ?? composition.curated)?.originalColorCount === 2 ? "Original pair restored with a Nuance-generated third color for the editor." : composition.curated ? "Original Werner · Nuance combination restored." : "Original Wada combination restored."); }}
@@ -186,7 +187,7 @@ export default function NuanceApp() {
               aria-busy={saving}
               title={libraryFull ? "Delete a composition in Saved to make room. Existing saves can still be updated." : saving ? "Saving composition…" : "Save composition"}
               leadingIcon={<HeartPlus size={20} aria-hidden="true" />} />
-          </div>
+          </ColorSpectrum>
         </div>
       </section> : <>
       <section id="color-explore-panel" role="tabpanel" aria-labelledby="color-explore-tab" hidden={state.sectionView !== "explore"} className="nuance-palettes">
