@@ -15,7 +15,7 @@ export function WelcomeScreen({ hidden, designReady, returning = false, onVisit 
   return <section className="nuance-welcome" hidden={hidden} aria-labelledby="welcome-heading">
     <div className="nuance-welcome__introduction">
       <h1 id="welcome-heading" tabIndex={-1}>{returning
-        ? "Let’s pick up where you left off."
+        ? "Let's pick up where you left off."
         : "Find your next design direction."}</h1>
       <p>{returning
         ? "Revisit your saved ingredients, or explore a new direction."

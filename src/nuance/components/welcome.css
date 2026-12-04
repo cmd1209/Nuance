@@ -25,6 +25,11 @@
     color: var(--color-text-secondary);
     font-size: var(--body-md-font-size);
     line-height: var(--body-md-line-height);
+    text-wrap: balance;
+}
+
+#welcome-heading {
+    text-wrap: balance;
 }
 
 .nuance-welcome__destinations {
@@ -116,10 +121,6 @@
 }
 
 @media (max-width: 700px) {
-    .nuance-welcome__grid {
-        grid-template-columns: minmax(0, 1fr);
-    }
-
     .welcome-card {
         min-height: auto;
     }
