@@ -40,8 +40,8 @@ export function SizingAliasEditor<K extends string>({ value, onChange, studies, 
       {!source && requiresSource ? <p role="status">Choose a sizing study to preview these mappings.</p> : resolved.missing.length > 0 && <p role="alert">{source ? `This scale has no ${resolved.missing.join(", ")}. Choose another scale or remap those tokens.` : `Choose a sizing study to resolve ${resolved.missing.join(", ")}, or use fixed values.`}</p>}
     </div>
     <section className="sizing-alias-editor__preview" aria-label={`${kind} preview`}>
-      <h3>{kind} preview</h3>
-      {resolved.values ? renderPreview(resolved.values) : <p>The preview appears when every mapping is available in the selected scale.</p>}
+      <h3>Preview</h3>
+      {resolved.values ? renderPreview(resolved.values) : <p>Choose available tokens to preview.</p>}
     </section>
   </div>;
 }

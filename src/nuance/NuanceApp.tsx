@@ -157,9 +157,9 @@ export default function NuanceApp() {
     <SectionLayout hidden={application.activeSection !== "colors"} title="Color" headingId="color-heading" notice={notice}
       navigation={<SectionNavigation prefix="color" label="Color views" value={editing ? "edit" : state.sectionView} hasDraft={!!composition}
         onChange={view => { dispatch(view === "edit" ? { type: "resume-editor" } : { type: "section", view }); closeEditor(); setNotice(""); }} />}
-      description={editing ? "Build your own color hierarchy with up to six colors. Add or remove colors, then drag the borders to adjust their proportions and explore how each color shapes the composition."
-        : state.sectionView === "saved" ? "Your saved color compositions, ready to revisit and refine. Select a palette to continue editing or explore new combinations to add to your collection."
-        : "Explore how colors interact through simple compositions. Experiment with different combinations to discover unexpected harmonies and contrasts."}>
+      description={editing ? "Drag the borders to adjust color proportions."
+        : state.sectionView === "saved" ? "Your saved palettes."
+        : "Explore color and proportion."}>
       {editing ? <section id="color-edit-panel" role="tabpanel" aria-labelledby="color-edit-tab" className="nuance-workspace">
         <div className="nuance-stage">
           <div className="artwork-anchor">

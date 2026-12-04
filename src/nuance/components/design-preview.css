@@ -14,9 +14,6 @@
     position: sticky;
     top: calc(var(--design-heading-height, var(--heading-lg-line-height)) + var(--gap-sm));
     min-width: 0;
-    /* padding: var(--padding-lg);
-    background-color: var(--color-bg-surface);
-    border-radius: var(--radius-card); */
 }
 
 .design-preview {
@@ -34,18 +31,13 @@
     gap: var(--gap-sm);
 }
 
-.design-preview__status,
-.design-preview__caption {
+.design-preview__status {
     margin: 0;
     color: var(--color-text-secondary);
     font-size: var(--body-sm-font-size);
     line-height: var(--body-sm-line-height);
 }
 
-.design-preview__caption {
-    color: var(--color-text-tertiary);
-    font-size: var(--caption-font-size);
-}
 
 /* The example has its own selected visual language; UI headings remain shared. */
 .design-preview-surface {
@@ -651,7 +643,7 @@
     justify-content: center;
     gap: var(--gap-sm);
     width: 100%;
-    min-height: 88px;
+    min-height: calc(var(--dimension-24) * 3);
     padding: var(--padding-md) var(--padding-sm);
     border: 1px solid var(--color-border-subtle);
     border-radius: var(--radius-card);
@@ -659,7 +651,7 @@
 }
 
 .nuance-button.design-ingredient-tile[data-selected="true"] {
-    border-color: var(--color-text-secondary);
+    border-color: var(--color-border-default);
 }
 
 .design-ingredient-tile__check {
@@ -681,6 +673,7 @@
 }
 
 .account-dialog.design-ingredient-dialog {
+    gap: var(--gap-lg);
     width: min(640px, calc(100vw - var(--app-gutter) * 2));
     max-height: calc(100dvh - var(--gap-xl) * 2);
     overflow-y: auto;
@@ -795,11 +788,13 @@
 
 .design-type-sample {
     display: flex;
+    flex-shrink: 0;
     flex-direction: column;
     gap: var(--gap-sm);
-    padding: var(--padding-lg);
-    border: 1px solid var(--color-border-subtle);
-    border-radius: var(--radius-card);
+    max-height: 240px;
+    padding-block: var(--padding-md);
+    overflow: auto;
+    overflow-wrap: anywhere;
 }
 
 .design-type-sample h3,
@@ -825,31 +820,25 @@
 }
 
 .design-type-advanced fieldset {
-    display: flex;
-    flex-direction: column;
-    gap: var(--gap-xs);
+    display: grid;
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+    align-items: center;
+    gap: var(--gap-sm);
     min-width: 0;
     margin: 0;
-    padding: var(--padding-md);
-    border: 1px solid var(--color-border-subtle);
-    border-radius: var(--radius-control);
+    padding: 0;
+    border: 0;
 }
 
 .design-type-advanced legend {
-    padding-inline: var(--padding-xs);
+    margin-bottom: var(--gap-sm);
+    padding: 0;
 }
 
 .design-type-advanced select,
 .design-type-advanced input {
     width: 100%;
     min-width: 0;
-}
-
-.design-type-sample {
-    flex-shrink: 0;
-    max-height: 240px;
-    overflow: auto;
-    overflow-wrap: anywhere;
 }
 
 @media (max-width: 420px) {

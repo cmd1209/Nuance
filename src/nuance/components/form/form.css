@@ -14,13 +14,10 @@
 
 .form-group {
     min-width: 0;
-    background: var(--color-bg-surface);
-    padding: var(--padding-xl);
-    border-radius: var(--radius-card);
 }
 
 .form-group__heading {
-    margin-bottom: var(--gap-xl);
+    margin-bottom: var(--gap-lg);
 }
 
 .form-group__empty,
@@ -79,9 +76,9 @@
     flex-direction: column;
     justify-content: center;
     gap: var(--gap-sm);
-    min-height: 104px;
+    min-height: calc(var(--size-target-min) * 2);
     height: 100%;
-    padding: var(--padding-lg);
+    padding: var(--padding-md);
     font-size: var(--label-lg-font-size);
     line-height: var(--label-lg-line-height);
     font-weight: var(--label-lg-font-weight);
@@ -148,14 +145,14 @@
 }
 
 .form-saved-component {
-    margin-top: var(--gap-xl);
+    margin-top: var(--gap-lg);
 }
 
 .form-saved-component__heading {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: var(--gap-lg);
+    margin-bottom: var(--gap-sm);
 }
 
 .form-editor-shell {

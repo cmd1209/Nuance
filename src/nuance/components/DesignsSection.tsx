@@ -182,9 +182,9 @@ export function DesignsSection({ account, hidden, onSavedColors, onExploreColors
     { id: "dashboard" as const, label: "Dashboard", icon: <LayoutDashboard size={20} aria-hidden="true" /> },
   ];
   const descriptions: Record<CreativeView, string> = {
-    explore: "Choose a starting layout, then bring your saved colors, typefaces, and Form components together.",
-    saved: "Your saved designs, ready to revisit and refine. Select a design to continue editing.",
-    edit: "Combine your saved ingredients to shape your design.",
+    explore: "Choose a layout. Make it yours.",
+    saved: "Your saved designs.",
+    edit: "",
   };
   return <SectionLayout hidden={hidden} title="Design" headingId="designs-heading" notice={notice}
     description={descriptions[view]} navigation={<SectionNavigation prefix="designs" label="Design views" value={view} hasDraft={hasDraft} onChange={changeView} />}>

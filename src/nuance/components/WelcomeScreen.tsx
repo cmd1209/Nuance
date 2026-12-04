@@ -1,4 +1,4 @@
-import { Gem } from "lucide-react";
+import { ArrowUpRight, Gem } from "lucide-react";
 import type { DesignCategoryId } from "../domain/categories";
 import { Icon } from "./Icon";
 import "./welcome.css";
@@ -28,7 +28,7 @@ export function WelcomeScreen({ hidden, designReady, returning = false, onVisit 
           <Icon name={icon} size={24} />
           <h3>{title}</h3>
           <p className="welcome-card__description">{description}</p>
-          <button type="button" className="welcome-card__action" onClick={() => onVisit(id)}>{action}</button>
+          <button type="button" className="welcome-card__action" aria-label={action} title={action} onClick={() => onVisit(id)}><ArrowUpRight size={18} aria-hidden="true" /></button>
         </div>)}
         <div className={`welcome-card${designReady ? "" : " is-inactive"}`}>
           <Gem size={24} strokeWidth={1.5} aria-hidden="true" />
@@ -37,7 +37,7 @@ export function WelcomeScreen({ hidden, designReady, returning = false, onVisit 
             ? "Bring Color, Type and Form into one direction." : "Unlocks after you save colors, fonts and forms."}</p>
           <button type="button" className="welcome-card__action" disabled={!designReady} onClick={() => onVisit("designs")}
             aria-label="View Design" aria-describedby={!designReady ? "design-unlock-requirement" : undefined}>
-            {designReady ? "View Design" : "Not available yet"}
+            <ArrowUpRight size={18} aria-hidden="true" />
           </button>
         </div>
       </div>

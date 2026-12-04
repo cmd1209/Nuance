@@ -9,7 +9,7 @@ export function RadiiEditor({ value, onChange, studies, sourceId, onSourceChange
   sourceId: string; onSourceChange: (id: string) => void; onCreateSizing: () => void;
 }) {
   return <SizingAliasEditor value={value} onChange={onChange} studies={studies} sourceId={sourceId} onSourceChange={onSourceChange} onCreateSizing={onCreateSizing}
-    roles={RADII_ROLES} fixedOptions={RADII_FIXED_TOKENS} kind="Radii" description="Map corners to sizing tokens. In Design, these mappings use the sizing study selected there. Choose size-0 for square corners or Pill for fully rounded corners."
+    roles={RADII_ROLES} fixedOptions={RADII_FIXED_TOKENS} kind="Radii" description="Use sizing tokens, square corners or Pill."
     renderPreview={values => <div className="radii-example" style={Object.fromEntries(RADII_ROLES.map(({ id }) => [`--${id}`, `${values[id]}px`])) as CSSProperties}>
       <div className="radii-example__panel">
         <h3>Panel corners</h3>

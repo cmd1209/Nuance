@@ -863,7 +863,7 @@ test("Design requires saved work in all three libraries and a loaded, healthy ac
 test("Welcome is the initial home and presents actionable ingredients with a disabled Design explanation", () => {
   assert.equal(createApplicationState().activeSection, "welcome");
   const markup = renderToStaticMarkup(createElement(WelcomeScreen, { hidden: false, designReady: false, onVisit: noop }));
-  for (const action of ["Explore Color", "Explore Type", "Explore Form"]) assert.ok(markup.includes(`>${action}</button>`));
+  for (const action of ["Explore Color", "Explore Type", "Explore Form"]) assert.ok(markup.includes(`aria-label="${action}"`));
   for (const title of ["Color", "Type", "Form", "Design"]) assert.ok(markup.includes(`<h3>${title}</h3>`));
   assert.match(markup, /disabled="" aria-label="View Design" aria-describedby="design-unlock-requirement"/);
   assert.match(markup, /Unlocks after you save colors, fonts and forms/);

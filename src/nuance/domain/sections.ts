@@ -14,9 +14,9 @@ export const FOUNDATION_SECTIONS: Record<FoundationSectionId, FoundationSectionD
   types: {
     title: "Type",
     descriptions: {
-      explore: "Explore how typography shapes character and hierarchy. Experiment with type combinations, scale, and rhythm to discover what feels right.",
-      saved: "Your saved typography selections, ready to revisit and refine. Select a favorite to continue editing or explore new combinations.",
-      edit: "A closer look at your selected typeface. Explore its character and readability.",
+      explore: "Explore typefaces and their character.",
+      saved: "Your saved typefaces.",
+      edit: "Try your own words.",
     },
     empty: {
       explore: "Typography exploration is coming soon.",
@@ -26,9 +26,9 @@ export const FOUNDATION_SECTIONS: Record<FoundationSectionId, FoundationSectionD
   form: {
     title: "Form",
     descriptions: {
-      explore: "Explore how spacing, proportion, corners, borders, shadows, and effects work together to give interfaces structure and character.",
-      saved: "Your saved form configurations, ready to revisit and refine. Select a favorite to continue editing or explore new combinations.",
-      edit: "Adjust spacing, proportion, radii, strokes, shadows, and effects to create a consistent visual language.",
+      explore: "Explore spacing, shape and detail.",
+      saved: "Your saved components.",
+      edit: "Refine your component.",
     },
     empty: {
       explore: "Form exploration is coming soon: spacing, proportion, corners, borders, shadows, and effects.",

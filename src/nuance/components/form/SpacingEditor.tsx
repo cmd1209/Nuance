@@ -10,7 +10,7 @@ export function SpacingEditor({ value, onChange, studies, sourceId, onSourceChan
   sourceId: string; onSourceChange: (id: string) => void; onCreateSizing: () => void;
 }) {
   return <SizingAliasEditor value={value} onChange={onChange} studies={studies} sourceId={sourceId} onSourceChange={onSourceChange} onCreateSizing={onCreateSizing}
-    roles={SPACING_ROLES} kind="Spacing" description="Map gaps and padding to sizing tokens. In Design, these mappings use the sizing study selected there."
+    roles={SPACING_ROLES} kind="Spacing" description="Gaps and padding follow the selected sizing study."
     renderPreview={values => <div className="spacing-example" role="region" aria-label="Spacing sample" tabIndex={0}
       style={Object.fromEntries(SPACING_ROLES.map(({ id }) => [`--${id}`, `${values[id]}px`])) as CSSProperties}>
         {['Project overview', 'Recent activity'].map(title => <div className="spacing-example__card" key={title}>

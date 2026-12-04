@@ -11,7 +11,7 @@ export function BordersEditor({ value, onChange, studies, sourceId, onSourceChan
   const colors = { subtle: "var(--color-border-subtle)", text: "var(--color-text-primary)", accent: "var(--color-action-primary)" };
   return <SizingAliasEditor value={value.widths} onChange={widths => onChange({ ...value, widths })} studies={studies} sourceId={sourceId} onSourceChange={onSourceChange} onCreateSizing={onCreateSizing}
     roles={BORDER_ROLES} kind="Borders" fixedOptions={BORDER_FIXED_TOKENS} requiresSource={false}
-    description="Use sizing tokens or fixed 0, 1 and 2px widths. Color roles use the palette selected in Design."
+    description="Use sizing tokens or fixed widths. Colors follow your design palette."
     extraControls={<>
       <label className="sizing-alias-editor__mapping"><span>Line style</span>
         <select aria-label="Border style" value={value.style} onChange={event => onChange({ ...value, style: event.target.value as BordersConfiguration["style"] })}>

@@ -102,7 +102,7 @@ export function DesignPreview({ typography, composition, typeface, headingTypefa
   actions?: ReactNode; sizingMessage?: string; onTemplateChange: (template: DesignTemplate) => void;
 }) {
   const [fontStatus, setFontStatus] = useState<FontLoadStatus>("idle");
-  const missing = [!composition && 'a palette', !typeface && 'a typeface', !sizing && 'a Sizing study', !spacing && 'a Spacing scheme', !radii && 'a Radii scheme', !borders && 'a Borders scheme'].filter(Boolean);
+
   return <aside className="design-preview" aria-label="Design preview">
     <DesignPreviewSurface typography={typography} composition={composition} typeface={typeface} headingTypeface={headingTypeface} sizing={sizing} spacing={spacing} radii={radii} borders={borders} active={active} template={template} onFontStatus={setFontStatus}>
       <div role="tabpanel" id="design-template-landing-panel" aria-labelledby="design-template-landing-tab" hidden={template !== 'landing'}><LandingPage /></div>
@@ -112,8 +112,7 @@ export function DesignPreview({ typography, composition, typeface, headingTypefa
       <DesignTabs label="Preview template" prefix="design-template" value={template} options={templates} onChange={onTemplateChange} />
       {actions}
     </footer>
-    <p className="design-preview__status" role="status">{sizingMessage ? `${sizingMessage} Unavailable mappings use default settings.` : missing.length ? `Choose ${missing.join(', ')} to personalize the preview. Unselected ingredients use default settings.` : 'Your selected ingredients, together.'}</p>
+    {sizingMessage && <p className="design-preview__status" role="status">{sizingMessage}</p>}
     {typeface && fontStatus === 'unavailable' && <p className="design-preview__status" role="status">Font unavailable. Showing its fallback family.</p>}
-    <p className="design-preview__caption">Illustrative content</p>
   </aside>;
 }

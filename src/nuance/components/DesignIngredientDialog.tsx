@@ -47,7 +47,7 @@ export function DesignIngredientDialog({ ingredient, onClose, beforeChoices, aft
     </div>
     {afterChoices}
     <footer className="account-dialog__actions">
-      <Button aria-label={ingredient.editLabel} onClick={() => { onClose(); ingredient.onEdit(); }} leadingIcon={<Pencil size={16} aria-hidden="true" />}>{ingredient.editLabel}</Button>
+      <Button aria-label={ingredient.editLabel} title={ingredient.editLabel} onClick={() => { onClose(); ingredient.onEdit(); }} leadingIcon={<Pencil size={16} aria-hidden="true" />} />
       {footerActions}
     </footer>
   </dialog>;

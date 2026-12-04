@@ -9,7 +9,7 @@ export function SectionLayout({ title, headingId, navigation, description, child
       <h1 id={headingId} tabIndex={-1}>{title}</h1>
       {navigation}
     </div>
-    <p className="section-layout__description">{description}</p>
+    {description && <p className="section-layout__description">{description}</p>}
     <div className="section-layout__content">{children}</div>
     <p className="section-layout__notice" role="status">{notice}</p>
   </section>;

@@ -36,7 +36,7 @@
 .nuance-welcome__grid {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: var(--gap-xl);
+    gap: var(--gap-lg);
 }
 
 .welcome-card {
@@ -46,8 +46,8 @@
     align-items: flex-start;
     gap: var(--gap-md);
     min-width: 0;
-    min-height: 218px;
-    padding: var(--padding-xl);
+    min-height: 180px;
+    padding: var(--padding-lg);
     border: 1px solid var(--color-border-subtle);
     border-radius: var(--radius-card);
     background: var(--color-bg-surface);
@@ -73,6 +73,11 @@
 }
 
 .welcome-card__action {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border-radius: var(--radius-card);
     padding: 0;
     border: 0;
     background: transparent;
@@ -84,12 +89,10 @@
     text-align: start;
 }
 
-/* The semantic action button keeps the whole card clickable. */
-.welcome-card__action::after {
+.welcome-card__action > svg {
     position: absolute;
-    inset: 0;
-    border-radius: var(--radius-card);
-    content: "";
+    top: var(--padding-lg);
+    right: var(--padding-lg);
 }
 
 .welcome-card:focus-within {
