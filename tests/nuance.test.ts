@@ -735,7 +735,7 @@ test("application navigation and theme remain independent of a modified Color ed
   assert.equal(application.theme, "dark");
 });
 
-test("Form discovery presents four groups and the four initial editor entry points", () => {
+test("Form discovery presents four groups and the five available editor entry points", () => {
   const markup = renderToStaticMarkup(createElement(FormSection, { studies: emptyFormStudies, hidden: false, onViewChange: noop }));
   assert.ok(markup.includes(FOUNDATION_SECTIONS.form.descriptions.explore));
   for (const group of FORM_GROUPS) {
@@ -746,8 +746,8 @@ test("Form discovery presents four groups and the four initial editor entry poin
   const buttons = markup.match(/<button[^>]*class="form-setting form-setting--tile"[\s\S]*?<\/button>/g) ?? [];
   assert.equal(buttons.length, 20);
   const available = buttons.filter(button => !button.includes('aria-disabled="true"'));
-  assert.equal(available.length, 4);
-  for (const name of ["Sizing", "Spacing", "Radii", "Shadows"]) assert.ok(available.some(button => button.includes(name)));
+  assert.equal(available.length, 5);
+  for (const name of ["Sizing", "Spacing", "Radii", "Borders", "Shadows"]) assert.ok(available.some(button => button.includes(name)));
   assert.ok(!markup.includes('id="form-edit-tab"'));
 });
 
@@ -786,11 +786,11 @@ function designsMarkup(account: Account) {
 
 test("Design shares creative tabs and places icon actions and template controls after the preview", () => {
   const markup = designsMarkup(accountFixture());
-  assert.match(markup, /id="design-colors-heading">Color/);
-  assert.ok(markup.indexOf('id="design-types-heading"') < markup.indexOf('id="design-form-heading"'));
-  assert.equal((markup.match(/class="designs-ingredient(?: designs-ingredient--form)?"/g) ?? []).length, 3);
-  assert.match(markup, /No saved palettes yet/);
-  assert.match(markup, /aria-label="Edit saved colors"/);
+  assert.match(markup, /class="design-ingredient-grid"/);
+  assert.equal((markup.match(/aria-haspopup="dialog"/g) ?? []).length, 6);
+  assert.ok(!markup.includes('id="design-colors-heading"'));
+  assert.ok(!markup.includes('id="design-types-heading"'));
+  assert.ok(!markup.includes('id="design-form-heading"'));
   assert.match(markup, /id="designs-explore-tab"/);
   assert.match(markup, /id="designs-saved-tab"/);
   assert.ok(!markup.includes('id="designs-edit-tab"'), "Edit waits for a real draft");
@@ -802,20 +802,16 @@ test("Design shares creative tabs and places icon actions and template controls 
   assert.ok(!markup.includes('palette-card'));
   assert.ok(!markup.includes('<select'));
   assert.ok(!markup.includes('Export'));
-  const guest = designsMarkup(accountFixture({ user: null }));
-  assert.match(guest, /Sign in to access your saved palettes/);
-  const failed = designsMarkup(accountFixture({ error: "Could not load saved colors." }));
-  assert.match(failed, /role="alert"/); assert.match(failed, /Try again/);
 });
 
-test("Design derives palette availability from saved records and presents one compact chooser", () => {
+test("Design keeps library choices inside modals rather than displaying them in the ingredient grid", () => {
   const composition = fixture();
   const markup = designsMarkup(accountFixture({ saved: [{ id: composition.id, updatedAt: composition.updatedAt, composition }] }));
-  assert.match(markup, /designs-ingredient__count">1 saved/);
-  assert.match(markup, /role="combobox"[^>]*aria-label="Color palette"/);
+  assert.match(markup, /aria-label="Color palette"/);
+  assert.match(markup, /aria-label="Typeface"/);
+  assert.ok(!markup.includes('role="combobox"'));
+  assert.ok(!markup.includes('role="dialog"'), "No picker is mounted until requested");
   assert.ok(!markup.includes("draggable="));
-  assert.match(markup, /aria-label="Edit saved colors"/);
-  assert.ok(!markup.includes('No saved palettes yet'));
 });
 
 test("plain HTTP LAN previews initialize and edit with secure UUIDs when randomUUID is unavailable",()=>{
@@ -964,4 +960,80 @@ test("saved designs snapshot all ingredients and validate their format", () => {
   assert.deepEqual(readSavedDesign({ id: saved.id, document: saved, updated_at: "2026-12-03T12:00:00Z" }).document, saved);
   assert.throws(() => readSavedDesign({ id: "mismatch", document: saved, updated_at: "2026-12-03T12:00:00Z" }));
   assert.throws(() => readSavedDesign({ id: saved.id, document: saved, updated_at: "invalid" }));
+});
+
+
+import { createSpacingStudy } from "../src/nuance/domain/formStudies";
+import { createSpacingConfiguration } from "../src/nuance/domain/spacing";
+
+test("saved designs snapshot spacing mappings with their one sizing scale", () => {
+  const sizing = createSizingStudy(crypto.randomUUID(), "Base", createSizingConfiguration());
+  const spacing = createSpacingStudy(crypto.randomUUID(), "Spacing", createSpacingConfiguration());
+  const draft = { schemaVersion: 1, id: crypto.randomUUID(), name: "Combined", template: "landing", color: fixture(),
+    typeface: selectTypeface("google-fonts:inter"), forms: [sizing, spacing] };
+  const design = readDesign(draft);
+  assert.deepEqual(readDesign(JSON.parse(JSON.stringify(design))), design);
+  spacing.values["gap-size-02"] = "size-12";
+  assert.notDeepEqual(design.forms[1].values, spacing.values, "saved designs own immutable ingredient snapshots");
+  assert.throws(() => readDesign({ ...draft, forms: [spacing] }), /sizing study/);
+  assert.throws(() => readDesign(draft), /every token/);
+  assert.equal(readDesign({ ...draft, forms: [sizing] }).forms.length, 1, "existing sizing-only designs remain readable");
+});
+
+import { createRadiiStudy } from "../src/nuance/domain/formStudies";
+import { createRadiiConfiguration } from "../src/nuance/domain/radii";
+
+test("saved designs snapshot sizing, spacing and radii together and reject missing scale references", () => {
+  const sizing = createSizingStudy(crypto.randomUUID(), "Sizing", createSizingConfiguration());
+  const spacing = createSpacingStudy(crypto.randomUUID(), "Spacing", createSpacingConfiguration());
+  const radii = createRadiiStudy(crypto.randomUUID(), "Radii", createRadiiConfiguration());
+  const draft = { schemaVersion: 1, id: crypto.randomUUID(), name: "Combined", template: "dashboard", color: fixture(),
+    typeface: selectTypeface("google-fonts:inter"), forms: [sizing, spacing, radii] };
+  const design = readDesign(draft);
+  assert.deepEqual(readDesign(JSON.parse(JSON.stringify(design))), design);
+  radii.values["radius-size-02"] = "size-12";
+  assert.notDeepEqual(design.forms[2].values, radii.values);
+  assert.throws(() => readDesign(draft), /every token/);
+  assert.throws(() => readDesign({ ...draft, forms: [radii] }), /sizing study/);
+  assert.equal(readDesign({ ...draft, forms: [sizing, spacing] }).forms.length, 2);
+});
+
+
+import { SavedDesignCard } from "../src/nuance/components/SavedDesignCard";
+
+test("saved design cards derive their thumbnail and ingredient icons entirely from the saved snapshot", () => {
+  const sizing = createSizingStudy(crypto.randomUUID(), "Saved size", createSizingConfiguration());
+  const spacing = createSpacingStudy(crypto.randomUUID(), "Saved spacing", createSpacingConfiguration());
+  const radii = createRadiiStudy(crypto.randomUUID(), "Saved corners", { ...createRadiiConfiguration(), "radius-size-01": "pill" });
+  const document = readDesign({ schemaVersion: 1, id: crypto.randomUUID(), name: "My saved dashboard", template: "dashboard", color: fixture(),
+    typeface: selectTypeface("google-fonts:inter"), forms: [sizing, spacing, radii] });
+  const markup = renderToStaticMarkup(createElement(SavedDesignCard, { item: { document, updatedAt: "2026-12-04T12:00:00Z" }, active: false, busy: false, onOpen: noop, onDelete: noop }));
+  assert.match(markup, /<h3>My saved dashboard<\/h3>/);
+  assert.match(markup, /data-template="dashboard"/);
+  assert.match(markup, /--preview-radius-control:999px/);
+  assert.match(markup, /aria-label="Color:/);
+  assert.match(markup, /aria-label="Type: Inter/);
+  assert.match(markup, /aria-label="Sizing: Saved size"/);
+  assert.match(markup, /aria-label="Spacing: Saved spacing"/);
+  assert.match(markup, /aria-label="Radii: Saved corners"/);
+  assert.match(markup, /aria-label="Open design My saved dashboard"/);
+  assert.match(markup, /aria-label="Delete My saved dashboard"/);
+  assert.ok(!markup.includes('id="design-template-'), "Thumbnails do not duplicate the live preview's tab IDs");
+});
+
+import { createBordersStudy } from "../src/nuance/domain/formStudies";
+import { createBordersConfiguration } from "../src/nuance/domain/borders";
+
+test("saved designs snapshot border settings with fixed widths or a compatible sizing scale", () => {
+  const sizing = createSizingStudy(crypto.randomUUID(), "Base", createSizingConfiguration());
+  const borders = createBordersStudy(crypto.randomUUID(), "Border", createBordersConfiguration());
+  const draft = { schemaVersion: 1, id: crypto.randomUUID(), name: "Borders", template: "landing", color: fixture(),
+    typeface: selectTypeface("google-fonts:inter"), forms: [borders] };
+  const design = readDesign(draft);
+  assert.deepEqual(readDesign(JSON.parse(JSON.stringify(design))), design);
+  borders.values.widths["border-size-02"] = "size-8";
+  borders.values.style = "dotted";
+  assert.notDeepEqual(design.forms[0].values, borders.values);
+  assert.throws(() => readDesign(draft), /every token/);
+  assert.equal(readDesign({ ...draft, forms: [sizing, borders] }).forms.length, 2);
 });

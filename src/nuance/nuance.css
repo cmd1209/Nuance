@@ -1422,64 +1422,12 @@
     overflow-wrap: anywhere;
 }
 
-/* Compact Design ingredient sections. */
-.designs-ingredients,
-.designs-form-groups {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--gap-xl);
-}
-
-.designs-ingredient,
-.designs-form-group {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-    gap: var(--gap-lg);
-    background-color: var(--color-bg-surface);
-    padding: var(--padding-lg);
-    border-radius: var(--radius-card);
-}
-
-.designs-ingredient--form {
-    grid-column: 1 / -1;
-}
-
-.designs-ingredient__heading {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--gap-md);
-}
-
-.designs-ingredient__actions {
-    display: flex;
-    align-items: center;
-    gap: var(--gap-xs);
-}
-
-.designs-ingredient__actions .nuance-button {
-    min-width: var(--size-target-min);
-    min-height: var(--size-target-min);
-    padding: var(--padding-sm);
-}
-
 .designs-ingredient__count {
     flex-shrink: 0;
     color: var(--color-text-tertiary);
     font-size: var(--caption-font-size);
     line-height: var(--caption-line-height);
     margin-bottom: var(--gap-sm);
-}
-
-.designs-ingredient p {
-    margin: 0;
-    font-size: var(--body-sm-font-size);
-    line-height: var(--body-sm-line-height);
-}
-
-.designs-ingredient__empty {
-    color: var(--color-text-tertiary);
 }
 
 .ingredient-card.designs-color-swatches {

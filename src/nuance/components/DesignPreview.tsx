@@ -2,9 +2,9 @@ import { useEffect, useState, type ReactNode, type CSSProperties } from "react";
 import { ArrowUpRight, ArrowRight, Layers, Check, Plus } from "lucide-react";
 import type { SavedTypeface } from "../account/typefaceRepository";
 import type { Composition } from "../domain/composition";
-import type { SizingStudy } from "../domain/formStudies";
+import type { SizingStudy, SpacingStudy, RadiiStudy, BordersStudy } from "../domain/formStudies";
 import { typefaceFamily } from "../domain/typefaces";
-import { previewColors, previewSizing } from "../domain/designPreview";
+import { previewColors, previewSizing, previewRadii, previewBorders } from "../domain/designPreview";
 import { loadSpecimenFont, type FontLoadStatus } from "../typography/fontLoading";
 import { DesignTabs } from "./DesignTabs";
 import "./design-preview.css";
@@ -51,9 +51,14 @@ function Dashboard() {
   </div>;
 }
 
-export function DesignPreview({ composition, typeface, sizing, active, template, onTemplateChange, actions }: {
-  actions?: ReactNode; template: DesignTemplate; onTemplateChange: (template: DesignTemplate) => void;
-  composition?: Composition; typeface?: SavedTypeface; sizing?: SizingStudy; active: boolean;
+interface DesignSurfaceProps {
+  composition?: Composition; typeface?: SavedTypeface; sizing?: SizingStudy; spacing?: SpacingStudy; radii?: RadiiStudy; borders?: BordersStudy;
+  active: boolean; template: DesignTemplate;
+}
+
+/** The editor and saved thumbnails render the same snapshot with the same visual rules. */
+export function DesignPreviewSurface({ composition, typeface, sizing, spacing, radii, borders, active, template, children, onFontStatus }: DesignSurfaceProps & {
+  children?: ReactNode; onFontStatus?: (status: FontLoadStatus) => void;
 }) {
   const [fontStatus, setFontStatus] = useState<FontLoadStatus>("idle");
   const font = typeface?.typeface;
@@ -65,26 +70,39 @@ export function DesignPreview({ composition, typeface, sizing, active, template,
     void loadSpecimenFont(font, weight).then(status => { if (!disposed) setFontStatus(status); });
     return () => { disposed = true; };
   }, [active, font, weight]);
-  const colors = previewColors(composition), scale = previewSizing(sizing);
+  const colors = previewColors(composition), scale = previewSizing(sizing, spacing), corners = previewRadii(sizing, radii), edges = previewBorders(composition, sizing, borders);
   const style = {
     '--preview-bg': colors.background, '--preview-surface': colors.surface, '--preview-ink': colors.ink, '--preview-muted': colors.muted,
-    '--preview-accent': colors.accent, '--preview-on-accent': colors.accentInk, '--preview-border': colors.border,
+    '--preview-accent': colors.accent, '--preview-on-accent': colors.accentInk, '--preview-border': edges.color,
     '--preview-color-1': colors.colors[0], '--preview-color-2': colors.colors[1] ?? colors.accent, '--preview-color-3': colors.colors[2] ?? colors.ink,
-    '--preview-gap': `${scale.gap}px`, '--preview-padding': `${scale.padding}px`, '--preview-section-gap': `${scale.section}px`, '--preview-control-height': `${scale.control}px`,
+    '--preview-border-control-width': `${edges.control}px`, '--preview-border-card-width': `${edges.card}px`, '--preview-border-panel-width': `${edges.panel}px`,
+    '--preview-border-feature-width': `${edges.feature}px`, '--preview-feature-padding': `${edges.feature ? scale.padding : 0}px`, '--preview-border-style': edges.style,
+    '--preview-radius-control': `${corners.control}px`, '--preview-radius-card': `${corners.card}px`, '--preview-radius-panel': `${corners.panel}px`,
+    '--preview-small-gap': `${scale.small}px`, '--preview-layout-gap': `${scale.layout}px`, '--preview-gap': `${scale.gap}px`, '--preview-padding': `${scale.padding}px`, '--preview-section-gap': `${scale.section}px`, '--preview-control-height': `${scale.control}px`,
     fontFamily: font ? typefaceFamily(font) : 'var(--family-sans), sans-serif', fontWeight: weight,
   } as CSSProperties;
-  const missing = [!composition && 'a palette', !typeface && 'a typeface', !sizing && 'a Sizing study'].filter(Boolean);
+  useEffect(() => { onFontStatus?.(fontStatus); }, [fontStatus, onFontStatus]);
+  return <div className="design-preview-surface" style={style} data-template={template} data-font-status={font ? fontStatus : 'idle'} data-sizing-id={sizing?.id} data-spacing-id={spacing?.id} data-radii-id={radii?.id} data-borders-id={borders?.id}>
+    {children ?? (template === "landing" ? <LandingPage /> : <Dashboard />)}
+  </div>;
+}
+
+export function DesignPreview({ composition, typeface, sizing, spacing, radii, borders, sizingMessage, active, template, onTemplateChange, actions }: DesignSurfaceProps & {
+  actions?: ReactNode; sizingMessage?: string; onTemplateChange: (template: DesignTemplate) => void;
+}) {
+  const [fontStatus, setFontStatus] = useState<FontLoadStatus>("idle");
+  const missing = [!composition && 'a palette', !typeface && 'a typeface', !sizing && 'a Sizing study', !spacing && 'a Spacing scheme', !radii && 'a Radii scheme', !borders && 'a Borders scheme'].filter(Boolean);
   return <aside className="design-preview" aria-label="Design preview">
-    <div className="design-preview-surface" style={style} data-template={template} data-font-status={font ? fontStatus : 'idle'} data-sizing-id={sizing?.id}>
+    <DesignPreviewSurface composition={composition} typeface={typeface} sizing={sizing} spacing={spacing} radii={radii} borders={borders} active={active} template={template} onFontStatus={setFontStatus}>
       <div role="tabpanel" id="design-template-landing-panel" aria-labelledby="design-template-landing-tab" hidden={template !== 'landing'}><LandingPage /></div>
       <div role="tabpanel" id="design-template-dashboard-panel" aria-labelledby="design-template-dashboard-tab" hidden={template !== 'dashboard'}><Dashboard /></div>
-    </div>
+    </DesignPreviewSurface>
     <footer className="design-preview__toolbar">
       <DesignTabs label="Preview template" prefix="design-template" value={template} options={templates} onChange={onTemplateChange} />
       {actions}
     </footer>
-    <p className="design-preview__status" role="status">{missing.length ? `Choose ${missing.join(', ')} to personalize the preview. Unselected ingredients use neutral defaults.` : 'Your selected ingredients, together.'}</p>
-    {font && fontStatus === 'unavailable' && <p className="design-preview__status" role="status">Font unavailable. Showing its fallback family.</p>}
+    <p className="design-preview__status" role="status">{sizingMessage ? `${sizingMessage} Unavailable mappings use default settings.` : missing.length ? `Choose ${missing.join(', ')} to personalize the preview. Unselected ingredients use default settings.` : 'Your selected ingredients, together.'}</p>
+    {typeface && fontStatus === 'unavailable' && <p className="design-preview__status" role="status">Font unavailable. Showing its fallback family.</p>}
     <p className="design-preview__caption">Illustrative content</p>
   </aside>;
 }

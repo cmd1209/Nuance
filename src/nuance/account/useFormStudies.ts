@@ -3,7 +3,7 @@ import { supabase } from "./client";
 import { accountError } from "./errors";
 import { deleteFormStudy, loadFormStudies, saveFormStudy } from "./formStudyRepository";
 import { MAX_SAVED_FORM_CONFIGURATIONS } from "../domain/form";
-import type { SavedFormStudy, SizingStudy } from "../domain/formStudies";
+import type { SavedFormStudy, FormStudyDocument } from "../domain/formStudies";
 
 /** Form loading and mutations stay independent of the Color and Type account paths. */
 export function useFormStudies(userId: string | undefined) {
@@ -55,7 +55,7 @@ export function useFormStudies(userId: string | undefined) {
     }
   }
 
-  async function save(document: SizingStudy) {
+  async function save(document: FormStudyDocument) {
     const updating = saved.some(item => item.document.id === document.id && item.document.setting === document.setting);
     if (!updating && saved.filter(item => item.document.setting === document.setting).length >= MAX_SAVED_FORM_CONFIGURATIONS) {
       throw new Error("Both slots are in use. Choose a study to replace.");

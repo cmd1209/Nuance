@@ -1,6 +1,6 @@
 import { deserializeComposition } from "./serialization";
 import type { Composition } from "./composition";
-import { readFormStudy, type SizingStudy } from "./formStudies";
+import { readFormStudy, formSizingIssues, type FormStudyDocument } from "./formStudies";
 import { selectTypeface, typefaceById, type TypefaceSelection } from "./typefaces";
 
 export const MAX_SAVED_DESIGNS = 4;
@@ -12,7 +12,7 @@ export interface DesignDocument {
   template: DesignTemplate;
   color: Composition;
   typeface: TypefaceSelection;
-  forms: SizingStudy[];
+  forms: FormStudyDocument[];
 }
 export interface SavedDesign { document: DesignDocument; updatedAt: string }
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -40,6 +40,9 @@ export function readDesign(raw: unknown): DesignDocument {
     ...(selection.customText === undefined ? {} : { customText: selection.customText as string }) };
   const forms = raw.forms.map(readFormStudy);
   if (new Set(forms.map(form => form.setting)).size !== forms.length) throw new Error("Choose one configuration per Form component.");
+  if (formSizingIssues(forms).length) {
+    throw new Error("Choose a sizing study containing every token used by the selected Form schemes.");
+  }
   return { schemaVersion: 1, id: raw.id, name: raw.name.trim(), template: raw.template as DesignTemplate,
     color: deserializeComposition(JSON.stringify(raw.color)), typeface, forms };
 }

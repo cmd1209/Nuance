@@ -1,11 +1,12 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { MAX_SAVED_FORM_CONFIGURATIONS } from "../../domain/form";
-import { validStudyName, type SizingStudy } from "../../domain/formStudies";
+import { validStudyName, type FormStudyDocument } from "../../domain/formStudies";
 import { Button } from "../Button";
 
-export function FormStudyDialog({ study, saved, busy, error, onCancel, onSave }: {
-  study?: SizingStudy;
-  saved: readonly SizingStudy[];
+export function FormStudyDialog({ study, saved, busy, error, onCancel, onSave, setting = "sizing" }: {
+  study?: FormStudyDocument;
+  saved: readonly FormStudyDocument[];
+  setting?: "sizing" | "spacing" | "radii" | "borders";
   busy: boolean;
   error: string;
   onCancel: () => void;
@@ -13,7 +14,7 @@ export function FormStudyDialog({ study, saved, busy, error, onCancel, onSave }:
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const prefix = useId();
-  const [name, setName] = useState(study?.name ?? "Sizing study");
+  const [name, setName] = useState(study?.name ?? (setting === "borders" ? "Borders scheme" : setting === "radii" ? "Radii scheme" : setting === "spacing" ? "Spacing scheme" : "Sizing study"));
   const [asNew, setAsNew] = useState(false);
   const [replacement, setReplacement] = useState("");
   const updating = !!study && !asNew;
@@ -28,7 +29,7 @@ export function FormStudyDialog({ study, saved, busy, error, onCancel, onSave }:
   return <dialog ref={dialog} className="account-dialog form-study-dialog" aria-labelledby={`${prefix}-title`}
     onCancel={event => { event.preventDefault(); if (!busy) onCancel(); }}>
     <form onSubmit={event => { event.preventDefault(); if (!busy && validStudyName(name) && (!full || replacement)) onSave(name.trim(), target); }}>
-      <h2 id={`${prefix}-title`}>Save sizing study</h2>
+      <h2 id={`${prefix}-title`}>Save {setting === "borders" ? "borders scheme" : setting === "radii" ? "radii scheme" : setting === "spacing" ? "spacing scheme" : "sizing study"}</h2>
       <label className="form-study-dialog__field">Name
         <input autoFocus type="text" value={name} maxLength={80} required disabled={busy} onChange={event => setName(event.target.value)} />
       </label>

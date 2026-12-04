@@ -14,6 +14,9 @@
 
 .form-group {
     min-width: 0;
+    background: var(--color-bg-surface);
+    padding: var(--padding-xl);
+    border-radius: var(--radius-card);
 }
 
 .form-group__heading {
@@ -208,7 +211,36 @@
     gap: var(--gap-md);
 }
 
+.form-study-card {
+    position: relative;
+}
+
+.form-study-card:hover {
+    background: var(--color-bg-surface-hover);
+}
+
+.nuance-button.form-study-card__open {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    border-radius: inherit;
+    background: transparent;
+}
+
+.nuance-button.form-study-card__open:hover:not(:disabled):not([aria-disabled="true"]),
+.nuance-button.form-study-card__open:active:not(:disabled):not([aria-disabled="true"]) {
+    background: transparent;
+}
+
+.nuance-button.form-study-card__open:focus-visible {
+    outline-offset: -3px;
+}
+
 .form-study-card__actions {
+    position: relative;
+    z-index: 1;
     display: flex;
     flex-shrink: 0;
 }

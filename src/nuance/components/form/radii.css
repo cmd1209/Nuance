@@ -1,0 +1,32 @@
+.radii-example,
+.radii-example__panel,
+.radii-example__card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--gap-lg);
+    min-width: 0;
+}
+
+.radii-example__panel,
+.radii-example__card {
+    padding: var(--padding-lg);
+    border: 1px solid var(--color-border-subtle);
+}
+
+.radii-example__panel {
+    border-radius: var(--radius-size-03);
+    background: var(--color-bg-canvas);
+}
+
+.radii-example__card {
+    border-radius: var(--radius-size-02);
+    background: var(--color-bg-surface);
+}
+
+.radii-example__control {
+    align-self: flex-start;
+    padding: var(--padding-sm) var(--padding-md);
+    border-radius: var(--radius-size-01);
+    background: var(--color-action-primary);
+    color: var(--color-action-on-primary);
+}

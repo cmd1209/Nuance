@@ -1,0 +1,31 @@
+.borders-example {
+    min-width: 0;
+    max-height: 480px;
+    overflow: auto;
+}
+
+.borders-example__panel,
+.borders-example__card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--gap-lg);
+    padding: var(--padding-lg);
+    border-radius: var(--radius-card);
+}
+
+.borders-example__panel {
+    border: var(--border-size-03) var(--borders-style) var(--borders-color);
+    background: var(--color-bg-canvas);
+}
+
+.borders-example__card {
+    border: var(--border-size-02) var(--borders-style) var(--borders-color);
+    background: var(--color-bg-surface);
+}
+
+.borders-example__control {
+    align-self: flex-start;
+    padding: var(--padding-sm) var(--padding-md);
+    border: var(--border-size-01) var(--borders-style) var(--borders-color);
+    border-radius: var(--radius-control);
+}

@@ -158,12 +158,12 @@ try {
   }
   await accountPage.getByRole('button', { name: 'View Design', exact: true }).click();
   await startDesign(accountPage);
-  await accountPage.getByRole('combobox', { name: 'Sizing configuration', exact: true }).click();
-  await accountPage.getByRole('option', { name: 'Sizing example', exact: true }).waitFor();
-  await accountPage.getByRole('combobox', { name: 'Sizing configuration', exact: true }).press('Escape');
-  await accountPage.getByRole('combobox', { name: 'Typeface', exact: true }).click();
-  assert.equal(await accountPage.getByRole('option', { name: font.family, exact: true }).isVisible(), true);
-  await accountPage.getByRole('combobox', { name: 'Typeface', exact: true }).press('Escape');
+  await accountPage.getByRole('button', { name: 'Sizing configuration', exact: true }).click();
+  await accountPage.getByRole('button', { name: 'Sizing example', exact: true }).waitFor();
+  await accountPage.getByRole('dialog').press('Escape');
+  await accountPage.getByRole('button', { name: 'Typeface', exact: true }).click();
+  assert.equal(await accountPage.getByRole('button', { name: font.family, exact: true }).isVisible(), true);
+  await accountPage.getByRole('dialog').press('Escape');
   const singleLibrary = { colors, fonts, forms };
   colors = domain.WADA_PALETTES.slice(0, 8).map(palette => {
     const document = domain.editorComposition(domain.historicalComposition(palette));
@@ -177,69 +177,71 @@ try {
   await accountPage.getByRole('button', { name: 'View Design', exact: true }).click();
   await startDesign(accountPage);
   const design = accountPage.locator('.designs-ingredients');
-  const colorChoices = design.getByRole('combobox', { name: 'Color palette', exact: true });
-  const typeChoices = design.getByRole('combobox', { name: 'Typeface', exact: true });
-  const sizingChoices = design.getByRole('combobox', { name: 'Sizing configuration', exact: true });
-  assert.equal(await design.getByRole('combobox').count(), 3);
-  assert.equal(await design.getByRole('listbox').count(), 0);
+  const colorChoices = design.getByRole('button', { name: 'Color palette', exact: true });
+  const typeChoices = design.getByRole('button', { name: 'Typeface', exact: true });
+  const sizingChoices = design.getByRole('button', { name: 'Sizing configuration', exact: true });
+  assert.equal(await design.locator('.design-ingredient-tile').count(), 6);
+  assert.equal(await design.getByRole('combobox').count(), 0);
   assert.equal(await accountPage.locator('.designs-ingredients [draggable]').count(), 0);
+  const chooser = accountPage.locator('.design-ingredient-dialog');
   async function choose(control, index) {
     await control.click();
-    await design.getByRole('listbox').getByRole('option').nth(index).click();
-    assert.equal(await design.getByRole('listbox').count(), 0);
+    await chooser.locator('[data-ingredient-option]').nth(index).click();
+    await chooser.waitFor({ state: 'detached' });
   }
   await colorChoices.click();
-  assert.equal(await design.getByRole('listbox').getByRole('option').count(), 8);
-  await accountPage.screenshot({ path: join(artifacts, 'design-palette-dropdown.png'), fullPage: true });
-  await colorChoices.press('Escape');
+  assert.equal(await chooser.locator('[data-ingredient-option]').count(), 8);
+  await accountPage.screenshot({ path: join(artifacts, 'design-palette-modal.png'), fullPage: true });
+  await chooser.press('Escape');
+  assert.ok(await colorChoices.evaluate(n => n === document.activeElement));
   await choose(colorChoices, 0);
-  const firstPreviewBackground = await accountPage.locator('.design-preview-surface').evaluate(n => n.style.getPropertyValue('--preview-bg'));
+  const firstPreviewBackground = await accountPage.locator('.designs-preview-panel .design-preview-surface').evaluate(n => n.style.getPropertyValue('--preview-bg'));
   await choose(colorChoices, 1);
-  assert.notEqual(await accountPage.locator('.design-preview-surface').evaluate(n => n.style.getPropertyValue('--preview-bg')), firstPreviewBackground);
-  await colorChoices.press('ArrowDown');
-  await colorChoices.press('ArrowDown');
+  assert.notEqual(await accountPage.locator('.designs-preview-panel .design-preview-surface').evaluate(n => n.style.getPropertyValue('--preview-bg')), firstPreviewBackground);
   await colorChoices.press('Enter');
+  await accountPage.keyboard.press('Tab');
+  await accountPage.keyboard.press('Enter');
   assert.equal(await colorChoices.getAttribute('data-value'), colors[2].id);
   await typeChoices.press('Space');
-  await typeChoices.press('ArrowDown');
-  await typeChoices.press('Enter');
+  await accountPage.keyboard.press('Tab');
+  await accountPage.keyboard.press('Enter');
   assert.equal(await typeChoices.getAttribute('data-value'), domain.TYPEFACES[1].id);
   await typeChoices.press('Enter');
-  await typeChoices.press('Home');
-  await typeChoices.press('Escape');
-  assert.equal(await typeChoices.getAttribute('data-value'), domain.TYPEFACES[1].id, 'Escape cancels rather than changing the selection');
+  await accountPage.keyboard.press('Tab');
+  await chooser.press('Escape');
+  assert.equal(await typeChoices.getAttribute('data-value'), domain.TYPEFACES[1].id, 'Escape leaves the selection unchanged');
   await typeChoices.press('Enter');
-  await typeChoices.press('Enter');
-  assert.equal(await typeChoices.getAttribute('data-value'), domain.TYPEFACES[1].id, 'Reopening starts on the selected option');
-  await typeChoices.press('m');
-  await typeChoices.press('Escape');
-  await typeChoices.press('Enter');
-  await typeChoices.press('Tab');
-  assert.equal(await typeChoices.getAttribute('aria-expanded'), 'false', 'Tab dismisses the menu');
-  await sizingChoices.click();
+  assert.ok(await chooser.locator('[aria-pressed="true"]').evaluate(n => n === document.activeElement), 'Reopening focuses the selected item');
+  for (let index = 0; index < 15; index++) await accountPage.keyboard.press('Tab');
+  assert.ok(await chooser.evaluate(n => n.contains(document.activeElement)), 'Keyboard focus stays in the modal');
+  await chooser.press('Escape');
   await colorChoices.click();
-  assert.equal(await sizingChoices.getAttribute('aria-expanded'), 'false', 'Clicking outside closes a menu');
-  await colorChoices.press('Escape');
+  await accountPage.mouse.click(5, 5);
+  await chooser.waitFor({ state: 'detached' });
+  await design.getByRole('button', { name: 'Spacing configuration', exact: true }).click();
+  await chooser.getByText('No saved spacing configurations yet.', { exact: true }).waitFor();
+  await chooser.getByRole('button', { name: 'Edit saved Form components', exact: true }).waitFor();
+  await chooser.press('Escape');
   await choose(sizingChoices, 0);
-  const firstPreviewGap = await accountPage.locator('.design-preview-surface').evaluate(n => n.style.getPropertyValue('--preview-gap'));
+  const firstPreviewGap = await accountPage.locator('.designs-preview-panel .design-preview-surface').evaluate(n => n.style.getPropertyValue('--preview-gap'));
   await choose(sizingChoices, 1);
-  assert.notEqual(await accountPage.locator('.design-preview-surface').evaluate(n => n.style.getPropertyValue('--preview-gap')), firstPreviewGap);
+  assert.notEqual(await accountPage.locator('.designs-preview-panel .design-preview-surface').evaluate(n => n.style.getPropertyValue('--preview-gap')), firstPreviewGap);
   await nav(accountPage).getByRole('button', { name: 'Color', exact: true }).click();
   await nav(accountPage).getByRole('button', { name: 'Design', exact: true }).click();
   await startDesign(accountPage);
   assert.equal(await colorChoices.getAttribute('data-value'), colors[2].id);
   assert.equal(await typeChoices.getAttribute('data-value'), domain.TYPEFACES[1].id);
   assert.equal(await sizingChoices.getAttribute('data-value'), secondStudy.id);
-  const previewSurface = accountPage.locator('.design-preview-surface');
-  const selectedIds = await design.locator('[role=combobox]').evaluateAll(nodes => nodes.map(n => n.dataset.value));
-  await accountPage.waitForFunction(() => document.querySelector('.design-preview-surface')?.dataset.fontStatus === 'loaded');
+  const previewSurface = accountPage.locator('.designs-preview-panel .design-preview-surface');
+  const selectedIds = await design.locator('.design-ingredient-tile').evaluateAll(nodes => nodes.map(n => n.dataset.value));
+  await accountPage.waitForFunction(() => document.querySelector('.designs-preview-panel .design-preview-surface')?.dataset.fontStatus === 'loaded');
   const previewFont = await accountPage.locator('.preview-hero-title').evaluate(n => getComputedStyle(n).fontFamily);
   assert.ok(previewFont.includes(domain.TYPEFACES[1].loading.family));
   const selectedStyle = await previewSurface.getAttribute('style');
   await accountPage.getByRole('tab', { name: 'Dashboard', exact: true }).click();
   assert.equal(await previewSurface.getAttribute('data-template'), 'dashboard');
   assert.equal(await previewSurface.getAttribute('style'), selectedStyle);
-  assert.deepEqual(await design.locator('[role=combobox]').evaluateAll(nodes => nodes.map(n => n.dataset.value)), selectedIds);
+  assert.deepEqual(await design.locator('.design-ingredient-tile').evaluateAll(nodes => nodes.map(n => n.dataset.value)), selectedIds);
   await accountPage.screenshot({ path: join(artifacts, 'design-dashboard-desktop.png'), fullPage: true });
   await accountPage.getByRole('tab', { name: 'Landing page', exact: true }).click();
   assert.equal(await previewSurface.getAttribute('data-template'), 'landing');
@@ -249,23 +251,31 @@ try {
     await accountPage.setViewportSize({ width, height: 1000 });
     if (width <= 1024) await accountPage.getByRole('tab', { name: 'Choose', exact: true }).click();
     const geometry = await accountPage.locator('.designs-workspace').evaluate(root => {
-      const color = root.querySelector('[aria-labelledby="design-colors-heading"]').getBoundingClientRect();
-      const type = root.querySelector('[aria-labelledby="design-types-heading"]').getBoundingClientRect();
-      const form = root.querySelector('[aria-labelledby="design-form-heading"]').getBoundingClientRect();
+      const tiles = [...root.querySelectorAll('.design-ingredient-tile')].map(n => { const r = n.getBoundingClientRect(); return { x: r.x, y: r.y, bottom: r.bottom, width: r.width, overflow: n.scrollWidth > n.clientWidth }; });
       const preview = root.querySelector('.designs-preview-panel').getBoundingClientRect();
-      return { overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth, color: { x: color.x, y: color.y, bottom: color.bottom }, type: { x: type.x, y: type.y, bottom: type.bottom }, form: { y: form.y }, preview: { x: preview.x }, cards: [...root.querySelectorAll('.ingredient-card')].map(n => n.scrollWidth > n.clientWidth) };
+      return { overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth, color: tiles[0], type: tiles[1], sizing: tiles[2], spacing: tiles[3], preview: { x: preview.x }, tiles };
     });
     assert.equal(geometry.overflow, false);
-    assert.ok(geometry.cards.every(overflow => !overflow));
-    assert.equal(geometry.color.x, geometry.type.x);
-    assert.ok(geometry.type.y >= geometry.color.bottom);
-    assert.ok(geometry.form.y >= geometry.type.bottom);
+    assert.ok(geometry.tiles.every(tile => !tile.overflow && tile.width >= 44));
+    assert.equal(geometry.color.y, geometry.type.y);
+    assert.equal(geometry.type.y, geometry.sizing.y);
+    assert.ok(geometry.spacing.y >= geometry.color.bottom);
     if (width > 1024) {
       assert.ok(geometry.preview.x > geometry.color.x);
       assert.equal(await accountPage.locator('.designs-preview-panel').evaluate(n => getComputedStyle(n).position), 'sticky');
     } else {
-      if (width === 390) await accountPage.screenshot({ path: join(artifacts, 'design-choose-dropdowns-phone.png'), fullPage: true });
+      if (width === 390) await accountPage.screenshot({ path: join(artifacts, 'design-choose-icons-phone.png'), fullPage: true });
       assert.equal(await accountPage.locator('.designs-preview-panel').isVisible(), false);
+      if (width <= 390) {
+        for (const control of [colorChoices, typeChoices]) {
+          await control.click();
+          const modalGeometry = await chooser.evaluate(n => { const r = n.getBoundingClientRect(); return { x: r.x, right: r.right, height: r.height, overflow: n.scrollWidth > n.clientWidth, width: innerWidth, screenHeight: innerHeight }; });
+          assert.ok(modalGeometry.x >= 0 && modalGeometry.right <= modalGeometry.width && modalGeometry.height <= modalGeometry.screenHeight && !modalGeometry.overflow);
+          await accountPage.screenshot({ path: join(artifacts, `design-ingredient-modal-${width}-${await control.getAttribute('aria-label')}.png`) });
+          await chooser.press('Escape');
+          assert.ok(await control.evaluate(n => n === document.activeElement));
+        }
+      }
       await accountPage.getByRole('tab', { name: 'Preview', exact: true }).click();
       assert.equal(await accountPage.locator('.designs-preview-panel').isVisible(), true);
       assert.ok(await accountPage.evaluate(() => {
@@ -274,7 +284,7 @@ try {
         return tabs.top >= heading.bottom - 1;
       }), 'Workspace tabs remain below the shared heading when its tabs wrap');
       assert.equal(await design.isVisible(), false);
-      assert.deepEqual(await design.locator('[role=combobox]').evaluateAll(nodes => nodes.map(n => n.dataset.value)), selectedIds);
+      assert.deepEqual(await design.locator('.design-ingredient-tile').evaluateAll(nodes => nodes.map(n => n.dataset.value)), selectedIds);
     }
     assert.equal(await accountPage.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth), false);
     if ([1545, 390].includes(width)) await accountPage.screenshot({ path: join(artifacts, `design-${width}-dark.png`), fullPage: true });
@@ -295,13 +305,15 @@ try {
   assert.equal(await accountPage.locator('.designs-preview-panel').evaluate(n => getComputedStyle(n).position), 'static');
   await accountPage.setViewportSize({ width: 1545, height: 1000 });
   await accountPage.evaluate(() => window.scrollTo(0, 0));
-  await accountPage.getByRole('button', { name: 'Edit saved colors', exact: true }).click();
+  await colorChoices.click();
+  await accountPage.getByRole('dialog').getByRole('button', { name: 'Edit saved colors', exact: true }).click();
   assert.equal(await accountPage.getByRole('tab', { name: 'Saved', exact: true }).getAttribute('aria-selected'), 'true');
   for (const [label, section] of [['Edit saved typefaces', 'Type'], ['Edit saved Form components', 'Form']]) {
     for (let attempt = 0; attempt < 2; attempt++) {
       await nav(accountPage).getByRole('button', { name: 'Design', exact: true }).click();
   await startDesign(accountPage);
-      await accountPage.getByRole('button', { name: label, exact: true }).click();
+      await design.getByRole('button', { name: label === 'Edit saved typefaces' ? 'Typeface' : 'Sizing configuration', exact: true }).click();
+      await accountPage.getByRole('dialog').getByRole('button', { name: label, exact: true }).click();
       assert.equal(await accountPage.getByRole('heading', { name: section, level: 1, exact: true }).isVisible(), true);
       assert.equal(await accountPage.getByRole('tab', { name: 'Saved', exact: true }).getAttribute('aria-selected'), 'true');
       await accountPage.getByRole('tab', { name: 'Explore', exact: true }).click();
@@ -312,14 +324,14 @@ try {
   await accountPage.waitForFunction(() => !document.querySelector('[aria-label="View Design"]').disabled);
   await accountPage.getByRole('button', { name: 'View Design', exact: true }).click();
   await startDesign(accountPage);
-  await choose(accountPage.getByRole('combobox', { name: 'Typeface', exact: true }), 0);
+  await choose(accountPage.getByRole('button', { name: 'Typeface', exact: true }), 0);
   await nav(accountPage).getByRole('button', { name: 'Type', exact: true }).click();
   await accountPage.getByRole('tab', { name: 'Saved', exact: true }).click();
   const confirmations = [];
   accountPage.on('dialog', dialog => { confirmations.push(dialog.message()); return dialog.accept(); });
   await accountPage.getByRole('button', { name: `Delete ${font.family}`, exact: true }).click();
   await accountPage.getByText('0 / 8 saved', { exact: true }).waitFor();
-  assert.equal(await accountPage.locator('.designs-ingredients [role=combobox]').count(), 2);
+  assert.equal(await accountPage.locator('.designs-ingredients .design-ingredient-tile').count(), 6);
   assert.equal(await nav(accountPage).getByRole('button', { name: 'Design', exact: true }).isDisabled(), true);
   await accountPage.getByRole('tab', { name: 'Explore', exact: true }).click();
   await accountPage.getByRole('button', { name: `Preview ${font.family}`, exact: true }).click();
@@ -328,7 +340,7 @@ try {
   assert.equal(await nav(accountPage).getByRole('button', { name: 'Design', exact: true }).isEnabled(), true);
   await nav(accountPage).getByRole('button', { name: 'Design', exact: true }).click();
   await startDesign(accountPage);
-  assert.equal(await accountPage.getByRole('combobox', { name: 'Typeface', exact: true }).getAttribute('data-value'), '');
+  assert.equal(await accountPage.getByRole('button', { name: 'Typeface', exact: true }).getAttribute('data-value'), '');
   await home(accountPage);
   let resolveForm;
   releaseForm = new Promise(resolve => { resolveForm = resolve; });
@@ -381,7 +393,26 @@ try {
   await accountPage.getByRole('tab', { name: 'Saved', exact: true }).click();
   await accountPage.getByText('4 / 4 saved', { exact: true }).waitFor();
   assert.equal(await accountPage.getByRole('button', { name: /^Edit .*design$/ }).count(), 4);
+  const savedCards = accountPage.locator('#designs-saved-panel .saved-design-card');
+  assert.equal(await savedCards.count(), 4);
+  for (const card of await savedCards.all()) {
+    assert.equal(await card.getByRole('img', { name: /^Color:/ }).count(), 1);
+    assert.equal(await card.getByRole('img', { name: /^Type:/ }).count(), 1);
+    assert.equal(await card.getByRole('img', { name: /^Sizing:/ }).count(), 1);
+    assert.equal(await card.getByRole('img', { name: /^Spacing:|^Radii:/ }).count(), 0);
+  }
+  const previewIds = await accountPage.locator('[id^="design-template-"]').evaluateAll(nodes => nodes.map(n => n.id));
+  assert.equal(new Set(previewIds).size, previewIds.length, 'Saved thumbnails have no duplicate template IDs');
   await accountPage.screenshot({ path: join(artifacts, 'design-saved-tabs.png'), fullPage: true });
+  for (const width of [390, 320]) {
+    await accountPage.setViewportSize({ width, height: 900 });
+    assert.equal(await accountPage.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+    assert.ok(await savedCards.evaluateAll(nodes => nodes.every(n => n.scrollWidth <= n.clientWidth)));
+    await accountPage.screenshot({ path: join(artifacts, `design-saved-cards-${width}.png`), fullPage: true });
+  }
+  await accountPage.setViewportSize({ width: 1545, height: 1000 });
+  await accountPage.getByRole('button', { name: 'Open design Fourth design', exact: true }).click();
+  assert.equal(await accountPage.getByRole('tab', { name: 'Edit', exact: true }).getAttribute('aria-selected'), 'true');
   await accountPage.getByRole('tab', { name: 'Edit', exact: true }).click();
   await accountPage.getByRole('tab', { name: 'Landing page', exact: true }).click();
   await saveNamed('Fourth updated');
@@ -428,7 +459,7 @@ try {
   assert.equal(await accountPage.getByRole('button', { name: 'Save design', exact: true }).isEnabled(), true);
   assert.equal(await accountPage.getByRole('heading', { name: 'Preview', exact: true }).count(), 0);
   const controlsBelow = await accountPage.evaluate(() => {
-    const surface = document.querySelector('.design-preview-surface').getBoundingClientRect();
+    const surface = document.querySelector('.designs-preview-panel .design-preview-surface').getBoundingClientRect();
     const controls = document.querySelector('.design-preview__toolbar').getBoundingClientRect();
     const save = document.querySelector('[aria-label="Save design"]').getBoundingClientRect();
     return controls.top >= surface.bottom && save.top >= surface.bottom;

@@ -139,11 +139,13 @@ try {
     await page.screenshot({ path: `${artifacts}/saved-${width}.png`, fullPage: true });
   }
   await page.setViewportSize({ width: 1280, height: 1000 });
-  await page.getByRole('button', { name: 'Edit Replacement', exact: true }).click();
+  const openReplacement = page.getByRole('button', { name: 'Edit Replacement', exact: true });
+  assert.ok(await openReplacement.evaluate(n => n.clientWidth >= n.closest('.form-study-card').clientWidth - 2 && n.clientHeight >= n.closest('.form-study-card').clientHeight - 2));
+  await openReplacement.click({ position: { x: 8, y: 8 } });
   await save('Renamed');
   const persisted = structuredClone(library.find(row => row.id === firstId).document);
   await page.reload(); await enterForm(); await page.getByRole('tab', { name: 'Saved', exact: true }).click();
-  await page.getByRole('button', { name: 'Edit Renamed', exact: true }).click();
+  await page.getByRole('button', { name: 'Edit Renamed', exact: true }).press('Space');
   assert.deepEqual(await values(), persisted.resolvedTokens.map(token => token.value));
   assert.equal(await page.getByLabel('Steps', { exact: true }).inputValue(), String(persisted.values.steps));
   const loadedCurve = await curve(); await handle.press('ArrowUp');
@@ -172,6 +174,7 @@ try {
   page.once('dialog', dialog => dialog.accept()); await page.getByRole('button', { name: 'Delete Renamed', exact: true }).click();
   await page.waitForFunction(() => document.querySelectorAll('#form-saved-panel .form-study-card').length === 1);
   assert.equal(library.length, 1);
+  assert.equal(await page.getByRole('tab', { name: 'Saved', exact: true }).getAttribute('aria-selected'), 'true', 'Delete does not open the editor');
   await nav.getByRole('button', { name: 'Color', exact: true }).click();
   await page.locator('.palette-card').first().click();
   await page.locator('.color-region__select').first().click();

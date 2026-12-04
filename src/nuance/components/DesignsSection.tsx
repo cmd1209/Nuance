@@ -1,19 +1,22 @@
-import { useEffect, useReducer, useRef, useState } from "react";
-import { Pencil, Plus, HeartPlus, Trash2, PanelsTopLeft, LayoutDashboard } from "lucide-react";
+import { useEffect, useId, useReducer, useRef, useState } from "react";
+import { Pencil, Plus, HeartPlus, Trash2, PanelsTopLeft, LayoutDashboard, Check } from "lucide-react";
 import type { TypefaceFavorites } from "../account/useTypefaceFavorites";
 import type { FormStudies } from "../account/useFormStudies";
 import { accountError, type Account } from "../account/useAccount";
 import type { SavedDesigns } from "../account/useSavedDesigns";
 import { MAX_SAVED_DESIGNS, readDesign, type DesignTemplate, type SavedDesign } from "../domain/designs";
+import { formSizingIssues } from "../domain/formStudies";
 import { newId } from "../domain/composition";
 import { typefaceById } from "../domain/typefaces";
 import { DesignSaveDialog } from "./DesignSaveDialog";
 import type { FoundationSectionId } from "../domain/categories";
 import { paletteAttribution } from "../domain/composition";
 import { createDesignSelection, designSelectionReducer, reconcileDesignSelection } from "../state/design";
+import { SavedDesignCard } from "./SavedDesignCard";
 import { DesignPreview } from "./DesignPreview";
 import { DesignTabs } from "./DesignTabs";
-import { DesignSelect } from "./DesignSelect";
+import { DesignIngredientDialog, type DesignIngredient } from "./DesignIngredientDialog";
+import { Icon } from "./Icon";
 import { FORM_GROUPS, FORM_SETTING_LABELS } from "../domain/form";
 import { Button } from "./Button";
 import { EmptyState } from "./EmptyState";
@@ -27,7 +30,7 @@ import { FormSettingIcon } from "./form/FormSettingIcon";
 
 /** Layout foundation, using the same account-owned ingredients as their editors. */
 export function DesignsSection({ account, hidden, onSavedColors, onExploreColors, onVisit, onSignIn, favorites, studies, designs }: {
-  designs: SavedDesigns; favorites: Pick<TypefaceFavorites, "saved">; studies: Pick<FormStudies, "saved">; account: Account; hidden: boolean;
+  designs: SavedDesigns; favorites: Pick<TypefaceFavorites, "saved" | "loading" | "error" | "refresh">; studies: Pick<FormStudies, "saved" | "loading" | "error" | "refresh">; account: Account; hidden: boolean;
   onSavedColors: () => void; onExploreColors: () => void; onVisit: (section: FoundationSectionId) => void; onSignIn: () => void;
 }) {
   const ownerId = account.user?.id ?? null;
@@ -47,6 +50,8 @@ export function DesignsSection({ account, hidden, onSavedColors, onExploreColors
   }
   const [editing, setEditing] = useState<{ owner: string; id: string } | null>(null);
   const [template, setTemplate] = useState<DesignTemplate>("landing");
+  const ingredientPrefix = useId();
+  const [picker, setPicker] = useState<{ owner: string | null; id: string } | null>(null);
   const [dialog, setDialog] = useState<"save" | "rename" | null>(null);
   const [busy, setBusy] = useState(false), [error, setError] = useState(""), [notice, setNotice] = useState("");
   const operation = useRef<symbol | null>(null), currentOwner = useRef(ownerId), previousOwner = useRef(ownerId);
@@ -64,7 +69,12 @@ export function DesignsSection({ account, hidden, onSavedColors, onExploreColors
   const selectedColor = colors.find(item => item.id === selection.colorId)?.composition;
   const selectedTypeface = typefaces.find(item => item.id === selection.typefaceId);
   const selectedForms = forms.filter(item => selection.formIds[item.document.setting] === item.document.id).map(item => item.document);
-  const complete = !!(selectedColor && selectedTypeface && selectedForms.length);
+  const selectedSizing = selectedForms.find(item => item.setting === "sizing");
+  const selectedSpacing = selectedForms.find(item => item.setting === "spacing");
+  const selectedBorders = selectedForms.find(item => item.setting === "borders");
+  const selectedRadii = selectedForms.find(item => item.setting === "radii");
+  const sizingIssues = formSizingIssues(selectedForms);
+  const complete = !!(selectedColor && selectedTypeface && selectedForms.length && !sizingIssues.length);
   const content = complete ? { color: selectedColor!, typeface: selectedTypeface!.selection, forms: selectedForms, template } : undefined;
   const dirty = savedDocument ? JSON.stringify(content) !== JSON.stringify({ color: savedDocument.color, typeface: savedDocument.typeface, forms: savedDocument.forms, template: savedDocument.template })
     : !!(selection.colorId || selection.typefaceId || Object.keys(selection.formIds).length || template !== "landing");
@@ -73,11 +83,11 @@ export function DesignsSection({ account, hidden, onSavedColors, onExploreColors
   }, [ownerId, account.saved, favorites.saved, studies.saved, savedDocument]);
   useEffect(() => {
     if (previousOwner.current !== ownerId) {
-      operation.current = null; setBusy(false); setView("explore"); setHasDraft(false); setEditing(null); setTemplate("landing"); setDialog(null); setError(""); setNotice("");
+      operation.current = null; setPicker(null); setBusy(false); setView("explore"); setHasDraft(false); setEditing(null); setTemplate("landing"); setDialog(null); setError(""); setNotice("");
     }
     previousOwner.current = ownerId;
   }, [ownerId]);
-  useEffect(() => { if (hidden) setDialog(null); }, [hidden]);
+  useEffect(() => { if (hidden || view !== "edit") setPicker(null); if (hidden) setDialog(null); }, [hidden, view]);
   useEffect(() => {
     if (!hidden && view === "edit" && focusEditor.current) {
       document.getElementById("designs-edit-panel")?.focus({ preventScroll: true });
@@ -119,7 +129,7 @@ export function DesignsSection({ account, hidden, onSavedColors, onExploreColors
       if (currentOwner.current !== owner || operation.current !== marker) return;
       setEditing({ owner, id: result.document.id }); setDialog(null); setNotice(mode === "rename" ? "Design renamed." : "Design saved to your account.");
     } catch (failure) { if (currentOwner.current === owner && operation.current === marker) setError(accountError(failure)); }
-    finally { if (operation.current === marker) { operation.current = null; setBusy(false); } }
+    finally { if (operation.current === marker) { operation.current = null; setPicker(null); setBusy(false); } }
   }
   async function remove(item = activeDesign) {
     if (!item || !ownerId || operation.current || !window.confirm(`Delete “${item.document.name}”? This cannot be undone.`)) return;
@@ -131,8 +141,31 @@ export function DesignsSection({ account, hidden, onSavedColors, onExploreColors
       if (item.document.id === savedDocument?.id) { setEditing(null); setTemplate("landing"); setHasDraft(false); dispatchSelection({ type: "reset", ownerId }); changeView("saved"); }
       setNotice("Design deleted.");
     } catch (failure) { if (currentOwner.current === owner && operation.current === marker) setNotice(accountError(failure)); }
-    finally { if (operation.current === marker) { operation.current = null; setBusy(false); } }
+    finally { if (operation.current === marker) { operation.current = null; setPicker(null); setBusy(false); } }
   }
+  const ingredients: DesignIngredient[] = [
+    { id: "color", title: "Color", label: "Color palette", icon: <Icon name="color" size={20} />, value: selection.colorId,
+      options: colors.map(item => ({ value: item.id, label: `${paletteAttribution(item.composition)}: ${item.composition.colors.map(color => color.hex).join(", ")}`,
+        content: <span className="ingredient-card designs-color-swatches" aria-hidden="true">{item.composition.colors.map(color => <span key={color.id} style={{ backgroundColor: color.hex }} />)}</span> })),
+      onSelect: id => { if (ownerId) dispatchSelection({ type: "color", ownerId, id }); },
+      onEdit: account.user ? onSavedColors : onSignIn, editLabel: account.user ? "Edit saved colors" : "Sign in",
+      empty: account.user ? "No saved palettes yet." : "Sign in to access your saved palettes.", loading: account.authLoading || account.dataLoading, error: account.error,
+      onRetry: () => { void account.refresh(); } },
+    { id: "type", title: "Type", label: "Typeface", icon: <Icon name="type" size={20} />, value: selection.typefaceId,
+      options: typefaces.map(item => ({ value: item.id, label: item.typeface.family, content: <DesignTypefaceCard item={item} active={!hidden} /> })),
+      onSelect: id => { if (ownerId) dispatchSelection({ type: "typeface", ownerId, id }); },
+      onEdit: () => onVisit("types"), editLabel: "Edit saved typefaces", empty: "No saved typefaces yet.", loading: favorites.loading, error: favorites.error,
+      onRetry: () => { void favorites.refresh(); } },
+    ...FORM_GROUPS.flatMap(group => group.settings).filter(setting => ["sizing", "spacing", "radii", "borders"].includes(setting) || forms.some(item => item.document.setting === setting)).map(setting => ({
+      id: setting, title: FORM_SETTING_LABELS[setting], label: `${FORM_SETTING_LABELS[setting]} configuration`, icon: <FormSettingIcon setting={setting} />, value: selection.formIds[setting] ?? null,
+      options: forms.filter(item => item.document.setting === setting).map(item => ({ value: item.document.id, label: item.document.name,
+        content: <IngredientCard icon={<FormSettingIcon setting={setting} />} name={item.document.name} /> })),
+      onSelect: (id: string) => { if (ownerId) dispatchSelection({ type: "form", ownerId, setting, id }); },
+      onEdit: () => onVisit("form"), editLabel: "Edit saved Form components", empty: `No saved ${FORM_SETTING_LABELS[setting].toLowerCase()} configurations yet.`, loading: studies.loading, error: studies.error,
+      onRetry: () => { void studies.refresh(); },
+    })),
+  ];
+  const activeIngredient = picker?.owner === ownerId ? ingredients.find(item => item.id === picker.id) : undefined;
   const templateOptions = [
     { id: "landing" as const, label: "Landing page", icon: <PanelsTopLeft size={20} aria-hidden="true" /> },
     { id: "dashboard" as const, label: "Dashboard", icon: <LayoutDashboard size={20} aria-hidden="true" /> },
@@ -140,7 +173,7 @@ export function DesignsSection({ account, hidden, onSavedColors, onExploreColors
   const descriptions: Record<CreativeView, string> = {
     explore: "Choose a starting layout, then bring your saved colors, typefaces, and Form components together.",
     saved: "Your saved designs, ready to revisit and refine. Select a design to continue editing.",
-    edit: "Choose one color palette, one typeface, and one saved configuration for each Form component to shape your design.",
+    edit: "Combine your saved ingredients to shape your design.",
   };
   return <SectionLayout hidden={hidden} title="Design" headingId="designs-heading" notice={notice}
     description={descriptions[view]} navigation={<SectionNavigation prefix="designs" label="Design views" value={view} hasDraft={hasDraft} onChange={changeView} />}>
@@ -154,15 +187,12 @@ export function DesignsSection({ account, hidden, onSavedColors, onExploreColors
       <p className="designs-ingredient__count">{designs.saved.length} / {MAX_SAVED_DESIGNS} saved</p>
       {!designs.loading && !designs.error && !designs.saved.length && <EmptyState message="No saved designs yet." action={<Button onClick={() => changeView("explore")}>Explore designs</Button>} />}
       <CollectionGrid className="designs-grid" items={designs.saved.map(item => ({ ...item, id: item.document.id }))} label="Saved designs"
-        renderItem={item => <IngredientCard icon={item.document.template === "dashboard" ? <LayoutDashboard size={20} aria-hidden="true" /> : <PanelsTopLeft size={20} aria-hidden="true" />} name={item.document.name}>
-          <div className="design-saved-actions">
-            <Button disabled={busy} aria-label={`Edit ${item.document.name}`} title="Edit design" onClick={() => openDesign(item)} leadingIcon={<Pencil size={16} aria-hidden="true" />} />
-            <Button disabled={busy} aria-label={`Delete ${item.document.name}`} title="Delete design" onClick={() => { void remove(item); }} leadingIcon={<Trash2 size={16} aria-hidden="true" />} />
-          </div>
-        </IngredientCard>} />
+        renderItem={item => <SavedDesignCard item={item} active={!hidden && view === "saved"} busy={busy}
+          onOpen={() => openDesign(item)} onDelete={() => { void remove(item); }} />} />
     </section>
     {dialog && !hidden && <DesignSaveDialog current={savedDocument} count={designs.saved.length} mode={dialog} busy={busy} error={error}
       onCancel={() => { if (!busy) setDialog(null); }} onSave={(name, asNew) => { void save(name, asNew); }} />}
+    {activeIngredient && !hidden && view === "edit" && <DesignIngredientDialog key={activeIngredient.id} ingredient={activeIngredient} onClose={() => setPicker(null)} />}
     <section id="designs-edit-panel" tabIndex={-1} role="tabpanel" aria-labelledby="designs-edit-tab" hidden={view !== "edit"}>
     <div ref={workspace} className="designs-workspace" data-mobile-view={mobileView}>
       <div className="designs-workspace__tabs">
@@ -170,72 +200,26 @@ export function DesignsSection({ account, hidden, onSavedColors, onExploreColors
           options={[{ value: "choose", label: "Choose" }, { value: "preview", label: "Preview" }]} onChange={changeMobileView} />
       </div>
       <div className="designs-ingredients" aria-label="Design ingredients" role="tabpanel" id="design-workspace-choose-panel" aria-labelledby="design-workspace-choose-tab">
-        <section className="designs-ingredient" aria-labelledby="design-colors-heading">
-          <header className="designs-ingredient__heading">
-            <h2 id="design-colors-heading">Color</h2>
-            <div className="designs-ingredient__actions">
-              <span className="designs-ingredient__count">{account.saved.length} saved</span>
-              <Button aria-label="Edit saved colors" title="Edit saved colors" onClick={account.saved.length ? onSavedColors : onExploreColors}
-                leadingIcon={<Pencil size={16} aria-hidden="true" />} />
-            </div>
-          </header>
-          {account.authLoading || account.user && account.dataLoading && !colors.length ? <p role="status">Loading saved colors…</p>
-            : !account.user ? <EmptyState message="Sign in to access your saved palettes." action={<Button onClick={onSignIn}>Sign in</Button>} />
-            : <>
-              {account.error && <div><p role="alert">{account.error}</p><Button disabled={account.dataLoading} onClick={() => { void account.refresh(); }}>Try again</Button></div>}
-              {colors.length > 0 ? <DesignSelect label="Color palette" placeholder="Choose a palette" value={selection.colorId}
-                onChange={id => { if (ownerId) dispatchSelection({ type: "color", ownerId, id }); }}
-                options={colors.map(item => ({ value: item.id,
-                  label: `${paletteAttribution(item.composition)}: ${item.composition.colors.map(color => color.hex).join(", ")}`,
-                  content: <div className="ingredient-card designs-color-swatches" aria-hidden="true">
-                    {item.composition.colors.map(color => <span key={color.id} style={{ backgroundColor: color.hex }} />)}
-                  </div>,
-                }))} /> : !account.error && <p className="designs-ingredient__empty">No saved palettes yet.</p>}
-            </>}
-        </section>
-        <section className="designs-ingredient" aria-labelledby="design-types-heading">
-          <header className="designs-ingredient__heading">
-            <h2 id="design-types-heading">Type</h2>
-            <div className="designs-ingredient__actions">
-              <span className="designs-ingredient__count">{favorites.saved.length} saved</span>
-              <Button aria-label="Edit saved typefaces" title="Edit saved typefaces" onClick={() => onVisit("types")}
-                leadingIcon={<Pencil size={16} aria-hidden="true" />} />
-            </div>
-          </header>
-          {typefaces.length ? <DesignSelect label="Typeface" placeholder="Choose a typeface" value={selection.typefaceId}
-            onChange={id => { if (ownerId) dispatchSelection({ type: "typeface", ownerId, id }); }}
-            options={typefaces.map(item => ({ value: item.id, label: item.typeface.family,
-              content: <DesignTypefaceCard item={item} active={!hidden && view === "edit"} />,
-            }))} /> : <p className="designs-ingredient__empty">No saved typefaces yet.</p>}
-        </section>
-        <section className="designs-ingredient designs-ingredient--form" aria-labelledby="design-form-heading">
-          <header className="designs-ingredient__heading">
-            <h2 id="design-form-heading">Form</h2>
-            <div className="designs-ingredient__actions">
-              <span className="designs-ingredient__count">{studies.saved.length} saved</span>
-              <Button aria-label="Edit saved Form components" title="Edit saved Form components" onClick={() => onVisit("form")}
-                leadingIcon={<Pencil size={16} aria-hidden="true" />} />
-            </div>
-          </header>
-          <div className="designs-form-groups">
-            {FORM_GROUPS.flatMap(group => group.settings).map(setting => {
-              const items = forms.filter(item => item.document.setting === setting);
-              return items.length > 0 && <div key={setting} className="designs-form-group">
-                <h3>{FORM_SETTING_LABELS[setting]}</h3>
-                <DesignSelect label={`${FORM_SETTING_LABELS[setting]} configuration`} placeholder="Choose a saved configuration" value={selection.formIds[setting] ?? null}
-                  onChange={id => { if (ownerId) dispatchSelection({ type: "form", ownerId, setting, id }); }}
-                  options={items.map(item => ({ value: item.document.id, label: item.document.name,
-                    content: <IngredientCard icon={<FormSettingIcon setting={setting} />} name={item.document.name} />,
-                  }))} />
-              </div>;
-            })}
-            {!forms.length && <p className="designs-ingredient__empty">No saved components yet.</p>}
-          </div>
-        </section>
+        <div className="design-ingredient-grid" aria-label="Choose ingredients">
+          {ingredients.map(ingredient => {
+            const selected = ingredient.options.find(option => option.value === ingredient.value);
+            const summary = selected ? `Selected: ${selected.label}` : "Not selected";
+            return <div key={ingredient.id}>
+              <Button className="design-ingredient-tile" disabled={busy} aria-label={ingredient.label} aria-describedby={`${ingredientPrefix}-${ingredient.id}-value`}
+                aria-haspopup="dialog" title={`${ingredient.title} · ${summary}`} data-value={ingredient.value ?? ""} data-selected={!!selected}
+                onClick={() => setPicker({ owner: ownerId, id: ingredient.id })} leadingIcon={ingredient.icon}>
+                {ingredient.title}
+              </Button>
+              {selected && <Check className="design-ingredient-tile__check" size={14} aria-hidden="true" />}
+              <span className="design-ingredient-value" id={`${ingredientPrefix}-${ingredient.id}-value`}>{summary}</span>
+            </div>;
+          })}
+        </div>
+        {sizingIssues.map(issue => <p role="alert" key={issue.setting}>{issue.message}</p>)}
       </div>
       <div className="designs-preview-panel" role="tabpanel" id="design-workspace-preview-panel" aria-labelledby="design-workspace-preview-tab">
         <DesignPreview active={!hidden && view === "edit"} template={template} onTemplateChange={setTemplate}
-          composition={selectedColor} typeface={selectedTypeface} sizing={selectedForms.find(item => item.setting === "sizing")}
+          composition={selectedColor} typeface={selectedTypeface} sizing={selectedSizing} spacing={selectedSpacing} radii={selectedRadii} borders={selectedBorders} sizingMessage={sizingIssues.map(issue => issue.message).join(" ")}
           actions={<>
             <div className="composition-actions" role="group" aria-label="Design actions">
               <Button className="composition-action" disabled={busy} aria-label="New design" title="New design" onClick={() => startNew()} leadingIcon={<Plus size={20} aria-hidden="true" />} />

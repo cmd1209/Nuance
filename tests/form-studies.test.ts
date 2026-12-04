@@ -89,3 +89,119 @@ test("versioned Form studies round-trip exact source parameters and resolved out
   assert.throws(() => readFormStudy({ ...study, resolvedTokens: [] }), /token/);
   assert.throws(() => readSavedFormStudy({ id: crypto.randomUUID(), setting: "sizing", document: study, updated_at: "2026-11-23T12:00:00Z" }), /read/);
 });
+
+
+import { createSpacingStudy } from "../src/nuance/domain/formStudies";
+import { createSpacingConfiguration, resolveSpacing } from "../src/nuance/domain/spacing";
+import { previewSizing } from "../src/nuance/domain/designPreview";
+
+test("spacing saves aliases independently of a sizing source and resolves exact values", () => {
+  const mappings = createSpacingConfiguration();
+  const spacing = createSpacingStudy(crypto.randomUUID(), "  Airy  ", mappings);
+  assert.equal(spacing.name, "Airy");
+  assert.deepEqual(spacing.resolvedTokens, [], "no copied pixel values or source ownership");
+  assert.deepEqual(deserializeFormStudy(serializeFormStudy(spacing)), spacing);
+  assert.notEqual(spacing.values, mappings);
+  const sizing = createSizingStudy(id, "Base", createSizingConfiguration());
+  const scaled = createSizingStudy(id, "Large", { ...createSizingConfiguration(), maxSize: 4096 });
+  for (const study of [sizing, scaled]) {
+    const values = resolveSpacing(spacing.values, study.resolvedTokens).values!;
+    assert.equal(values["gap-size-02"], study.resolvedTokens[3].value);
+    const preview = previewSizing(study, spacing);
+    assert.equal(preview.gap, study.resolvedTokens[3].value);
+    assert.equal(preview.small, study.resolvedTokens[1].value);
+    assert.equal(preview.layout, study.resolvedTokens[5].value);
+    assert.equal(preview.padding, study.resolvedTokens[4].value);
+    assert.equal(preview.section, study.resolvedTokens[6].value);
+  }
+  assert.notDeepEqual(previewSizing(sizing, spacing), previewSizing(scaled, spacing));
+  for (const invalid of ["size-13", "size--1", "12px", "size-1.5", null]) {
+    assert.throws(() => createSpacingStudy(id, "Invalid", { ...mappings, "gap-size-01": invalid as string }), /token/);
+  }
+  assert.throws(() => readFormStudy({ ...spacing, resolvedTokens: [{ name: "gap-size-01", value: 12 }] }), /copied/);
+  const sparse = createSpacingStudy(id, "Wide", { ...mappings, "gap-size-01": "size-12" });
+  const result = resolveSpacing(sparse.values, sizing.resolvedTokens);
+  assert.deepEqual(result.missing, ["size-12"]);
+  assert.equal(result.values, null, "missing steps are never silently substituted");
+  const zero = createSpacingStudy(id, "Zero", { ...mappings, "gap-size-01": "size-0" });
+  assert.equal(previewSizing(sizing, zero).small, 0);
+});
+
+import { createRadiiStudy, formSizingIssues } from "../src/nuance/domain/formStudies";
+import { createRadiiConfiguration, resolveRadii } from "../src/nuance/domain/radii";
+import { previewRadii } from "../src/nuance/domain/designPreview";
+
+test("radii keeps independent aliases, supports square corners and resolves the chosen sizing scale", () => {
+  const mappings = createRadiiConfiguration();
+  const radii = createRadiiStudy(crypto.randomUUID(), "  Soft corners  ", mappings);
+  assert.equal(radii.name, "Soft corners");
+  assert.notEqual(radii.values, mappings);
+  assert.deepEqual(radii.resolvedTokens, []);
+  assert.deepEqual(deserializeFormStudy(serializeFormStudy(radii)), radii);
+  for (const maxSize of [72, 128, 4096]) {
+    const sizing = createSizingStudy(id, "Base", { ...createSizingConfiguration(), maxSize });
+    const corners = previewRadii(sizing, radii);
+    assert.deepEqual(corners, { control: sizing.resolvedTokens[1].value, card: sizing.resolvedTokens[2].value, panel: sizing.resolvedTokens[3].value });
+    assert.equal(formSizingIssues([sizing, radii]).length, 0);
+  }
+  const square = createRadiiStudy(id, "Square", { ...mappings, "radius-size-01": "size-0" });
+  const sizing = createSizingStudy(id, "Base", createSizingConfiguration());
+  assert.equal(previewRadii(sizing, square).control, 0);
+  assert.equal(formSizingIssues([radii])[0].setting, "radii");
+  const unavailable = createRadiiStudy(id, "Missing", { ...mappings, "radius-size-02": "size-12" });
+  assert.deepEqual(resolveRadii(unavailable.values, sizing.resolvedTokens), { missing: ["size-12"], values: null });
+  assert.match(formSizingIssues([sizing, unavailable])[0].message, /size-12/);
+  for (const invalid of ["size-13", "size--1", "12px", "size-1.5", null]) {
+    assert.throws(() => createRadiiStudy(id, "Invalid", { ...mappings, "radius-size-01": invalid as string }), /token/);
+  }
+  assert.throws(() => readFormStudy({ ...radii, resolvedTokens: [{ name: "radius-size-01", value: 4 }] }), /copied/);
+  assert.throws(() => readFormStudy({ ...radii, generatorVersion: "future" }), /newer/);
+});
+
+
+test("pill radii persist as a fixed option and resolve to 999px on every sizing scale", () => {
+  const pill = createRadiiStudy(crypto.randomUUID(), "Pill", { "radius-size-01": "pill", "radius-size-02": "pill", "radius-size-03": "pill" });
+  assert.deepEqual(deserializeFormStudy(serializeFormStudy(pill)), pill);
+  for (const steps of [6, 8, 12]) {
+    const sizing = createSizingStudy(id, "Base", { ...createSizingConfiguration(), steps });
+    assert.deepEqual(previewRadii(sizing, pill), { control: 999, card: 999, panel: 999 });
+    assert.deepEqual(formSizingIssues([sizing, pill]), []);
+  }
+  assert.equal(resolveRadii(pill.values, []).values!["radius-size-01"], 999, "Pill needs no sizing token");
+  assert.throws(() => createSpacingStudy(id, "Invalid", { ...createSpacingConfiguration(), "gap-size-01": "pill" }), /token/);
+  assert.throws(() => createRadiiStudy(id, "Invalid", { ...createRadiiConfiguration(), "radius-size-01": "999px" }), /token/);
+});
+
+import { createBordersStudy } from "../src/nuance/domain/formStudies";
+import { createBordersConfiguration, resolveBorders } from "../src/nuance/domain/borders";
+import { previewBorders, previewColors } from "../src/nuance/domain/designPreview";
+
+test("borders preserve fixed widths, sizing references, line styles and palette roles", () => {
+  const original = createBordersConfiguration();
+  const borders = createBordersStudy(crypto.randomUUID(), "  Fine lines  ", original);
+  assert.equal(borders.name, "Fine lines");
+  assert.deepEqual(deserializeFormStudy(serializeFormStudy(borders)), borders);
+  assert.deepEqual(borders.resolvedTokens, []);
+  assert.notEqual(borders.values.widths, original.widths);
+  assert.deepEqual(formSizingIssues([borders]), [], "fixed border widths do not require a sizing study");
+  assert.equal(resolveBorders(borders.values, []).values!["border-size-01"], 1);
+  assert.equal(previewBorders(undefined, undefined, borders).control, 1);
+  const linked = createBordersStudy(id, "Linked", { widths: { ...original.widths, "border-size-02": "size-8", "border-size-03": "none" }, style: "dashed", colorRole: "accent" });
+  assert.match(formSizingIssues([linked])[0].message, /sizing study/);
+  const short = createSizingStudy(id, "Short", { ...createSizingConfiguration(), steps: 6 });
+  assert.match(formSizingIssues([short, linked])[0].message, /size-8/);
+  for (const maxSize of [128, 4096]) {
+    const sizing = createSizingStudy(id, "Base", { ...createSizingConfiguration(), maxSize });
+    const preview = previewBorders(undefined, sizing, linked);
+    assert.equal(preview.card, sizing.resolvedTokens[8].value);
+    assert.equal(preview.panel, 0);
+    assert.equal(preview.style, "dashed");
+    assert.equal(preview.color, previewColors().accent);
+    assert.deepEqual(formSizingIssues([sizing, linked]), []);
+  }
+  for (const patch of [{ style: "unknown" }, { colorRole: "red" }, { widths: { ...original.widths, "border-size-01": "999px" } }, { widths: {} }]) {
+    assert.throws(() => createBordersStudy(id, "Invalid", { ...original, ...patch } as typeof original));
+  }
+  assert.throws(() => readFormStudy({ ...borders, generatorVersion: "future" }), /newer/);
+  assert.throws(() => readFormStudy({ ...borders, resolvedTokens: [{ name: "border-size-01", value: 1 }] }), /copied/);
+});

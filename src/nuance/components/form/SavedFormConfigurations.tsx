@@ -1,4 +1,4 @@
-import { Pencil, Trash2 } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import { FORM_GROUPS, FORM_SETTING_LABELS, MAX_SAVED_FORM_CONFIGURATIONS, type SavedFormConfiguration } from "../../domain/form";
 import { CollectionGrid } from "../CollectionGrid";
 import { IngredientCard } from "../IngredientCard";
@@ -23,9 +23,8 @@ export function SavedFormConfigurations<T extends SavedFormConfiguration>({ item
           </div>
           <CollectionGrid items={configurations} className="form-grid--saved" label={`Saved ${FORM_SETTING_LABELS[setting]}`}
             renderItem={item => <IngredientCard className="form-study-card" icon={<FormSettingIcon setting={setting} />} name={item.name}>
+              <Button className="form-study-card__open" disabled={busy} aria-label={`Edit ${item.name}`} title={`Edit ${item.name}`} onClick={() => onOpen(item)} />
               <div className="form-study-card__actions">
-                <Button disabled={busy} aria-label={`Edit ${item.name}`} title="Edit study"
-                  onClick={() => onOpen(item)} leadingIcon={<Pencil size={16} aria-hidden="true" />} />
                 {onDelete && <Button disabled={busy} aria-label={`Delete ${item.name}`} title="Delete study"
                   onClick={() => onDelete(item)} leadingIcon={<Trash2 size={16} aria-hidden="true" />} />}
               </div>

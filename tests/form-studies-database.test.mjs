@@ -38,7 +38,12 @@ test('Form studies enforce private per-component quotas, atomic replacements and
     await db.query('update public.form_studies set document=$1 where id=$2', [JSON.stringify(updated), updated.id]);
     assert.deepEqual((await db.query('select document from public.form_studies where id=$1', [updated.id])).rows[0].document, updated);
     assert.equal((await db.query('select * from public.form_studies')).rows.length, 3);
+    await insert(alice, make('borders', 'Fine'));
+    await insert(alice, make('borders', 'Strong'));
+    await assert.rejects(insert(alice, make('borders', 'Third borders')), /up to two studies/);
     await insert(alice, make('radii', 'Radius'));
+    await insert(alice, make('radii', 'Rounded'));
+    await assert.rejects(insert(alice, make('radii', 'Third radii')), /up to two studies/);
     await insert(alice, make('shadows', 'Shadow'));
     await assert.rejects(db.query('select * from public.form_study_quotas'), /permission denied/);
     await assert.rejects(db.query("update public.form_study_quotas set saved_count=0"), /permission denied/);
@@ -52,6 +57,9 @@ test('Form studies enforce private per-component quotas, atomic replacements and
     await insert(alice, make());
     await assert.rejects(insert(alice, make()), /up to two studies/);
     await assert.rejects(insert(alice, { ...make('spacing'), name: '' }), /check constraint/);
+    await insert(alice, make('spacing', 'Compact'));
+    await insert(alice, make('spacing', 'Airy'));
+    await assert.rejects(insert(alice, make('spacing', 'Third spacing')), /up to two studies/);
     await asUser(bob);
     assert.equal((await db.query('select * from public.form_studies')).rows.length, 0);
     await assert.rejects(insert(alice, make()), /row-level security/);
@@ -63,7 +71,7 @@ test('Form studies enforce private per-component quotas, atomic replacements and
     assert.deepEqual((await db.query('select id,document from public.compositions')).rows, colorsBefore);
     await db.exec('reset role');
     const quotas = (await db.query('select setting,saved_count from public.form_study_quotas where owner_id=$1 order by setting', [alice])).rows;
-    assert.deepEqual(quotas, [{ setting: 'radii', saved_count: 1 }, { setting: 'shadows', saved_count: 1 }, { setting: 'sizing', saved_count: 2 }]);
+    assert.deepEqual(quotas, [{ setting: 'borders', saved_count: 2 }, { setting: 'radii', saved_count: 2 }, { setting: 'shadows', saved_count: 1 }, { setting: 'sizing', saved_count: 2 }, { setting: 'spacing', saved_count: 2 }]);
     await db.query('delete from auth.users where id=$1', [bob]);
     assert.equal((await db.query('select * from public.form_studies where owner_id=$1', [bob])).rows.length, 0);
     await db.exec('set role anon');

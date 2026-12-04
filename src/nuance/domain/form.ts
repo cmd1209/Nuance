@@ -38,7 +38,7 @@ export const FORM_SETTING_LABELS: Record<FormSettingId, string> = {
   "surface-treatment": "Surface treatment", motion: "Motion", easing: "Easing",
   "transition-durations": "Transition durations", "interaction-states": "Interaction states",
 };
-export const INITIAL_FORM_SETTINGS: readonly FormSettingId[] = ["sizing", "spacing", "radii", "shadows"];
+export const INITIAL_FORM_SETTINGS: readonly FormSettingId[] = ["sizing", "spacing", "radii", "borders", "shadows"];
 
 /** Editors will supply their own configuration values when implemented. */
 export interface SavedFormConfiguration<T = unknown> {

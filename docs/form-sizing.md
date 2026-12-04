@@ -1,6 +1,6 @@
 # Form sizing studies
 
-Form → Sizing retains the original three-point monotone cubic curve. The editor adds 1/2/4px output precision, 6–12 positive steps, movable horizontal knot positions, and proportional specimens in the token table. Zero is always a separate token. No scale is applied to Nuance's own interface, Spacing, or Design yet.
+Form → Sizing retains the original three-point monotone cubic curve. The editor adds 1/2/4px output precision, 6–12 positive steps, movable horizontal knot positions, and proportional specimens in the token table. Zero is always a separate token. Sizing values feed the Spacing and Design previews; Nuance's own interface uses the shared product tokens.
 
 ## Continuous curve and resolved tokens
 
@@ -44,3 +44,30 @@ NUANCE_PLAYWRIGHT_MODULE=/private/tmp/nuance-account-browser/node_modules/playwr
 ```
 
 Use an installed Playwright module path if that temporary installation is absent. The suite intercepts every external account request and uses synthetic records. It verifies dragging, touch, keyboard, quantization, infeasible inputs, step counts, specimens, drafts, save/update/replacement/rename/delete/reload, failure recovery, themes, 1280/390/320px layouts, document scroll, bottom navigation, Color/Type draft preservation, and sign-out clearing. Screenshots are written to `/private/tmp/nuance-sizing-review`.
+
+
+## Spacing schemes
+
+Form → Spacing maps `gap-size-01`, `gap-size-02`, `gap-size-03`, `padding-card` and `padding-section` to named Sizing steps. Its editor uses one saved sizing study to display token values and a live card/group example. That source is for the editor preview; the saved scheme contains references, not a second numeric scale or a dependency on the source record. Each scheme has `setting: "spacing"`, generator `sizing-aliases-v1`, canonical role-to-token `values`, and an empty `resolvedTokens` array. The existing Form envelope, owner policies and two-slot per-component quota apply, so no migration is needed. The shared save dialog lists replacements from the active component only. Each tool retains its own draft and editing identity.
+
+Design selects Sizing once and resolves a Spacing scheme against that scale in both Landing page and Dashboard previews. Small/item/layout gaps, card padding and section padding use the exact referenced pixel values; control height retains its existing sizing behavior. Selecting a scale with fewer steps produces a clear missing-token message and disables saving until the user chooses a compatible scale or remaps the scheme. Existing Sizing-only designs retain their original default spacing. Saved designs snapshot both documents and remain usable after source records change or disappear.
+
+`tests/spacing-browser.mjs` verifies empty-source guidance, alias editing and exact output, missing-step handling, save failure recovery, independent two-slot libraries, reload, both design templates and reopening a saved design after deleting its source Form library. It intercepts all account requests with synthetic records. Run against Vite with `NUANCE_BASE_URL=http://127.0.0.1:5178 NUANCE_PLAYWRIGHT_MODULE=/private/tmp/nuance-welcome-browser/node_modules/playwright/index.mjs node tests/spacing-browser.mjs`. Review artifacts are written to `/private/tmp/nuance-spacing-review`.
+
+
+## Radii schemes
+
+Form → Radii uses the same source picker and mapping editor as Spacing. `radius-size-01`, `radius-size-02` and `radius-size-03` map control, card and panel corners to saved Sizing tokens. Selecting `size-0` makes those corners square. Each mapping also offers `Pill`, a fixed 999px radius stored as `pill`, independent of the selected sizing scale. The preview shows nested panels/cards and a sample control using the exact resolved values; the browser handles the natural geometric limit for large radii.
+
+Radii documents use `setting: "radii"`, generator `sizing-aliases-v1`, canonical token references in `values`, and empty `resolvedTokens`. Existing Form storage, owner policies and two-slot quotas apply without a migration. Sizing, Spacing and Radii retain independent drafts, editing identities and preview-source choices. Saving a design that selects Radii requires a compatible Sizing study, with missing steps reported explicitly. Landing page and Dashboard examples apply control/card/panel radii to their corresponding elements. Saved designs snapshot all three Form documents and work independently of their original records.
+
+Run the shared browser workflow with `NUANCE_ALIAS_TOOL=radii NUANCE_BASE_URL=http://127.0.0.1:5178 NUANCE_PLAYWRIGHT_MODULE=/private/tmp/nuance-welcome-browser/node_modules/playwright/index.mjs node tests/spacing-browser.mjs`. It verifies square corners/reset, independent tool drafts and source selections, per-component quotas, source errors, exact CSS output, combined Sizing/Spacing/Radii snapshots and reopening after source deletion. Artifacts are written to `/private/tmp/nuance-radii-review`.
+
+
+## Borders schemes
+
+Form → Borders defines `border-size-01`, `border-size-02` and `border-size-03` for control, card and panel widths. Each maps to a Sizing token or a fixed `none` (0px), `1px` or `2px` value. Fixed widths are usable and saveable without a Sizing study. Schemes also choose one line style (solid, dashed or dotted) and a palette color role (subtle border, text or accent). The Form editor previews those roles using the app's neutral colors; Design resolves them from its selected color composition.
+
+Border documents use `setting: "borders"`, generator `sizing-borders-v1`, `values: { widths, style, colorRole }` and empty `resolvedTokens`. Readers validate widths and whitelist style/color roles. Existing Form tables, owner policies and two-slot quotas already support Borders, so no migration is required. Border drafts, reset baselines, editing IDs and preview sizing sources are independent of the other Form tools. Design snapshots border settings and restores them in full previews and saved-card miniatures. Referenced sizing steps must exist in the design's selected Sizing study; the application reports missing steps and prevents saving incomplete combinations.
+
+Run `NUANCE_ALIAS_TOOL=borders NUANCE_BASE_URL=http://127.0.0.1:5178 NUANCE_PLAYWRIGHT_MODULE=/private/tmp/nuance-welcome-browser/node_modules/playwright/index.mjs node tests/spacing-browser.mjs` to check fixed-width schemes without Sizing, line styles, token widths, missing steps, independent quotas, persistence, palette roles, both templates and combined saved snapshots after source deletion. Artifacts are written to `/private/tmp/nuance-borders-review`.

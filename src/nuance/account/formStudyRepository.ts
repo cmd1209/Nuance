@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { readFormStudy, type SavedFormStudy, type SizingStudy } from "../domain/formStudies";
+import { readFormStudy, type SavedFormStudy, type FormStudyDocument } from "../domain/formStudies";
 
 const COLUMNS = "id,setting,document,updated_at";
 export function readSavedFormStudy(row: { id: unknown; setting: unknown; document: unknown; updated_at: unknown }): SavedFormStudy {
@@ -16,7 +16,7 @@ export async function loadFormStudies(client: SupabaseClient, owner: string): Pr
   return data.map(readSavedFormStudy);
 }
 
-export async function saveFormStudy(client: SupabaseClient, owner: string, study: SizingStudy, updating: boolean): Promise<SavedFormStudy> {
+export async function saveFormStudy(client: SupabaseClient, owner: string, study: FormStudyDocument, updating: boolean): Promise<SavedFormStudy> {
   const document = readFormStudy(study);
   const query = updating
     ? client.from("form_studies").update({ document }).eq("owner_id", owner).eq("id", document.id).eq("setting", document.setting)
