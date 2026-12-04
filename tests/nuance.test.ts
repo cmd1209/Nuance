@@ -784,14 +784,19 @@ function designsMarkup(account: Account) {
     onExploreColors: noop, onVisit: noop, onSignIn: noop }));
 }
 
-test("Design presents ingredient groups and preview controls without creative editor tabs or export controls", () => {
+test("Design shares creative tabs and places icon actions and template controls after the preview", () => {
   const markup = designsMarkup(accountFixture());
   assert.match(markup, /id="design-colors-heading">Color/);
   assert.ok(markup.indexOf('id="design-types-heading"') < markup.indexOf('id="design-form-heading"'));
   assert.equal((markup.match(/class="designs-ingredient(?: designs-ingredient--form)?"/g) ?? []).length, 3);
   assert.match(markup, /No saved palettes yet/);
   assert.match(markup, /aria-label="Edit saved colors"/);
-  assert.ok(!markup.includes('id="designs-explore-tab"'));
+  assert.match(markup, /id="designs-explore-tab"/);
+  assert.match(markup, /id="designs-saved-tab"/);
+  assert.ok(!markup.includes('id="designs-edit-tab"'), "Edit waits for a real draft");
+  assert.ok(!markup.includes('<h2>Preview</h2>'));
+  assert.ok(markup.indexOf('class="design-preview-surface"') < markup.indexOf('class="design-preview__toolbar"'));
+  assert.match(markup, /aria-label="Design actions"/);
   assert.match(markup, /aria-label="Design workspace"/);
   assert.match(markup, /aria-label="Preview template"/);
   assert.ok(!markup.includes('palette-card'));

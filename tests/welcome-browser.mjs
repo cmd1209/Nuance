@@ -21,6 +21,13 @@ async function context() {
 }
 const home = page => page.getByRole('link', { name: 'Nuance — home' }).click();
 const nav = page => page.getByRole('navigation', { name: 'Design exploration' });
+async function startDesign(page) {
+  if (await page.locator('#designs-edit-panel').isVisible()) return;
+  await page.getByRole('tab', { name: 'Explore', exact: true }).click();
+  await page.getByRole('button', { name: 'Landing page', exact: true }).click();
+  assert.equal(await page.getByRole('tab', { name: 'Edit', exact: true }).getAttribute('aria-selected'), 'true');
+}
+
 try {
   const guest = await context();
   await guest.route('**/*', route => new URL(route.request().url()).origin === new URL(base).origin ? route.continue() : route.abort());
@@ -150,6 +157,7 @@ try {
     assert.equal(disabled, mask !== 7, `saved ingredient mask ${mask}`);
   }
   await accountPage.getByRole('button', { name: 'View Design', exact: true }).click();
+  await startDesign(accountPage);
   await accountPage.getByRole('combobox', { name: 'Sizing configuration', exact: true }).click();
   await accountPage.getByRole('option', { name: 'Sizing example', exact: true }).waitFor();
   await accountPage.getByRole('combobox', { name: 'Sizing configuration', exact: true }).press('Escape');
@@ -167,6 +175,7 @@ try {
   await accountPage.reload();
   await accountPage.waitForFunction(() => !document.querySelector('[aria-label="View Design"]').disabled);
   await accountPage.getByRole('button', { name: 'View Design', exact: true }).click();
+  await startDesign(accountPage);
   const design = accountPage.locator('.designs-ingredients');
   const colorChoices = design.getByRole('combobox', { name: 'Color palette', exact: true });
   const typeChoices = design.getByRole('combobox', { name: 'Typeface', exact: true });
@@ -217,6 +226,7 @@ try {
   assert.notEqual(await accountPage.locator('.design-preview-surface').evaluate(n => n.style.getPropertyValue('--preview-gap')), firstPreviewGap);
   await nav(accountPage).getByRole('button', { name: 'Color', exact: true }).click();
   await nav(accountPage).getByRole('button', { name: 'Design', exact: true }).click();
+  await startDesign(accountPage);
   assert.equal(await colorChoices.getAttribute('data-value'), colors[2].id);
   assert.equal(await typeChoices.getAttribute('data-value'), domain.TYPEFACES[1].id);
   assert.equal(await sizingChoices.getAttribute('data-value'), secondStudy.id);
@@ -258,6 +268,11 @@ try {
       assert.equal(await accountPage.locator('.designs-preview-panel').isVisible(), false);
       await accountPage.getByRole('tab', { name: 'Preview', exact: true }).click();
       assert.equal(await accountPage.locator('.designs-preview-panel').isVisible(), true);
+      assert.ok(await accountPage.evaluate(() => {
+        const heading = document.getElementById('designs-heading').parentElement.getBoundingClientRect();
+        const tabs = document.querySelector('.designs-workspace__tabs').getBoundingClientRect();
+        return tabs.top >= heading.bottom - 1;
+      }), 'Workspace tabs remain below the shared heading when its tabs wrap');
       assert.equal(await design.isVisible(), false);
       assert.deepEqual(await design.locator('[role=combobox]').evaluateAll(nodes => nodes.map(n => n.dataset.value)), selectedIds);
     }
@@ -285,6 +300,7 @@ try {
   for (const [label, section] of [['Edit saved typefaces', 'Type'], ['Edit saved Form components', 'Form']]) {
     for (let attempt = 0; attempt < 2; attempt++) {
       await nav(accountPage).getByRole('button', { name: 'Design', exact: true }).click();
+  await startDesign(accountPage);
       await accountPage.getByRole('button', { name: label, exact: true }).click();
       assert.equal(await accountPage.getByRole('heading', { name: section, level: 1, exact: true }).isVisible(), true);
       assert.equal(await accountPage.getByRole('tab', { name: 'Saved', exact: true }).getAttribute('aria-selected'), 'true');
@@ -295,6 +311,7 @@ try {
   await accountPage.reload();
   await accountPage.waitForFunction(() => !document.querySelector('[aria-label="View Design"]').disabled);
   await accountPage.getByRole('button', { name: 'View Design', exact: true }).click();
+  await startDesign(accountPage);
   await choose(accountPage.getByRole('combobox', { name: 'Typeface', exact: true }), 0);
   await nav(accountPage).getByRole('button', { name: 'Type', exact: true }).click();
   await accountPage.getByRole('tab', { name: 'Saved', exact: true }).click();
@@ -310,6 +327,7 @@ try {
   await accountPage.getByText('Typeface saved to your account.', { exact: true }).waitFor();
   assert.equal(await nav(accountPage).getByRole('button', { name: 'Design', exact: true }).isEnabled(), true);
   await nav(accountPage).getByRole('button', { name: 'Design', exact: true }).click();
+  await startDesign(accountPage);
   assert.equal(await accountPage.getByRole('combobox', { name: 'Typeface', exact: true }).getAttribute('data-value'), '');
   await home(accountPage);
   let resolveForm;
@@ -331,6 +349,7 @@ try {
   await accountPage.waitForFunction(() => !document.querySelector('.nuance-navigation button:last-child').disabled);
   // Four saved snapshots remain usable independently of their ingredient libraries.
   await nav(accountPage).getByRole('button', { name: 'Design', exact: true }).click();
+  await startDesign(accountPage);
   await choose(colorChoices, 0);
   await choose(typeChoices, 0);
   await choose(sizingChoices, 0);
@@ -359,7 +378,11 @@ try {
   await saveNamed('Third design', true);
   await saveNamed('Fourth design', true);
   assert.equal(savedDesigns.length, 4);
+  await accountPage.getByRole('tab', { name: 'Saved', exact: true }).click();
   await accountPage.getByText('4 / 4 saved', { exact: true }).waitFor();
+  assert.equal(await accountPage.getByRole('button', { name: /^Edit .*design$/ }).count(), 4);
+  await accountPage.screenshot({ path: join(artifacts, 'design-saved-tabs.png'), fullPage: true });
+  await accountPage.getByRole('tab', { name: 'Edit', exact: true }).click();
   await accountPage.getByRole('tab', { name: 'Landing page', exact: true }).click();
   await saveNamed('Fourth updated');
   assert.equal(savedDesigns.length, 4);
@@ -375,12 +398,14 @@ try {
   assert.equal(confirmations.length, confirmationCount, 'A saved clean design should not prompt to discard changes');
   await choose(colorChoices, 0); await choose(typeChoices, 0); await choose(sizingChoices, 0);
   assert.equal(await accountPage.getByRole('button', { name: 'Save design', exact: true }).isDisabled(), true);
-  await accountPage.getByRole('combobox', { name: 'Saved design', exact: true }).click();
-  await accountPage.getByRole('option', { name: 'First design', exact: true }).click();
+  await accountPage.getByRole('tab', { name: 'Saved', exact: true }).click();
+  await accountPage.getByRole('button', { name: 'Edit First design', exact: true }).click();
   assert.equal(await previewSurface.getAttribute('data-template'), 'dashboard');
   assert.equal(await colorChoices.getAttribute('data-value'), first.document.color.id);
   await accountPage.getByRole('button', { name: 'Delete design', exact: true }).click();
   await accountPage.getByText('3 / 4 saved', { exact: true }).waitFor();
+  assert.equal(await accountPage.getByRole('tab', { name: 'Edit', exact: true }).count(), 0);
+  await startDesign(accountPage);
   await choose(colorChoices, 0); await choose(typeChoices, 0); await choose(sizingChoices, 0);
   await accountPage.getByRole('button', { name: 'Save design', exact: true }).click();
   const saveNew = accountPage.getByRole('dialog', { name: 'Save design', exact: true });
@@ -393,16 +418,30 @@ try {
   await accountPage.reload();
   await accountPage.waitForFunction(() => !document.querySelector('[aria-label="View Design"]').disabled);
   await accountPage.getByRole('button', { name: 'View Design', exact: true }).click();
-  await accountPage.getByRole('combobox', { name: 'Saved design', exact: true }).click();
-  await accountPage.getByRole('option', { name: 'Second design', exact: true }).click();
+  await startDesign(accountPage);
+  await accountPage.getByRole('tab', { name: 'Saved', exact: true }).click();
+  await accountPage.getByRole('button', { name: 'Edit Second design', exact: true }).click();
   assert.equal(await colorChoices.getAttribute('data-value'), first.document.color.id);
   assert.equal(await typeChoices.getAttribute('data-value'), first.document.typeface.fontId);
   assert.equal(await sizingChoices.getAttribute('data-value'), first.document.forms[0].id);
   assert.equal(await previewSurface.getAttribute('data-template'), 'dashboard');
   assert.equal(await accountPage.getByRole('button', { name: 'Save design', exact: true }).isEnabled(), true);
+  assert.equal(await accountPage.getByRole('heading', { name: 'Preview', exact: true }).count(), 0);
+  const controlsBelow = await accountPage.evaluate(() => {
+    const surface = document.querySelector('.design-preview-surface').getBoundingClientRect();
+    const controls = document.querySelector('.design-preview__toolbar').getBoundingClientRect();
+    const save = document.querySelector('[aria-label="Save design"]').getBoundingClientRect();
+    return controls.top >= surface.bottom && save.top >= surface.bottom;
+  });
+  assert.ok(controlsBelow, 'All design controls belong below the preview');
+  await accountPage.getByRole('tab', { name: 'Saved', exact: true }).click();
+  await accountPage.getByRole('tab', { name: 'Edit', exact: true }).click();
+  assert.equal(await previewSurface.getAttribute('data-template'), 'dashboard');
   await accountPage.screenshot({ path: join(artifacts, 'saved-design-desktop.png'), fullPage: true });
   await accountPage.setViewportSize({ width: 390, height: 844 });
   assert.equal(await accountPage.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+  await accountPage.getByRole('tab', { name: 'Preview', exact: true }).click();
+  await accountPage.getByRole('button', { name: 'Save design', exact: true }).scrollIntoViewIfNeeded();
   await accountPage.screenshot({ path: join(artifacts, 'saved-design-phone.png'), fullPage: true });
   await signed.close();
   assert.deepEqual(exceptions, []);

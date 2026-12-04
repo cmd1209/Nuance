@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useState, type ReactNode, type CSSProperties } from "react";
 import { ArrowUpRight, ArrowRight, Layers, Check, Plus } from "lucide-react";
 import type { SavedTypeface } from "../account/typefaceRepository";
 import type { Composition } from "../domain/composition";
@@ -51,8 +51,8 @@ function Dashboard() {
   </div>;
 }
 
-export function DesignPreview({ composition, typeface, sizing, active, template, onTemplateChange }: {
-  template: DesignTemplate; onTemplateChange: (template: DesignTemplate) => void;
+export function DesignPreview({ composition, typeface, sizing, active, template, onTemplateChange, actions }: {
+  actions?: ReactNode; template: DesignTemplate; onTemplateChange: (template: DesignTemplate) => void;
   composition?: Composition; typeface?: SavedTypeface; sizing?: SizingStudy; active: boolean;
 }) {
   const [fontStatus, setFontStatus] = useState<FontLoadStatus>("idle");
@@ -75,11 +75,14 @@ export function DesignPreview({ composition, typeface, sizing, active, template,
   } as CSSProperties;
   const missing = [!composition && 'a palette', !typeface && 'a typeface', !sizing && 'a Sizing study'].filter(Boolean);
   return <aside className="design-preview" aria-label="Design preview">
-    <header className="design-preview__toolbar"><h2>Preview</h2><DesignTabs label="Preview template" prefix="design-template" value={template} options={templates} onChange={onTemplateChange} /></header>
     <div className="design-preview-surface" style={style} data-template={template} data-font-status={font ? fontStatus : 'idle'} data-sizing-id={sizing?.id}>
       <div role="tabpanel" id="design-template-landing-panel" aria-labelledby="design-template-landing-tab" hidden={template !== 'landing'}><LandingPage /></div>
       <div role="tabpanel" id="design-template-dashboard-panel" aria-labelledby="design-template-dashboard-tab" hidden={template !== 'dashboard'}><Dashboard /></div>
     </div>
+    <footer className="design-preview__toolbar">
+      <DesignTabs label="Preview template" prefix="design-template" value={template} options={templates} onChange={onTemplateChange} />
+      {actions}
+    </footer>
     <p className="design-preview__status" role="status">{missing.length ? `Choose ${missing.join(', ')} to personalize the preview. Unselected ingredients use neutral defaults.` : 'Your selected ingredients, together.'}</p>
     {font && fontStatus === 'unavailable' && <p className="design-preview__status" role="status">Font unavailable. Showing its fallback family.</p>}
     <p className="design-preview__caption">Illustrative content</p>
