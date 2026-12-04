@@ -9,18 +9,21 @@ export interface DesignIngredient {
   loading?: boolean; error?: string; onRetry?: () => void;
 }
 
-export function DesignIngredientDialog({ ingredient, onClose }: { ingredient: DesignIngredient; onClose: () => void }) {
+export function DesignIngredientDialog({ ingredient, onClose, beforeChoices, afterChoices, footerActions, closeOnSelect = true, className = "" }: {
+  ingredient: DesignIngredient; onClose: () => void; beforeChoices?: ReactNode; afterChoices?: ReactNode; footerActions?: ReactNode;
+  closeOnSelect?: boolean; className?: string;
+}) {
   const dialog = useRef<HTMLDialogElement>(null);
   const id = useId();
   useEffect(() => {
     const element = dialog.current!;
     const previous = document.activeElement as HTMLElement | null;
     element.showModal();
-    const selected = element.querySelector<HTMLElement>('[aria-pressed="true"]');
+    const selected = element.querySelector<HTMLElement>('[data-ingredient-option][aria-pressed="true"]');
     (selected ?? element.querySelector<HTMLElement>('[data-ingredient-option]'))?.focus();
     return () => { element.close(); if (previous?.isConnected) previous.focus(); };
   }, []);
-  return <dialog ref={dialog} className="account-dialog design-ingredient-dialog" aria-labelledby={`${id}-title`}
+  return <dialog ref={dialog} className={`account-dialog design-ingredient-dialog ${className}`.trim()} aria-labelledby={`${id}-title`}
     onCancel={event => { event.preventDefault(); onClose(); }} onClick={event => {
       if (event.target !== event.currentTarget) return;
       const bounds = event.currentTarget.getBoundingClientRect();
@@ -34,15 +37,18 @@ export function DesignIngredientDialog({ ingredient, onClose }: { ingredient: De
     {ingredient.loading && <p role="status">Loading saved {ingredient.title.toLowerCase()}…</p>}
     {ingredient.error && <div><p role="alert">{ingredient.error}</p>{ingredient.onRetry && <Button onClick={ingredient.onRetry}>Try again</Button>}</div>}
     {!ingredient.loading && !ingredient.error && !ingredient.options.length && <p>{ingredient.empty}</p>}
+    {beforeChoices}
     <div className="design-ingredient-options" role="group" aria-label={`${ingredient.title} choices`}>
       {ingredient.options.map(option => <button key={option.value} type="button" className="design-ingredient-option" data-ingredient-option=""
-        aria-label={option.label} aria-pressed={ingredient.value === option.value} onClick={() => { ingredient.onSelect(option.value); onClose(); }}>
+        aria-label={option.label} aria-pressed={ingredient.value === option.value} onClick={() => { ingredient.onSelect(option.value); if (closeOnSelect) onClose(); }}>
         <span className="design-ingredient-option__content">{option.content}</span>
         {ingredient.value === option.value && <Check size={16} aria-hidden="true" />}
       </button>)}
     </div>
+    {afterChoices}
     <footer className="account-dialog__actions">
       <Button aria-label={ingredient.editLabel} onClick={() => { onClose(); ingredient.onEdit(); }} leadingIcon={<Pencil size={16} aria-hidden="true" />}>{ingredient.editLabel}</Button>
+      {footerActions}
     </footer>
   </dialog>;
 }

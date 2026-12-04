@@ -27,15 +27,16 @@ export function SavedDesignCard({ item, active, busy, onOpen, onDelete }: {
   const design = item.document, font = typefaceById(design.typeface.fontId);
   const typeface = { id: font.id, typeface: font, selection: design.typeface, updatedAt: item.updatedAt };
   const savedForms = FORM_GROUPS.flatMap(group => group.settings).flatMap(setting => design.forms.filter(form => form.setting === setting));
+  const heading = design.headingTypeface ? { id: design.headingTypeface.fontId, typeface: typefaceById(design.headingTypeface.fontId), selection: design.headingTypeface, updatedAt: item.updatedAt } : undefined;
   const ingredients = [
     { id: "color", label: `Color: ${paletteAttribution(design.color)} · ${design.color.colors.map(color => color.hex).join(", ")}`, icon: <Icon name="color" size={20} /> },
-    { id: "type", label: `Type: ${font.family} · ${design.typeface.fontWeight ?? font.loading.specimenWeight}`, icon: <Icon name="type" size={20} /> },
+    { id: "type", label: heading ? `Type: Body & UI: ${font.family} · ${design.typography?.body?.weight ?? design.typeface.fontWeight ?? font.loading.specimenWeight}; Headings: ${heading.typeface.family} · ${design.typography?.headings?.weight ?? heading.selection.fontWeight ?? heading.typeface.loading.specimenWeight}` : `Type: ${font.family} · ${design.typography?.body?.weight ?? design.typeface.fontWeight ?? font.loading.specimenWeight}`, icon: <Icon name="type" size={20} /> },
     ...savedForms.map(form => ({ id: form.setting, label: `${FORM_SETTING_LABELS[form.setting]}: ${form.name}`, icon: <FormSettingIcon setting={form.setting} /> })),
   ];
   return <div className="saved-design-card" data-design-id={design.id}>
     <div className="saved-design-card__thumbnail" ref={frame}>
       <div className="saved-design-card__canvas" aria-hidden="true" style={{ width: THUMBNAIL_WIDTH }}>
-        <DesignPreviewSurface composition={design.color} typeface={typeface} template={design.template} active={active}
+        <DesignPreviewSurface typography={design.typography} composition={design.color} typeface={typeface} headingTypeface={heading} template={design.template} active={active}
           sizing={design.forms.find(form => form.setting === "sizing")} spacing={design.forms.find(form => form.setting === "spacing")} radii={design.forms.find(form => form.setting === "radii")} borders={design.forms.find(form => form.setting === "borders")} />
       </div>
       <Button className="saved-design-card__open" disabled={busy} aria-label={`Open design ${design.name}`} title={`Open ${design.name}`} onClick={onOpen} />

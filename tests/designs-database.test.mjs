@@ -23,7 +23,7 @@ test('designs enforce four private slots, allow updates at capacity and release 
     const designs = Array.from({ length: 4 }, make);
     for (const doc of designs) await insert(alice, doc);
     await assert.rejects(insert(alice, make()), /up to four/);
-    const updated = { ...designs[0], name: 'Renamed', template: 'dashboard' };
+    const updated = { ...designs[0], name: 'Renamed', template: 'dashboard', headingTypeface: { fontId: 'arvo' }, typography: { body: { sizeToken: 'size-3', lineHeight: 1.6 }, headings: { weight: 700, letterSpacing: -0.025 } } };
     await db.query('update public.designs set document=$1 where id=$2', [updated, updated.id]);
     assert.deepEqual((await db.query('select document from public.designs where id=$1', [updated.id])).rows[0].document, updated);
     assert.equal((await db.query('select * from public.designs')).rows.length, 4);

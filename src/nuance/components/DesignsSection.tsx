@@ -1,5 +1,9 @@
+import { typographySizingIssue } from "../domain/designTypography";
 import { useEffect, useId, useReducer, useRef, useState } from "react";
 import { Pencil, Plus, HeartPlus, Trash2, PanelsTopLeft, LayoutDashboard, Check } from "lucide-react";
+import type { SavedTypeface } from "../account/typefaceRepository";
+import type { TypefaceSelection } from "../domain/typefaces";
+import { DesignTypefaceDialog } from "./DesignTypefaceDialog";
 import type { TypefaceFavorites } from "../account/useTypefaceFavorites";
 import type { FormStudies } from "../account/useFormStudies";
 import { accountError, type Account } from "../account/useAccount";
@@ -62,22 +66,29 @@ export function DesignsSection({ account, hidden, onSavedColors, onExploreColors
     return snapshot ? [...items.filter(item => id(item) !== id(snapshot)), snapshot] : items;
   }
   const colors = withSnapshot(account.saved, savedDocument ? { id: savedDocument.color.id, composition: savedDocument.color, updatedAt: activeDesign!.updatedAt } : undefined, item => item.id);
-  const typefaces = withSnapshot(favorites.saved, savedDocument ? { id: savedDocument.typeface.fontId, selection: savedDocument.typeface, typeface: typefaceById(savedDocument.typeface.fontId), updatedAt: activeDesign!.updatedAt } : undefined, item => item.id);
+  function snapshotTypeface(snapshot?: TypefaceSelection): SavedTypeface | undefined {
+    return snapshot && activeDesign ? { id: snapshot.fontId, selection: snapshot, typeface: typefaceById(snapshot.fontId), updatedAt: activeDesign.updatedAt } : undefined;
+  }
+  const bodySnapshot = snapshotTypeface(savedDocument?.typeface), headingSnapshot = snapshotTypeface(savedDocument?.headingTypeface);
+  const typefaces = withSnapshot(withSnapshot(favorites.saved, headingSnapshot, item => item.id), bodySnapshot, item => item.id);
   const forms = savedDocument ? [...studies.saved.filter(item => !savedDocument.forms.some(form => form.id === item.document.id)), ...savedDocument.forms.map(document => ({ document, updatedAt: activeDesign!.updatedAt }))] : studies.saved;
   const libraries = { colors, typefaces, forms: forms.map(item => ({ id: item.document.id, setting: item.document.setting })) };
   const selection = reconcileDesignSelection(storedSelection, ownerId, libraries);
   const selectedColor = colors.find(item => item.id === selection.colorId)?.composition;
-  const selectedTypeface = typefaces.find(item => item.id === selection.typefaceId);
+  const selectedTypeface = bodySnapshot?.id === selection.typefaceId ? bodySnapshot : typefaces.find(item => item.id === selection.typefaceId);
+  const selectedHeadingTypeface = selection.pairing ? headingSnapshot?.id === selection.headingTypefaceId ? headingSnapshot : typefaces.find(item => item.id === selection.headingTypefaceId) : undefined;
+  const typeProblem = selection.pairing && (!selectedTypeface || !selectedHeadingTypeface) ? "Choose both a heading font and a body font in Type to complete the pairing." : "";
   const selectedForms = forms.filter(item => selection.formIds[item.document.setting] === item.document.id).map(item => item.document);
   const selectedSizing = selectedForms.find(item => item.setting === "sizing");
   const selectedSpacing = selectedForms.find(item => item.setting === "spacing");
   const selectedBorders = selectedForms.find(item => item.setting === "borders");
   const selectedRadii = selectedForms.find(item => item.setting === "radii");
+  const typographyIssue = typographySizingIssue(selection.typography, selectedSizing);
   const sizingIssues = formSizingIssues(selectedForms);
-  const complete = !!(selectedColor && selectedTypeface && selectedForms.length && !sizingIssues.length);
-  const content = complete ? { color: selectedColor!, typeface: selectedTypeface!.selection, forms: selectedForms, template } : undefined;
-  const dirty = savedDocument ? JSON.stringify(content) !== JSON.stringify({ color: savedDocument.color, typeface: savedDocument.typeface, forms: savedDocument.forms, template: savedDocument.template })
-    : !!(selection.colorId || selection.typefaceId || Object.keys(selection.formIds).length || template !== "landing");
+  const complete = !!(selectedColor && selectedTypeface && selectedForms.length && !sizingIssues.length && !typeProblem && !typographyIssue);
+  const content = complete ? { color: selectedColor!, typeface: selectedTypeface!.selection, ...(selection.pairing && selectedHeadingTypeface ? { headingTypeface: selectedHeadingTypeface.selection } : {}), ...(selection.typography ? { typography: selection.typography } : {}), forms: selectedForms, template } : undefined;
+  const dirty = savedDocument ? JSON.stringify(content) !== JSON.stringify({ color: savedDocument.color, typeface: savedDocument.typeface, ...(savedDocument.headingTypeface ? { headingTypeface: savedDocument.headingTypeface } : {}), ...(savedDocument.typography ? { typography: savedDocument.typography } : {}), forms: savedDocument.forms, template: savedDocument.template })
+    : !!(selection.colorId || selection.typefaceId || selection.pairing || Object.keys(selection.formIds).length || template !== "landing");
   useEffect(() => {
     dispatchSelection({ type: "sync", ownerId, libraries });
   }, [ownerId, account.saved, favorites.saved, studies.saved, savedDocument]);
@@ -114,8 +125,8 @@ export function DesignsSection({ account, hidden, onSavedColors, onExploreColors
     if (!ownerId || busy || dirty && !window.confirm("Open this design and discard your unsaved changes?")) return;
     const document = item.document;
     setEditing({ owner: ownerId, id: document.id }); setTemplate(document.template); setHasDraft(true); setMobileView("choose"); focusEditor.current = true; changeView("edit");
-    dispatchSelection({ type: "restore", selection: { ownerId, colorId: document.color.id, typefaceId: document.typeface.fontId,
-      formIds: Object.fromEntries(document.forms.map(form => [form.setting, form.id])) } });
+    dispatchSelection({ type: "restore", selection: { ownerId, colorId: document.color.id, typefaceId: document.typeface.fontId, ...(document.headingTypeface ? { pairing: true, headingTypefaceId: document.headingTypeface.fontId } : {}),
+      ...(document.typography ? { typography: document.typography } : {}), formIds: Object.fromEntries(document.forms.map(form => [form.setting, form.id])) } });
     setNotice("");
   }
   async function save(name: string, asNew: boolean) {
@@ -192,7 +203,10 @@ export function DesignsSection({ account, hidden, onSavedColors, onExploreColors
     </section>
     {dialog && !hidden && <DesignSaveDialog current={savedDocument} count={designs.saved.length} mode={dialog} busy={busy} error={error}
       onCancel={() => { if (!busy) setDialog(null); }} onSave={(name, asNew) => { void save(name, asNew); }} />}
-    {activeIngredient && !hidden && view === "edit" && <DesignIngredientDialog key={activeIngredient.id} ingredient={activeIngredient} onClose={() => setPicker(null)} />}
+    {activeIngredient && !hidden && view === "edit" && (activeIngredient.id === "type"
+      ? <DesignTypefaceDialog ingredient={activeIngredient} fonts={typefaces} body={selectedTypeface} heading={selectedHeadingTypeface} pairing={!!selection.pairing} typography={selection.typography} sizing={selectedSizing}
+          onApply={(bodyId, headingId, typography) => { if (ownerId) dispatchSelection({ type: "typography", ownerId, bodyId, headingId, typography }); }} onClose={() => setPicker(null)} />
+      : <DesignIngredientDialog key={activeIngredient.id} ingredient={activeIngredient} onClose={() => setPicker(null)} />)}
     <section id="designs-edit-panel" tabIndex={-1} role="tabpanel" aria-labelledby="designs-edit-tab" hidden={view !== "edit"}>
     <div ref={workspace} className="designs-workspace" data-mobile-view={mobileView}>
       <div className="designs-workspace__tabs">
@@ -202,11 +216,13 @@ export function DesignsSection({ account, hidden, onSavedColors, onExploreColors
       <div className="designs-ingredients" aria-label="Design ingredients" role="tabpanel" id="design-workspace-choose-panel" aria-labelledby="design-workspace-choose-tab">
         <div className="design-ingredient-grid" aria-label="Choose ingredients">
           {ingredients.map(ingredient => {
-            const selected = ingredient.options.find(option => option.value === ingredient.value);
-            const summary = selected ? `Selected: ${selected.label}` : "Not selected";
+            const selected = ingredient.id === "type" && typeProblem ? undefined : ingredient.options.find(option => option.value === ingredient.value);
+            const summary = ingredient.id === "type" && selection.pairing
+              ? `Headings: ${selectedHeadingTypeface?.typeface.family ?? "Not selected"}; Body & UI: ${selectedTypeface?.typeface.family ?? "Not selected"}`
+              : selected ? `Selected: ${selected.label}` : "Not selected";
             return <div key={ingredient.id}>
               <Button className="design-ingredient-tile" disabled={busy} aria-label={ingredient.label} aria-describedby={`${ingredientPrefix}-${ingredient.id}-value`}
-                aria-haspopup="dialog" title={`${ingredient.title} · ${summary}`} data-value={ingredient.value ?? ""} data-selected={!!selected}
+                aria-haspopup="dialog" title={`${ingredient.title} · ${summary}`} data-value={ingredient.value ?? ""} data-selected={!!selected} data-pairing={ingredient.id === "type" ? !!selection.pairing : undefined} data-heading-value={ingredient.id === "type" ? selection.headingTypefaceId ?? "" : undefined}
                 onClick={() => setPicker({ owner: ownerId, id: ingredient.id })} leadingIcon={ingredient.icon}>
                 {ingredient.title}
               </Button>
@@ -215,11 +231,13 @@ export function DesignsSection({ account, hidden, onSavedColors, onExploreColors
             </div>;
           })}
         </div>
+        {typeProblem && <p role="alert">{typeProblem}</p>}
+        {typographyIssue && <p role="alert">{typographyIssue}</p>}
         {sizingIssues.map(issue => <p role="alert" key={issue.setting}>{issue.message}</p>)}
       </div>
       <div className="designs-preview-panel" role="tabpanel" id="design-workspace-preview-panel" aria-labelledby="design-workspace-preview-tab">
         <DesignPreview active={!hidden && view === "edit"} template={template} onTemplateChange={setTemplate}
-          composition={selectedColor} typeface={selectedTypeface} sizing={selectedSizing} spacing={selectedSpacing} radii={selectedRadii} borders={selectedBorders} sizingMessage={sizingIssues.map(issue => issue.message).join(" ")}
+          typography={selection.typography} composition={selectedColor} typeface={selectedTypeface} headingTypeface={selectedHeadingTypeface} sizing={selectedSizing} spacing={selectedSpacing} radii={selectedRadii} borders={selectedBorders} sizingMessage={[typographyIssue, ...sizingIssues.map(issue => issue.message)].filter(Boolean).join(" ")}
           actions={<>
             <div className="composition-actions" role="group" aria-label="Design actions">
               <Button className="composition-action" disabled={busy} aria-label="New design" title="New design" onClick={() => startNew()} leadingIcon={<Plus size={20} aria-hidden="true" />} />

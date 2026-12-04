@@ -1,3 +1,4 @@
+import { typographySize, typographySizingIssue } from "../src/nuance/domain/designTypography";
 import { emptySavedDesigns, emptyFormStudies, emptyTypefaceFavorites } from "./libraryFixtures";
 import { applicationReducer, createApplicationState } from "../src/nuance/state/application";
 import { test } from "node:test";
@@ -1036,4 +1037,80 @@ test("saved designs snapshot border settings with fixed widths or a compatible s
   assert.notDeepEqual(design.forms[0].values, borders.values);
   assert.throws(() => readDesign(draft), /every token/);
   assert.equal(readDesign({ ...draft, forms: [sizing, borders] }).forms.length, 2);
+});
+
+test("type pairing commits both roles atomically, retains incomplete pair intent and clears on account changes", () => {
+  const initial = { ...createDesignSelection("alice"), colorId: "palette", formIds: { sizing: "size" } };
+  const paired = designSelectionReducer(initial, { type: "typography", ownerId: "alice", bodyId: "body", headingId: "heading" });
+  assert.equal(paired.typefaceId, "body");
+  assert.equal(paired.headingTypefaceId, "heading");
+  assert.equal(paired.pairing, true);
+  assert.deepEqual(paired.formIds, initial.formIds);
+  const libraries = { colors: [{ id: "palette" }], typefaces: [{ id: "body" }, { id: "heading" }], forms: [{ id: "size", setting: "sizing" as const }] };
+  assert.equal(reconcileDesignSelection(paired, "alice", libraries), paired);
+  const missingHead = reconcileDesignSelection(paired, "alice", { ...libraries, typefaces: [{ id: "body" }] });
+  assert.equal(missingHead.typefaceId, "body");
+  assert.equal(missingHead.headingTypefaceId, null);
+  assert.equal(missingHead.pairing, true, "Deleting a heading source must not silently switch to a single font");
+  assert.equal(reconcileDesignSelection(missingHead, "alice", libraries).headingTypefaceId, null);
+  assert.deepEqual(reconcileDesignSelection(paired, "bob", libraries), createDesignSelection("bob"));
+  const single = designSelectionReducer(paired, { type: "typography", ownerId: "alice", bodyId: "body", headingId: null });
+  assert.ok(!("headingTypefaceId" in single) && !("pairing" in single));
+  assert.deepEqual(designSelectionReducer(paired, { type: "reset", ownerId: null }), createDesignSelection(null));
+});
+
+test("paired design snapshots validate both fonts, preserve weights and retain legacy single-font documents", () => {
+  const draft = { schemaVersion: 1, id: crypto.randomUUID(), name: "Typography", template: "landing", color: fixture(),
+    typeface: { ...selectTypeface("google-fonts:inter"), fontWeight: 400 },
+    headingTypeface: { ...selectTypeface("google-fonts:inter"), fontWeight: 700 },
+    forms: [createBordersStudy(crypto.randomUUID(), "Borders", createBordersConfiguration())] };
+  const saved = readDesign(draft);
+  assert.equal(saved.typeface.fontWeight, 400);
+  assert.equal(saved.headingTypeface!.fontWeight, 700);
+  assert.deepEqual(readDesign(JSON.parse(JSON.stringify(saved))), saved);
+  draft.headingTypeface.fontWeight = 500;
+  assert.equal(saved.headingTypeface!.fontWeight, 700);
+  const { headingTypeface, ...legacy } = draft;
+  assert.ok(!("headingTypeface" in readDesign(legacy)));
+  for (const invalid of [null, {}, { ...headingTypeface, fontId: "unknown" }, { ...headingTypeface, fontWeight: 123 }, { ...headingTypeface, registryVersion: 999 }]) {
+    assert.throws(() => readDesign({ ...legacy, headingTypeface: invalid }));
+  }
+  const markup = renderToStaticMarkup(createElement(SavedDesignCard, { item: { document: saved, updatedAt: "2026-12-04T12:00:00Z" }, active: false, busy: false, onOpen: noop, onDelete: noop }));
+  assert.match(markup, /--preview-heading-weight:700/);
+  assert.match(markup, /font-weight:400/);
+  assert.match(markup, /Headings: Inter · 700/);
+  assert.match(markup, /Body &amp; UI: Inter · 400/);
+});
+
+
+test("advanced typography snapshots validate role weights and exact positive sizing references", () => {
+  const sizing = createSizingStudy(crypto.randomUUID(), "Type scale", createSizingConfiguration());
+  const typography = { body: { weight: 400, lineHeight: 1.6, letterSpacing: 0.015, sizeToken: "size-3" },
+    headings: { weight: 700, lineHeight: 1.1, letterSpacing: -0.025, sizeToken: "size-6" } };
+  const draft = { schemaVersion: 1, id: crypto.randomUUID(), name: "Advanced type", template: "landing", color: fixture(),
+    typeface: selectTypeface("google-fonts:inter"), forms: [sizing], typography };
+  const saved = readDesign(draft);
+  assert.deepEqual(readDesign(JSON.parse(JSON.stringify(saved))), saved);
+  typography.body.lineHeight = 2;
+  assert.equal(saved.typography!.body!.lineHeight, 1.6, "settings are cloned with the snapshot");
+  const exact = sizing.resolvedTokens.find(token => token.name === "size-6")!.value;
+  assert.equal(typographySize(saved.typography!.headings, sizing), exact);
+  assert.equal(typographySize(saved.typography!.headings), undefined);
+  assert.match(typographySizingIssue(saved.typography), /Choose a sizing study/);
+  assert.match(typographySizingIssue({ body: { sizeToken: "size-12" } }, sizing), /size-12/);
+  const markup = renderToStaticMarkup(createElement(SavedDesignCard, { item: { document: saved, updatedAt: "2026-12-04T12:00:00Z" }, active: false, busy: false, onOpen: noop, onDelete: noop }));
+  assert.match(markup, /--preview-heading-weight:700/);
+  assert.ok(markup.includes(`--preview-heading-size:${exact}px`));
+  assert.match(markup, /--preview-body-height:1.6/);
+  assert.match(markup, /--preview-heading-tracking:-0.025em/);
+  for (const body of [{ sizeToken: "size-0" }, { sizeToken: "size-12" }, { sizeToken: "16px" }, { weight: 123 }, { lineHeight: 0.9 }, { lineHeight: NaN }, { letterSpacing: Infinity }, { letterSpacing: 0.3 }]) {
+    assert.throws(() => readDesign({ ...draft, typography: { body } }));
+  }
+  assert.throws(() => readDesign({ ...draft, forms: [createBordersStudy(crypto.randomUUID(), "Borders", createBordersConfiguration())] }), /sizing study/);
+  assert.throws(() => readDesign({ ...draft, typeface: selectTypeface("google-fonts:arvo"), typography: { body: { weight: 900 } } }), /typography/);
+  assert.ok(!("typography" in readDesign({ ...draft, typography: undefined })));
+  assert.ok(!("typography" in readDesign({ ...draft, typography: {} })));
+  const selection = designSelectionReducer(createDesignSelection("alice"), { type: "typography", ownerId: "alice", bodyId: "inter", headingId: null, typography: saved.typography });
+  assert.deepEqual(selection.typography, saved.typography);
+  assert.deepEqual(designSelectionReducer(selection, { type: "reset", ownerId: "alice" }), createDesignSelection("alice"));
 });
