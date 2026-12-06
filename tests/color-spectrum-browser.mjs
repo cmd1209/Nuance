@@ -6,8 +6,16 @@ const base = process.env.NUANCE_BASE_URL || 'http://127.0.0.1:5178';
 const artifacts = '/private/tmp/nuance-spectrum-review';
 await mkdir(artifacts, { recursive: true });
 const browser = await chromium.launch({ executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: true });
-const context = await browser.newContext({ viewport: { width: 1280, height: 1000 }, reducedMotion: 'reduce' });
+const context = await browser.newContext({ viewport: { width: 1280, height: 1000 }, reducedMotion: 'reduce', hasTouch: true });
 const page = await context.newPage();
+await page.addInitScript(() => {
+  window.__hexCopies = [];
+  window.__clipboardShouldFail = false;
+  Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async hex => {
+    if (window.__clipboardShouldFail) throw new Error('Clipboard unavailable');
+    window.__hexCopies.push(hex);
+  } } });
+});
 const errors = [];
 page.on('pageerror', error => errors.push(error.message));
 await context.route('**/*', route => new URL(route.request().url()).origin === new URL(base).origin
@@ -28,7 +36,26 @@ try {
   assert.equal(await spectrum.locator('.color-spectrum__shade').count(), original.length * 11);
   assert.deepEqual(await spectrum.locator('.color-spectrum__original').evaluateAll(nodes => nodes.map(n => n.getAttribute('aria-label').match(/#[0-9A-F]{6}/)[0])), original);
   assert.deepEqual(await spectrum.locator('[data-original="true"]').evaluateAll(nodes => nodes.map(n => n.getAttribute('aria-label').match(/#[0-9A-F]{6}/)[0])), original);
-  await spectrum.locator('.color-spectrum__shade').nth(5).click();
+  const shade = spectrum.locator('.color-spectrum__shade').nth(5);
+  await shade.hover();
+  const popover = spectrum.locator('.color-spectrum__preview');
+  await popover.waitFor({ state: 'visible' });
+  assert.equal(await page.evaluate(() => window.__hexCopies.length), 0, 'Hover never writes to the clipboard');
+  assert.equal(await popover.locator('.color-spectrum__preview-color').evaluate(n => n.getBoundingClientRect().height), 112);
+  const hoveredHex = (await shade.getAttribute('aria-label')).match(/#[0-9A-F]{6}/)[0];
+  await shade.click();
+  await popover.getByRole('status').getByText('Copied', { exact: true }).waitFor();
+  assert.equal(await page.evaluate(() => window.__hexCopies.at(-1)), hoveredHex);
+  await popover.getByRole('button', { name: `Copy ${hoveredHex}`, exact: true }).click();
+  assert.equal(await page.evaluate(() => window.__hexCopies.length), 2);
+  await page.evaluate(() => { window.__clipboardShouldFail = true; });
+  await popover.getByRole('button', { name: `Copy ${hoveredHex}`, exact: true }).click();
+  await popover.getByRole('status').getByText(/Couldn’t copy/).waitFor();
+  await page.evaluate(() => { window.__clipboardShouldFail = false; });
+  await popover.getByRole('button', { name: `Copy ${hoveredHex}`, exact: true }).press('Escape');
+  assert.equal(await popover.count(), 0);
+  await shade.tap();
+  await popover.getByRole('status').getByText('Copied', { exact: true }).waitFor();
   assert.equal(await spectrum.locator('.color-spectrum__readout').count(), 0);
   assert.equal(await spectrum.locator('.color-spectrum__shade:focus').count(), 1);
   assert.deepEqual(await originalHexes(), original);
@@ -38,6 +65,9 @@ try {
     await page.setViewportSize({ width, height: 1000 });
     await spectrum.scrollIntoViewIfNeeded();
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+    await spectrum.locator('.color-spectrum__shade').nth(10).hover();
+    const popupBounds = await popover.boundingBox();
+    assert.ok(popupBounds.x >= 0 && popupBounds.x + popupBounds.width <= width && popupBounds.y >= 0, `${width}: preview stays on screen`);
     const targets = await spectrum.locator('.color-spectrum__shade').evaluateAll(nodes => nodes.map(n => { const r = n.getBoundingClientRect(); return [r.width, r.height]; }));
     assert.ok(targets.every(([w, h]) => w >= 44 && h >= 44), `${width}: shade targets stay accessible`);
     await page.screenshot({ path: `${artifacts}/spectrum-${width}-dark.png`, fullPage: true });

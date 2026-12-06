@@ -93,6 +93,7 @@
 }
 
 .color-spectrum__shades {
+    position: relative;
     display: grid;
     grid-template-columns: repeat(11, minmax(0, 1fr));
     gap: var(--gap-xs);
@@ -136,6 +137,72 @@
 
 @media (max-width: 700px) {
     .color-spectrum__shades {
+    position: relative;
         grid-template-columns: repeat(6, minmax(0, 1fr));
     }
+}
+
+
+.color-spectrum__preview {
+    position: absolute;
+    bottom: calc(100% + var(--gap-sm));
+    z-index: calc(var(--z-section-heading) - 1);
+    width: min(224px, 100%);
+    border: 1px solid var(--color-border-default);
+    border-radius: var(--radius-control);
+    background: var(--color-bg-surface);
+    color: var(--color-text-primary);
+}
+
+/* Keep the hover target connected while moving from a shade to Copy. */
+.color-spectrum__preview::after {
+    position: absolute;
+    top: 100%;
+    width: 100%;
+    height: var(--gap-sm);
+    content: "";
+}
+
+.color-spectrum__preview[data-below="true"] {
+    top: calc(100% + var(--gap-sm));
+    bottom: auto;
+}
+
+.color-spectrum__preview[data-below="true"]::after {
+    top: auto;
+    bottom: 100%;
+}
+
+.color-spectrum__preview-color {
+    height: 112px;
+    border-radius: var(--radius-control) var(--radius-control) 0 0;
+}
+
+.color-spectrum__copy {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--gap-sm);
+    width: 100%;
+    min-height: var(--size-target-min);
+    padding: var(--padding-sm) var(--padding-md);
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+    user-select: text;
+}
+
+.color-spectrum__copy:focus-visible {
+    outline: 2px solid var(--color-border-focus);
+    outline-offset: -3px;
+}
+
+.color-spectrum__feedback {
+    display: block;
+    padding: 0 var(--padding-md) var(--padding-sm);
+    color: var(--color-text-secondary);
+    font-size: var(--caption-font-size);
+    line-height: var(--caption-line-height);
 }
