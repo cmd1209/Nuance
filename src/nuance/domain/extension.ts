@@ -32,8 +32,8 @@ function linearRgb(l: number, c: number, h: number): number[] {
     -0.0041960863*ll - 0.7034186147*mm + 1.707614701*ss];
 }
 /** Reduce chroma at fixed lightness/hue rather than clipping RGB and changing character. */
-export function oklchToHex(l: number, c: number, h: number): string {
-  l = clamp(l, 0.08, 0.96);
+export function oklchToHex(l: number, c: number, h: number, lightnessRange: readonly [number, number] = [0.08, 0.96]): string {
+  l = clamp(l, ...lightnessRange);
   let lo = 0, hi = Math.max(0, c);
   for (let i = 0; i < 24; i++) {
     const mid = (lo + hi) / 2;

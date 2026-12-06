@@ -26,12 +26,14 @@ try {
   assert.equal(await spectrum.isVisible(), true);
   assert.equal(await spectrum.locator('.color-spectrum__family').count(), original.length);
   assert.equal(await spectrum.locator('.color-spectrum__shade').count(), original.length * 11);
-  assert.deepEqual(await spectrum.locator('.color-spectrum__original').evaluateAll(nodes => nodes.map(n => n.textContent)), original);
+  assert.deepEqual(await spectrum.locator('.color-spectrum__original').evaluateAll(nodes => nodes.map(n => n.getAttribute('aria-label').match(/#[0-9A-F]{6}/)[0])), original);
+  assert.deepEqual(await spectrum.locator('[data-original="true"]').evaluateAll(nodes => nodes.map(n => n.getAttribute('aria-label').match(/#[0-9A-F]{6}/)[0])), original);
   await spectrum.locator('.color-spectrum__shade').nth(5).click();
-  assert.match(await spectrum.getByRole('status').textContent(), /500.*#[0-9A-F]{6}/);
+  assert.equal(await spectrum.locator('.color-spectrum__readout').count(), 0);
+  assert.equal(await spectrum.locator('.color-spectrum__shade:focus').count(), 1);
   assert.deepEqual(await originalHexes(), original);
-  const states = await spectrum.locator('.color-spectrum__shade').evaluateAll(nodes => nodes.map(n => n.getAttribute('aria-pressed')));
-  assert.equal(states.filter(value => value === 'true').length, 1);
+  const originalOutlines = await spectrum.locator('[data-original="true"] .color-spectrum__chip').evaluateAll(nodes => nodes.map(n => getComputedStyle(n).outlineStyle));
+  assert.ok(originalOutlines.every(style => style === 'solid'));
   for (const width of [1280, 700, 390, 320]) {
     await page.setViewportSize({ width, height: 1000 });
     await spectrum.scrollIntoViewIfNeeded();
@@ -59,7 +61,9 @@ try {
   await toggle.press('Enter');
   assert.equal(await spectrum.isVisible(), true);
   await spectrum.locator('.color-spectrum__original').first().click();
-  assert.match(await spectrum.getByRole('status').textContent(), /Original/);
+  assert.equal(await spectrum.locator('[data-original="true"]:focus').count(), 1, 'Original swatch focuses its matching spectrum step');
+  await spectrum.locator('[data-original="true"]:focus').press('Tab');
+  assert.equal(await spectrum.locator('.color-spectrum__shade:focus-visible').count(), 1);
   assert.deepEqual(errors, []);
   console.log(`Color spectrum passed: collapsed default, exact originals, inspection without mutation, six families, responsive targets, both themes and keyboard toggle. Artifacts: ${artifacts}`);
 } catch (error) { await page.screenshot({ path: `${artifacts}/failure.png`, fullPage: true }); throw error; }

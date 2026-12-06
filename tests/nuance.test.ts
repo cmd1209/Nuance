@@ -1123,17 +1123,23 @@ test("color spectra preserve exact originals and generate deterministic ordered 
     assert.equal(spectrum.original, hex);
     assert.deepEqual(colorSpectrum(hex), spectrum);
     assert.deepEqual(spectrum.shades.map(shade => shade.step), [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950]);
-    let previous = 1;
+    assert.ok(spectrum.originalStep >= 300 && spectrum.originalStep <= 700);
+    assert.equal(spectrum.shades.filter(shade => shade.original).length, 1);
+    assert.equal(spectrum.shades.find(shade => shade.step === spectrum.originalStep)!.hex, hex);
+    let previous = 1.00001;
     for (const shade of spectrum.shades) {
       assert.match(shade.hex, /^#[0-9A-F]{6}$/);
       const lab = hexToOklab(shade.hex);
-      assert.ok(lab.l < previous, `${hex}: ${shade.step} must be darker than the previous step`);
+      assert.ok(lab.l <= previous + 0.00001, `${hex}: ${shade.step} must not be lighter than the previous step`);
       previous = lab.l;
       if (["#FFFFFF", "#000000", "#808080"].includes(hex)) {
         assert.equal(shade.hex.slice(1, 3), shade.hex.slice(3, 5));
         assert.equal(shade.hex.slice(3, 5), shade.hex.slice(5, 7));
       }
     }
+  }
+  for (const [hex, step] of [["#F8E8D0", 300], ["#AAAAAA", 400], ["#808080", 500], ["#666666", 600], ["#15262A", 700]] as const) {
+    assert.equal(colorSpectrum(hex).originalStep, step);
   }
   assert.equal(colorSpectrum("abc").original, "#AABBCC");
   assert.throws(() => colorSpectrum("not-a-color"), /HEX/);
