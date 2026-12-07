@@ -14,11 +14,11 @@ export function previewContrast(a: string, b: string): number {
   const values = [luminance(a), luminance(b)].sort((x, y) => y - x);
   return (values[0] + 0.05) / (values[1] + 0.05);
 }
-function readableOn(background: string, preferred?: string): string {
+export function readableOn(background: string, preferred?: string): string {
   if (preferred && previewContrast(background, preferred) >= 4.5) return preferred;
   return previewContrast(background, "#FFFFFF") > previewContrast(background, "#000000") ? "#FFFFFF" : "#000000";
 }
-function mix(a: string, b: string, amount: number): string {
+export function mix(a: string, b: string, amount: number): string {
   const second = channels(b);
   return "#" + channels(a).map((value, index) => Math.round(value * (1 - amount) + second[index] * amount).toString(16).padStart(2, "0")).join("");
 }

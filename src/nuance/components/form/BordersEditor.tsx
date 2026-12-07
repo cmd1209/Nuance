@@ -1,3 +1,4 @@
+import { Select } from "../Select";
 import type { CSSProperties } from "react";
 import type { SizingStudy } from "../../domain/formStudies";
 import { BORDER_ROLES, BORDER_FIXED_TOKENS, BORDER_STYLES, BORDER_COLOR_ROLES, type BordersConfiguration } from "../../domain/borders";
@@ -14,14 +15,14 @@ export function BordersEditor({ value, onChange, studies, sourceId, onSourceChan
     description="Use sizing tokens or fixed widths. Colors follow your design palette."
     extraControls={<>
       <label className="sizing-alias-editor__mapping"><span>Line style</span>
-        <select aria-label="Border style" value={value.style} onChange={event => onChange({ ...value, style: event.target.value as BordersConfiguration["style"] })}>
+        <Select aria-label="Border style" value={value.style} onChange={event => onChange({ ...value, style: event.target.value as BordersConfiguration["style"] })}>
           {BORDER_STYLES.map(style => <option key={style} value={style}>{style[0].toUpperCase() + style.slice(1)}</option>)}
-        </select>
+        </Select>
       </label>
       <label className="sizing-alias-editor__mapping"><span>Color role</span>
-        <select aria-label="Border color role" value={value.colorRole} onChange={event => onChange({ ...value, colorRole: event.target.value as BordersConfiguration["colorRole"] })}>
+        <Select aria-label="Border color role" value={value.colorRole} onChange={event => onChange({ ...value, colorRole: event.target.value as BordersConfiguration["colorRole"] })}>
           {BORDER_COLOR_ROLES.map(role => <option key={role.id} value={role.id}>{role.label}</option>)}
-        </select>
+        </Select>
       </label>
     </>}
     renderPreview={values => <div className="borders-example" role="region" aria-label="Borders sample" tabIndex={0}

@@ -49,18 +49,6 @@
     gap: var(--gap-sm);
 }
 
-.interaction-editor select,
-.design-preview__state select {
-    min-width: 0;
-    min-height: var(--size-target-min);
-    padding: var(--padding-sm);
-    border: 1px solid var(--color-border-default);
-    border-radius: var(--radius-control);
-    background: var(--color-bg-surface);
-    color: var(--color-text-primary);
-    font: inherit;
-}
-
 .interaction-sample {
     display: grid;
     place-items: center;

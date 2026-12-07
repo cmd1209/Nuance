@@ -482,7 +482,7 @@
 }
 
 .design-saved-actions .nuance-button {
-    min-width: var(--size-target-min);
+    min-width: var(--control-height);
     padding: var(--padding-sm);
 }
 
@@ -849,14 +849,4 @@
     .design-type-advanced__roles {
         grid-template-columns: minmax(0, 1fr);
     }
-}
-
-.design-type-advanced select {
-    min-height: var(--size-target-min);
-    padding: var(--padding-sm);
-    border: 1px solid var(--color-border-default);
-    border-radius: var(--radius-control);
-    background: var(--color-bg-surface);
-    color: var(--color-text-primary);
-    font: inherit;
 }

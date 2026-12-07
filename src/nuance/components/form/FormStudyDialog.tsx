@@ -1,3 +1,4 @@
+import { Select } from "../Select";
 import { useEffect, useId, useRef, useState } from "react";
 import { MAX_SAVED_FORM_CONFIGURATIONS } from "../../domain/form";
 import { validStudyName, type FormStudyDocument } from "../../domain/formStudies";
@@ -14,7 +15,7 @@ export function FormStudyDialog({ study, saved, busy, error, onCancel, onSave, s
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const prefix = useId();
-  const [name, setName] = useState(study?.name ?? (setting === "interaction-states" ? "Interaction states" : setting === "borders" ? "Borders scheme" : setting === "radii" ? "Radii scheme" : setting === "spacing" ? "Spacing scheme" : "Sizing study"));
+  const [name, setName] = useState(study?.name ?? (setting === "buttons" ? "Buttons" : setting === "interaction-states" ? "Interaction states" : setting === "borders" ? "Borders scheme" : setting === "radii" ? "Radii scheme" : setting === "spacing" ? "Spacing scheme" : "Sizing study"));
   const [asNew, setAsNew] = useState(false);
   const [replacement, setReplacement] = useState("");
   const updating = !!study && !asNew;
@@ -29,7 +30,7 @@ export function FormStudyDialog({ study, saved, busy, error, onCancel, onSave, s
   return <dialog ref={dialog} className="account-dialog form-study-dialog" aria-labelledby={`${prefix}-title`}
     onCancel={event => { event.preventDefault(); if (!busy) onCancel(); }}>
     <form onSubmit={event => { event.preventDefault(); if (!busy && validStudyName(name) && (!full || replacement)) onSave(name.trim(), target); }}>
-      <h2 id={`${prefix}-title`}>Save {setting === "interaction-states" ? "interaction states" : setting === "borders" ? "borders scheme" : setting === "radii" ? "radii scheme" : setting === "spacing" ? "spacing scheme" : "sizing study"}</h2>
+      <h2 id={`${prefix}-title`}>Save {setting === "buttons" ? "buttons" : setting === "interaction-states" ? "interaction states" : setting === "borders" ? "borders scheme" : setting === "radii" ? "radii scheme" : setting === "spacing" ? "spacing scheme" : "sizing study"}</h2>
       <label className="form-study-dialog__field">Name
         <input autoFocus type="text" value={name} maxLength={80} required disabled={busy} onChange={event => setName(event.target.value)} />
       </label>
@@ -38,10 +39,10 @@ export function FormStudyDialog({ study, saved, busy, error, onCancel, onSave, s
       </label>}
       {full && <label className="form-study-dialog__field">
         Both slots are in use. Choose a study to replace.
-        <select aria-label="Study to replace" required value={replacement} disabled={busy} onChange={event => setReplacement(event.target.value)}>
+        <Select aria-label="Study to replace" required value={replacement} disabled={busy} onChange={event => setReplacement(event.target.value)}>
           <option value="">Choose a study…</option>
           {saved.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
-        </select>
+        </Select>
       </label>}
       {error && <p role="alert">{error}</p>}
       <div className="account-dialog__actions">

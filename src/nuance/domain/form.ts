@@ -25,20 +25,20 @@ export const FORM_GROUPS = [
     id: "behavior", title: "Behavior",
     subtitle: "Motion, easing, transition durations, interaction states.",
     description: "Defines how the interface responds and changes over time.",
-    settings: ["motion", "easing", "transition-durations", "interaction-states"],
+    settings: ["buttons", "motion", "easing", "transition-durations", "interaction-states"],
   },
 ] as const;
 
 export type FormSettingId = typeof FORM_GROUPS[number]["settings"][number];
 export const FORM_SETTING_LABELS: Record<FormSettingId, string> = {
-  sizing: "Sizing", spacing: "Spacing", grids: "Grids", containers: "Containers",
+  buttons: "Buttons", sizing: "Sizing", spacing: "Spacing", grids: "Grids", containers: "Containers",
   "aspect-ratios": "Aspect ratios", density: "Density", radii: "Radii", borders: "Borders",
   strokes: "Strokes", dividers: "Dividers", "shape-language": "Shape language",
   shadows: "Shadows", elevation: "Elevation", opacity: "Opacity", blur: "Blur",
   "surface-treatment": "Surface treatment", motion: "Motion", easing: "Easing",
   "transition-durations": "Transition durations", "interaction-states": "Interaction states",
 };
-export const INITIAL_FORM_SETTINGS: readonly FormSettingId[] = ["sizing", "spacing", "radii", "borders", "shadows", "interaction-states"];
+export const INITIAL_FORM_SETTINGS: readonly FormSettingId[] = ["sizing", "spacing", "radii", "borders", "shadows", "interaction-states", "buttons"];
 
 /** Editors will supply their own configuration values when implemented. */
 export interface SavedFormConfiguration<T = unknown> {

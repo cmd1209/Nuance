@@ -1,3 +1,4 @@
+import { Select } from "./Select";
 import { useId } from "react";
 import type { SavedTypeface } from "../account/typefaceRepository";
 import type { SizingStudy } from "../domain/formStudies";
@@ -26,18 +27,18 @@ export function DesignTypographyAdvanced({ value, body, heading, sizing, onChang
         return <fieldset key={role}>
           <legend>{role === "headings" ? "Headings" : "Body & UI"}</legend>
           <label htmlFor={`${id}-${role}-weight`}>Weight</label>
-          <select id={`${id}-${role}-weight`} value={style.weight ?? ""} disabled={!font}
+          <Select id={`${id}-${role}-weight`} value={style.weight ?? ""} disabled={!font}
             onChange={event => update(role, "weight", event.target.value ? Number(event.target.value) : undefined)}>
             <option value="">Default ({font?.selection.fontWeight ?? font?.typeface.loading.specimenWeight ?? "choose font"})</option>
             {font?.typeface.availableWeights.map(weight => <option key={weight} value={weight}>{weight}</option>)}
-          </select>
+          </Select>
           <label htmlFor={`${id}-${role}-size`}>Font size</label>
-          <select id={`${id}-${role}-size`} value={style.sizeToken ?? ""}
+          <Select id={`${id}-${role}-size`} value={style.sizeToken ?? ""}
             onChange={event => update(role, "sizeToken", event.target.value || undefined)}>
             <option value="">Default</option>
             {style.sizeToken && !tokens.some(token => token.name === style.sizeToken) && <option value={style.sizeToken}>{style.sizeToken} · unavailable</option>}
             {tokens.map(token => <option key={token.name} value={token.name}>{token.name} · {token.value}px</option>)}
-          </select>
+          </Select>
           <label htmlFor={`${id}-${role}-height`}>Line height</label>
           <input id={`${id}-${role}-height`} aria-label="Line height (multiplier)" type="number" min="1" max="2.5" step="0.05" placeholder="Default" value={style.lineHeight ?? ""}
             onChange={event => update(role, "lineHeight", event.target.value === "" ? undefined : event.target.valueAsNumber)} />

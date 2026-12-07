@@ -1,12 +1,13 @@
 import {
   AlignJustify, Blend, Droplets, Grid2X2, Layers, MousePointerClick, MoveRight,
-  PaintBucket, PanelsTopLeft, PenLine, Proportions, Radius, Scaling,
+  PaintBucket, PanelsTopLeft, PenLine, Proportions, Radius, RectangleHorizontal, Scaling,
   SeparatorHorizontal, Shapes, Spline, Square, SquarePadding, SquareStack, Timer,
   type LucideIcon,
 } from "lucide-react";
 import type { FormSettingId } from "../../domain/form";
 
 const FORM_SETTING_ICONS: Record<FormSettingId, LucideIcon> = {
+  buttons: RectangleHorizontal,
   spacing: SquarePadding,
   sizing: Scaling,
   grids: Grid2X2,

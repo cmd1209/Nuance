@@ -243,8 +243,8 @@
 }
 
 .form-study-card__actions .nuance-button {
-    min-width: var(--size-target-min);
-    min-height: var(--size-target-min);
+    min-width: var(--control-height);
+    min-height: var(--control-height);
     padding: var(--padding-sm);
 }
 
@@ -267,17 +267,6 @@
     margin-block: var(--gap-lg);
     font-size: var(--body-sm-font-size);
     line-height: var(--body-sm-line-height);
-}
-
-.form-study-dialog__field select {
-    width: 100%;
-    min-height: var(--size-target-min);
-    padding: var(--padding-md);
-    border: 1px solid var(--color-border-default);
-    border-radius: var(--radius-control);
-    background: var(--color-bg-canvas);
-    color: var(--color-text-primary);
-    font: inherit;
 }
 
 .form-study-dialog__new {

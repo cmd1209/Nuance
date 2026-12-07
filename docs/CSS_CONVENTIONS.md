@@ -105,6 +105,10 @@ Guidelines:
 
 Design tokens are not an excuse to introduce unnecessary abstraction.
 
+### Shared interface controls
+
+Compact controls follow the segmented toggle: `--control-height` (34px for a fine pointer, 44px for touch), 12px labels with a 16px line height, and shared padding and gap aliases. Use the shared `Select` component for native dropdowns; arrow placement and dimensions live in `interface-controls.css`. Compact action buttons and segmented selectors use the same tokens. Navigation, whole-card actions and editable design-preview output retain their own layout roles.
+
 ### Shared heading hierarchy
 
 Nuance's UI headings are defined once in `src/nuance/nuance.css`, scoped to `.nuance-app`:

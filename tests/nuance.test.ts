@@ -745,10 +745,10 @@ test("Form discovery presents four groups and the six available editor entry poi
     assert.ok(!markup.includes(group.description));
   }
   const buttons = markup.match(/<button[^>]*class="form-setting form-setting--tile"[\s\S]*?<\/button>/g) ?? [];
-  assert.equal(buttons.length, 20);
+  assert.equal(buttons.length, 21);
   const available = buttons.filter(button => !button.includes('aria-disabled="true"'));
-  assert.equal(available.length, 6);
-  for (const name of ["Sizing", "Spacing", "Radii", "Borders", "Shadows", "Interaction states"]) assert.ok(available.some(button => button.includes(name)));
+  assert.equal(available.length, 7);
+  for (const name of ["Sizing", "Spacing", "Radii", "Borders", "Shadows", "Interaction states", "Buttons"]) assert.ok(available.some(button => button.includes(name)));
   assert.ok(!markup.includes('id="form-edit-tab"'));
 });
 
@@ -788,7 +788,7 @@ function designsMarkup(account: Account) {
 test("Design shares creative tabs and places icon actions and template controls after the preview", () => {
   const markup = designsMarkup(accountFixture());
   assert.match(markup, /class="design-ingredient-grid"/);
-  assert.equal((markup.match(/aria-haspopup="dialog"/g) ?? []).length, 7);
+  assert.equal((markup.match(/aria-haspopup="dialog"/g) ?? []).length, 8);
   assert.ok(!markup.includes('id="design-colors-heading"'));
   assert.ok(!markup.includes('id="design-types-heading"'));
   assert.ok(!markup.includes('id="design-form-heading"'));
@@ -1268,4 +1268,80 @@ test("interaction colors follow semantic overrides and automatic hover/pressed p
   assert.equal(mapped.hover, resolveDesignColor(settings.roles.hover, palette));
   assert.equal(mapped.active, resolveDesignColor(settings.roles.active, palette));
   assert.equal(mapped.focus, "#000000"); assert.equal(mapped.focusWidth, 4); assert.equal(mapped.focusOffset, 3); assert.equal(mapped.disabledOpacity, 0.2);
+});
+
+
+import { createButtonsConfiguration, readButtonsConfiguration, resolveButtons } from "../src/nuance/domain/buttons";
+import { createButtonsStudy } from "../src/nuance/domain/formStudies";
+import { StudyButton, StudyButtonProvider } from "../src/nuance/components/form/StudyButton";
+
+test("button families preserve independent sizes, exact sizing references and saved design snapshots", () => {
+  const values = createButtonsConfiguration();
+  const study = createButtonsStudy(crypto.randomUUID(), "Studio buttons", values);
+  values.sizes.small.paddingX = "24px";
+  assert.equal(study.values.sizes.small.paddingX, "12px", "saved documents own a deep snapshot");
+  assert.deepEqual(readFormStudy(JSON.parse(JSON.stringify(study))), study);
+  assert.deepEqual(formSizingIssues([study]), []);
+  assert.equal(resolveButtons(study.values, []).values!.large.height, 52);
+  for (const invalid of ["-1px", "1.5px", "5000px", "size-13", "var(--size)", null]) {
+    assert.throws(() => readButtonsConfiguration({ sizes: { ...study.values.sizes, medium: { ...study.values.sizes.medium, paddingX: invalid } } }));
+  }
+  assert.throws(() => readButtonsConfiguration({ ...study.values, extra: true }));
+  assert.throws(() => readFormStudy({ ...study, resolvedTokens: [{ name: "size-1", value: 1 }] }));
+  const mapped = structuredClone(study.values);
+  mapped.sizes.medium.paddingX = "size-2";
+  mapped.sizes.large.fontSize = "size-0";
+  assert.deepEqual(resolveButtons(mapped, [{ name: "size-2", value: 128 }, { name: "size-0", value: 0 }]).missing, ["size-0"]);
+  mapped.sizes.large.fontSize = "16px";
+  const aliases = createButtonsStudy(crypto.randomUUID(), "Mapped", mapped);
+  assert.equal(formSizingIssues([aliases]).length, 1);
+  const scale = createSizingStudy(crypto.randomUUID(), "Scale", createSizingConfiguration());
+  assert.deepEqual(formSizingIssues([aliases, scale]), []);
+  assert.equal(resolveButtons(mapped, scale.resolvedTokens).values!.medium.paddingX, scale.resolvedTokens[2].value);
+  const saved = readDesign({ schemaVersion: 1, id: crypto.randomUUID(), name: "Buttons", template: "landing", color: fixture(),
+    typeface: selectTypeface("google-fonts:inter"), forms: [study] });
+  assert.deepEqual(readDesign(JSON.parse(JSON.stringify(saved))), saved);
+  const markup = renderToStaticMarkup(createElement(SavedDesignCard, { item: { document: saved, updatedAt: "2026-12-07T12:00:00Z" }, active: false, busy: false, onOpen: noop, onDelete: noop }));
+  assert.ok(markup.includes(`data-buttons-id="${study.id}"`));
+  assert.match(markup, /--button-padding-x:16px/);
+  assert.match(markup, /study-button--primary/);
+  assert.match(markup, /study-button--secondary/);
+  assert.match(markup, /study-button--outline/);
+  assert.match(markup, /study-button--ghost/);
+  assert.match(markup, /Buttons: Studio buttons/);
+  assert.ok(!markup.includes('<button type="button" class="study-button'), "thumbnail controls remain noninteractive");
+});
+
+test("loading buttons preserve accessible names and outline respects No borders", () => {
+  const content = createElement(StudyButton, { variant: "outline", label: "Add item", iconOnly: true, children: "+" });
+  const markup = renderToStaticMarkup(createElement(StudyButtonProvider, { loading: true, borders: createNoBordersStudy(), children: content }));
+  assert.match(markup, /disabled=""/);
+  assert.match(markup, /aria-busy="true"/);
+  assert.match(markup, /aria-label="Add item"/);
+  assert.match(markup, /--button-border-width:0px/);
+});
+
+test("buttons inherit spacing roles dynamically, preserve manual families and retain linked design snapshots", () => {
+  const scale = createSizingStudy(crypto.randomUUID(), "Scale", createSizingConfiguration());
+  const spacing = createSpacingStudy(crypto.randomUUID(), "Rhythm", createSpacingConfiguration());
+  const linked = createButtonsStudy(crypto.randomUUID(), "Linked buttons", { ...createButtonsConfiguration(), spacing: true });
+  const resolved = resolveButtons(linked.values, scale.resolvedTokens, spacing.values);
+  assert.deepEqual(resolved.missing, []);
+  assert.equal(resolved.values!.medium.paddingX, scale.resolvedTokens.find(token => token.name === spacing.values["padding-card"])!.value);
+  assert.equal(resolved.values!.medium.gap, scale.resolvedTokens.find(token => token.name === spacing.values["gap-size-01"])!.value);
+  assert.equal(resolved.values!.small.height, 36, "height stays independent of spacing");
+  assert.equal(formSizingIssues([linked, scale]).length, 1, "linked buttons require a spacing scheme");
+  assert.deepEqual(formSizingIssues([linked, scale, spacing]), []);
+  const changedSpacing = { ...spacing.values, "padding-card": "size-6" };
+  assert.equal(resolveButtons(linked.values, scale.resolvedTokens, changedSpacing).values!.medium.paddingX, scale.resolvedTokens[6].value);
+  assert.equal(resolveButtons(createButtonsConfiguration(), scale.resolvedTokens, spacing.values).values!.medium.paddingX, 16, "legacy manual settings remain manual");
+  const largeOverride = createButtonsConfiguration();
+  largeOverride.sizes.large.paddingX = "4096px";
+  assert.equal(resolveButtons(readButtonsConfiguration(largeOverride), []).values!.large.paddingX, 4096, "manual overrides retain the full supported sizing range");
+  assert.throws(() => readButtonsConfiguration({ ...linked.values, spacing: false }));
+  const saved = readDesign({ schemaVersion: 1, id: crypto.randomUUID(), name: "Spacing buttons", template: "landing", color: fixture(),
+    typeface: selectTypeface("google-fonts:inter"), forms: [linked, scale, spacing] });
+  assert.deepEqual(readDesign(JSON.parse(JSON.stringify(saved))), saved);
+  const markup = renderToStaticMarkup(createElement(SavedDesignCard, { item: { document: saved, updatedAt: "2026-12-07T12:00:00Z" }, active: false, busy: false, onOpen: noop, onDelete: noop }));
+  assert.ok(markup.includes(`--button-padding-x:${resolved.values!.medium.paddingX}px`));
 });

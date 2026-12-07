@@ -1,3 +1,4 @@
+import { Select } from "../Select";
 import { useId, useState, type CSSProperties } from "react";
 import { INTERACTION_CONTROLS, INTERACTION_STATES, type InteractionConfiguration, type InteractionState } from "../../domain/interactions";
 import { interactionVariables, previewColors, previewInteractions } from "../../domain/designPreview";
@@ -21,9 +22,9 @@ export function InteractionStatesEditor({ value, onChange }: { value: Interactio
     </div>
     <div className="interaction-editor__preview">
       <label htmlFor={`${id}-state`} className="interaction-editor__state">State
-        <select id={`${id}-state`} aria-label="Sample state" value={state} onChange={event => setState(event.target.value as InteractionState)}>
+        <Select id={`${id}-state`} aria-label="Sample state" value={state} onChange={event => setState(event.target.value as InteractionState)}>
           {INTERACTION_STATES.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
-        </select>
+        </Select>
       </label>
       <div className="interaction-sample interaction-enabled" data-state={state} style={style} role="region" aria-label="Interaction sample">
         <button type="button" className="interaction-sample__button state-control" disabled={state === "disabled"}>Continue</button>

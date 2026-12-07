@@ -27,16 +27,6 @@
     font-size: var(--body-sm-font-size);
 }
 
-.sizing-editor__steps select {
-    min-height: var(--size-target-min);
-    padding: var(--padding-sm);
-    border: 1px solid var(--color-border-default);
-    border-radius: var(--radius-control);
-    background: var(--color-bg-canvas);
-    color: var(--color-text-primary);
-    font: inherit;
-}
-
 .sizing-editor__precision {
     min-width: 0;
     margin: 0;
@@ -53,20 +43,19 @@
 
 .sizing-editor__segments {
     display: inline-flex;
-    padding: var(--padding-2xs);
     border: 1px solid var(--color-border-subtle);
     border-radius: var(--radius-full);
 }
 
 .sizing-editor__segments button {
     min-width: var(--size-target-min);
-    min-height: var(--size-control-md);
-    padding: var(--padding-sm);
+    min-height: calc(var(--control-height) - var(--dimension-2));
+    padding: var(--control-padding-y) var(--control-padding-x);
     border: 0;
     border-radius: var(--radius-full);
     background: transparent;
     color: var(--color-text-tertiary);
-    font: inherit;
+    font: var(--control-font-weight) var(--control-font-size)/var(--control-line-height) var(--family-sans), sans-serif;
 }
 
 .sizing-editor__segments button[aria-pressed="true"] {

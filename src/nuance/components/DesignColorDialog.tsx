@@ -1,3 +1,4 @@
+import { Select } from "./Select";
 import type { InteractionStudy } from "../domain/formStudies";
 import { RotateCcw } from "lucide-react";
 import { DesignColorRolePicker } from "./DesignColorRolePicker";
@@ -11,8 +12,8 @@ import { Button } from "./Button";
 import "./design-colors.css";
 
 /** Palette and role choices stay local until the user applies them together. */
-export function DesignColorDialog({ ingredient, palettes, selected, settings, interactions, onApply, onClose }: {
-  interactions?: InteractionStudy; ingredient: DesignIngredient; palettes: readonly Composition[]; selected?: Composition; settings?: DesignColorSettings;
+export function DesignColorDialog({ ingredient, palettes, selected, settings, interactions, buttons = false, onApply, onClose }: {
+  buttons?: boolean; interactions?: InteractionStudy; ingredient: DesignIngredient; palettes: readonly Composition[]; selected?: Composition; settings?: DesignColorSettings;
   onApply: (paletteId: string, settings?: DesignColorSettings) => void; onClose: () => void;
 }) {
   const [paletteId, setPaletteId] = useState(selected?.id ?? "");
@@ -27,7 +28,7 @@ export function DesignColorDialog({ ingredient, palettes, selected, settings, in
   catch { issue = "Some mappings are unavailable. Choose available shades or reset the mappings."; }
   const colors = previewColors(palette, draft);
   const stateColors = previewInteractions(palette, draft, interactions?.values);
-  const hasStates = !!interactions || DESIGN_INTERACTION_COLOR_ROLES.some(role => !!draft.roles[role.id]);
+  const hasStates = buttons || !!interactions || DESIGN_INTERACTION_COLOR_ROLES.some(role => !!draft.roles[role.id]);
   const roleHex = { hover: stateColors.hover, active: stateColors.active, focus: stateColors.focus, background: colors.background, surface: colors.surface, text: colors.ink, muted: colors.muted, border: colors.border, accent: colors.accent, onAccent: colors.accentInk };
   const families = palette?.colors.map((color, index) => ({ id: color.id, name: color.origin === "generated" || !color.name ? `Color ${index + 1}` : color.name, spectrum: colorSpectrum(color.hex) })) ?? [];
   const contrastPairs: [string, string, string, number][] = [
@@ -63,12 +64,12 @@ export function DesignColorDialog({ ingredient, palettes, selected, settings, in
     }}
     choices={<div className="design-color-controls">
       <label className="design-color-field" htmlFor={`${id}-palette`}><span>Palette</span>
-        <select id={`${id}-palette`} aria-label="Palette" data-ingredient-field value={paletteId} disabled={ingredient.loading || !palettes.length} onChange={event => {
+        <Select id={`${id}-palette`} aria-label="Palette" data-ingredient-field value={paletteId} disabled={ingredient.loading || !palettes.length} onChange={event => {
           setOpenRole(null); setFamilyId(""); setPaletteId(event.target.value); setDraft({ spectrumVersion: COLOR_SPECTRUM_VERSION, roles: {} });
         }}>
           <option value="" disabled>Choose a palette</option>
           {palettes.map(item => <option key={item.id} value={item.id}>{paletteAttribution(item)}</option>)}
-        </select>
+        </Select>
       </label>
       {palette && <>
         <div className="design-color-strip" aria-label="Selected palette">

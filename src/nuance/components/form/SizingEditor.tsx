@@ -1,3 +1,4 @@
+import { Select } from "../Select";
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { moveSizingPoint, sizingConstraint, sizingCurve, sizingCurvePath, sizingTokens, type SizingConfiguration, type SizingPrecision } from "../../domain/sizing";
 import "./sizing.css";
@@ -67,10 +68,10 @@ export function SizingEditor({ value, onChange, onValidityChange }: {
         </label>
         <label className="sizing-editor__steps">
           <span>Steps</span>
-          <select aria-label="Steps" value={value.steps} onChange={event => onChange({ ...value, steps: Number(event.target.value) })}>
+          <Select aria-label="Steps" value={value.steps} onChange={event => onChange({ ...value, steps: Number(event.target.value) })}>
             {Array.from({ length: 7 }, (_, index) => index + 6).map(steps => <option key={steps} value={steps}
               disabled={!!sizingConstraint(value.maxSize, value.precision, steps)}>{steps}</option>)}
-          </select>
+          </Select>
         </label>
         <fieldset className="sizing-editor__precision">
           <legend>Precision</legend>

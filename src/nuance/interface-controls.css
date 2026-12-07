@@ -1,0 +1,48 @@
+/* Native dropdowns share the segmented toggle's height, type and horizontal rhythm. */
+.interface-select {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    min-width: 0;
+    max-width: 100%;
+}
+
+.nuance-app .interface-select select {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    height: var(--control-height);
+    min-height: var(--control-height);
+    padding: var(--control-padding-y) calc(var(--control-padding-x) * 2 + var(--size-icon-sm)) var(--control-padding-y) var(--control-padding-x);
+    border: 1px solid var(--color-border-default);
+    border-radius: var(--radius-control);
+    background: var(--color-bg-surface);
+    color: var(--color-text-primary);
+    font: var(--control-font-weight) var(--control-font-size)/var(--control-line-height) var(--family-sans), sans-serif;
+    appearance: none;
+    cursor: pointer;
+}
+
+.interface-select > svg {
+    position: absolute;
+    inset-inline-end: var(--control-padding-x);
+    top: 50%;
+    color: var(--color-text-secondary);
+    transform: translateY(-50%);
+    pointer-events: none;
+}
+
+.interface-select:has(select:disabled) > svg {
+    color: var(--color-text-disabled);
+}
+
+.nuance-app :is(.design-preview__state, .design-type-toggle, .buttons-editor__override, .form-study-dialog__new, .design-save-copy) {
+    min-height: var(--control-height);
+    font: var(--control-font-weight) var(--control-font-size)/var(--control-line-height) var(--family-sans), sans-serif;
+}
+
+@media (pointer: coarse) {
+    :root {
+        --control-height: var(--size-target-min);
+    }
+}

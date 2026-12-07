@@ -174,18 +174,27 @@
     --display-line-height: var(--line-height-56);
     --display-font-weight: var(--font-weight-bold);
 
+    /* Compact interface controls follow the segmented toggle. */
+    --control-height: calc(var(--size-control-sm) + var(--dimension-2));
+    --control-padding-x: var(--padding-lg);
+    --control-padding-y: var(--padding-sm);
+    --control-gap: var(--gap-sm);
+    --control-font-size: var(--label-sm-font-size);
+    --control-line-height: var(--label-sm-line-height);
+    --control-font-weight: var(--label-md-font-weight);
+
     /* Button aliases */
     --button-lg-height: var(--size-control-lg);
     --button-lg-padding-x: var(--padding-xl);
     --button-lg-padding-y: var(--padding-md);
     --button-lg-gap: var(--gap-sm);
     --button-lg-icon: var(--size-icon-md);
-    --button-sm-height: var(--size-control-sm);
-    --button-sm-padding-x: var(--padding-md);
-    --button-sm-padding-y: var(--padding-md);
+    --button-sm-height: var(--control-height);
+    --button-sm-padding-x: var(--control-padding-x);
+    --button-sm-padding-y: var(--control-padding-y);
     --button-sm-gap: var(--gap-xs);
     --button-sm-icon: var(--size-icon-sm);
-    --button-xs-height: var(--size-control-sm);
+    --button-xs-height: var(--control-height);
     --button-xs-padding-x: var(--padding-sm);
     --button-xs-padding-y: var(--padding-sm);
     --button-xs-gap: var(--gap-2xs);
