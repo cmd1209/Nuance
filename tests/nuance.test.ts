@@ -736,7 +736,7 @@ test("application navigation and theme remain independent of a modified Color ed
   assert.equal(application.theme, "dark");
 });
 
-test("Form discovery presents four groups and the five available editor entry points", () => {
+test("Form discovery presents four groups and the six available editor entry points", () => {
   const markup = renderToStaticMarkup(createElement(FormSection, { studies: emptyFormStudies, hidden: false, onViewChange: noop }));
   assert.ok(markup.includes(FOUNDATION_SECTIONS.form.descriptions.explore));
   for (const group of FORM_GROUPS) {
@@ -747,8 +747,8 @@ test("Form discovery presents four groups and the five available editor entry po
   const buttons = markup.match(/<button[^>]*class="form-setting form-setting--tile"[\s\S]*?<\/button>/g) ?? [];
   assert.equal(buttons.length, 20);
   const available = buttons.filter(button => !button.includes('aria-disabled="true"'));
-  assert.equal(available.length, 5);
-  for (const name of ["Sizing", "Spacing", "Radii", "Borders", "Shadows"]) assert.ok(available.some(button => button.includes(name)));
+  assert.equal(available.length, 6);
+  for (const name of ["Sizing", "Spacing", "Radii", "Borders", "Shadows", "Interaction states"]) assert.ok(available.some(button => button.includes(name)));
   assert.ok(!markup.includes('id="form-edit-tab"'));
 });
 
@@ -788,7 +788,7 @@ function designsMarkup(account: Account) {
 test("Design shares creative tabs and places icon actions and template controls after the preview", () => {
   const markup = designsMarkup(accountFixture());
   assert.match(markup, /class="design-ingredient-grid"/);
-  assert.equal((markup.match(/aria-haspopup="dialog"/g) ?? []).length, 6);
+  assert.equal((markup.match(/aria-haspopup="dialog"/g) ?? []).length, 7);
   assert.ok(!markup.includes('id="design-colors-heading"'));
   assert.ok(!markup.includes('id="design-types-heading"'));
   assert.ok(!markup.includes('id="design-form-heading"'));
@@ -905,7 +905,7 @@ test("Design choices discard removed ingredients and never cross account ownersh
 
 
 import { previewColors, previewContrast, previewSizing } from "../src/nuance/domain/designPreview";
-import { createSizingStudy } from "../src/nuance/domain/formStudies";
+import { createSizingStudy, formSizingIssues } from "../src/nuance/domain/formStudies";
 
 test("Preview palette roles keep text readable without changing saved colors", () => {
   for (const hexes of [["#000000", "#101010", "#222222"], ["#FFFFFF", "#EEEEEE", "#DDDDDD"], ["#777777", "#787878", "#797979"], ["#F05A28", "#004E64", "#F4D35E"]]) {
@@ -1148,4 +1148,124 @@ test("color spectra preserve exact originals and generate deterministic ordered 
   const composition = fixture(), before = JSON.stringify(composition);
   composition.colors.forEach(color => colorSpectrum(color.hex));
   assert.equal(JSON.stringify(composition), before, "shade generation never edits the saved palette or layout");
+});
+
+import { readDesignColorSettings, resolveDesignColor, designColorSettingsIssue, type DesignColorSettings } from "../src/nuance/domain/designColors";
+import { COLOR_SPECTRUM_VERSION } from "../src/nuance/domain/colorSpectrum";
+import { previewBorders } from "../src/nuance/domain/designPreview";
+
+test("semantic color roles resolve exact spectrum references and preserve original palette data", () => {
+  const palette = fixture(), before = JSON.stringify(palette), color = palette.colors[0];
+  const settings: DesignColorSettings = { spectrumVersion: COLOR_SPECTRUM_VERSION, roles: {
+    background: { colorId: color.id, step: 50 }, surface: { colorId: color.id, step: 100 },
+    text: { fixed: "#000000" }, muted: { colorId: color.id, step: 800 },
+    border: { colorId: color.id, step: 300 }, accent: { colorId: color.id, step: "original" }, onAccent: { fixed: "#FFFFFF" },
+  } };
+  const validated = readDesignColorSettings(settings, palette)!;
+  assert.deepEqual(validated, settings);
+  settings.roles.text = { fixed: "#FFFFFF" };
+  assert.deepEqual(validated.roles.text, { fixed: "#000000" }, "validation snapshots independent role objects");
+  const theme = previewColors(palette, validated), shades = colorSpectrum(color.hex).shades;
+  assert.equal(theme.background, shades.find(shade => shade.step === 50)!.hex);
+  assert.equal(theme.surface, shades.find(shade => shade.step === 100)!.hex);
+  assert.equal(theme.ink, "#000000"); assert.equal(theme.accent, color.hex); assert.equal(theme.accentInk, "#FFFFFF");
+  assert.equal(resolveDesignColor(validated.roles.muted, palette), shades.find(shade => shade.step === 800)!.hex);
+  const borders = createBordersStudy(crypto.randomUUID(), "Accent borders", { ...createBordersConfiguration(), colorRole: "accent" });
+  assert.equal(previewBorders(palette, undefined, borders, validated).color, theme.border, "design border override takes precedence over a Form color hint");
+  assert.equal(JSON.stringify(palette), before);
+  assert.equal(readDesignColorSettings({ spectrumVersion: COLOR_SPECTRUM_VERSION, roles: {} }, palette), undefined);
+  assert.equal(readDesignColorSettings(undefined, palette), undefined);
+  for (const roles of [{ text: { colorId: "missing", step: 500 } }, { text: { colorId: color.id, step: 333 } }, { text: { fixed: "#123456" } }, { unknown: { fixed: "#FFFFFF" } }, { text: null }]) {
+    assert.throws(() => readDesignColorSettings({ spectrumVersion: COLOR_SPECTRUM_VERSION, roles }, palette));
+  }
+  assert.throws(() => readDesignColorSettings({ ...validated, spectrumVersion: "unknown" }, palette));
+  assert.match(designColorSettingsIssue(validated, { ...palette, colors: [] }), /unavailable/);
+});
+
+test("semantic mappings commit atomically, survive saved snapshots and clear with palette or account changes", () => {
+  const palette = fixture();
+  const colorSettings: DesignColorSettings = { spectrumVersion: COLOR_SPECTRUM_VERSION, roles: { background: { colorId: palette.colors[0].id, step: 100 }, text: { fixed: "#000000" } } };
+  const initial = createDesignSelection("alice");
+  const selection = designSelectionReducer(initial, { type: "colors", ownerId: "alice", id: palette.id, settings: colorSettings });
+  assert.equal(selection.colorId, palette.id); assert.deepEqual(selection.colorSettings, colorSettings);
+  assert.equal(initial.colorId, null);
+  assert.ok(!designSelectionReducer(selection, { type: "color", ownerId: "alice", id: "another" }).colorSettings);
+  assert.ok(!designSelectionReducer(selection, { type: "colors", ownerId: "alice", id: palette.id }).colorSettings, "reset returns all roles to Automatic");
+  assert.deepEqual(designSelectionReducer(selection, { type: "reset", ownerId: "bob" }), createDesignSelection("bob"));
+  const draft = { schemaVersion: 1, id: crypto.randomUUID(), name: "Color roles", template: "landing", color: palette, colorSettings,
+    typeface: selectTypeface("google-fonts:inter"), forms: [createSizingStudy(crypto.randomUUID(), "Scale", createSizingConfiguration())] };
+  const saved = readDesign(draft);
+  assert.deepEqual(readDesign(JSON.parse(JSON.stringify(saved))), saved);
+  const markup = renderToStaticMarkup(createElement(SavedDesignCard, { item: { document: saved, updatedAt: "2026-12-07T12:00:00Z" }, active: false, busy: false, onOpen: noop, onDelete: noop }));
+  assert.ok(markup.includes(`--preview-bg:${resolveDesignColor(colorSettings.roles.background, palette)}`));
+  assert.match(markup, /--preview-ink:#000000/);
+  const { colorSettings: _, ...legacy } = draft;
+  assert.ok(!("colorSettings" in readDesign(legacy)));
+  assert.throws(() => readDesign({ ...draft, colorSettings: { ...colorSettings, roles: { text: { colorId: "gone", step: 500 } } } }));
+});
+
+
+import { createNoBordersStudy, NO_BORDERS_ID } from "../src/nuance/domain/designDefaults";
+
+test("No borders is a sizing-independent Design choice that survives snapshots and library sync", () => {
+  const borders = createNoBordersStudy();
+  assert.equal(borders.id, NO_BORDERS_ID);
+  assert.deepEqual(formSizingIssues([borders]), []);
+  const values = previewBorders(undefined, undefined, borders);
+  for (const role of ["control", "card", "panel", "feature"] as const) assert.equal(values[role], 0);
+  const libraries = { colors: [], typefaces: [], forms: [{ id: NO_BORDERS_ID, setting: "borders" as const }] };
+  const selection = designSelectionReducer(createDesignSelection("alice"), { type: "form", ownerId: "alice", id: NO_BORDERS_ID, setting: "borders" });
+  assert.equal(reconcileDesignSelection(selection, "alice", libraries).formIds.borders, NO_BORDERS_ID);
+  const saved = readDesign({ schemaVersion: 1, id: crypto.randomUUID(), name: "Borderless", template: "landing", color: fixture(),
+    typeface: selectTypeface("google-fonts:inter"), forms: [borders] });
+  assert.deepEqual(readDesign(JSON.parse(JSON.stringify(saved))), saved);
+  const markup = renderToStaticMarkup(createElement(SavedDesignCard, { item: { document: saved, updatedAt: "2026-12-07T12:00:00Z" }, active: false, busy: false, onOpen: noop, onDelete: noop }));
+  assert.match(markup, /--preview-border-card-width:0px/);
+  assert.match(markup, /--preview-border-panel-width:0px/);
+  assert.match(markup, /Borders: No borders/);
+  borders.values.widths["border-size-02"] = "2px";
+  assert.equal(createNoBordersStudy().values.widths["border-size-02"], "none", "built-in choices are fresh documents");
+});
+
+import { createInteractionConfiguration, readInteractionConfiguration, INTERACTION_CONTROLS } from "../src/nuance/domain/interactions";
+import { createInteractionStudy, readFormStudy } from "../src/nuance/domain/formStudies";
+import { previewInteractions } from "../src/nuance/domain/designPreview";
+
+test("interaction studies validate independent behavior, need no sizing and retain saved snapshots", () => {
+  const values = createInteractionConfiguration();
+  const study = createInteractionStudy(crypto.randomUUID(), "Quiet states", values);
+  assert.deepEqual(readFormStudy(JSON.parse(JSON.stringify(study))), study);
+  assert.deepEqual(formSizingIssues([study]), []);
+  assert.deepEqual(study.resolvedTokens, []);
+  values.focusWidth = 6;
+  assert.equal(study.values.focusWidth, 2);
+  for (const control of INTERACTION_CONTROLS) {
+    for (const invalid of [control.min - 1, control.max + 1, NaN, Infinity, 1.5, "2"]) {
+      assert.throws(() => readInteractionConfiguration({ ...study.values, [control.key]: invalid }));
+    }
+  }
+  assert.throws(() => readInteractionConfiguration({ ...study.values, extra: true }));
+  assert.throws(() => readFormStudy({ ...study, resolvedTokens: [{ name: "size-1", value: 1 }] }));
+  const saved = readDesign({ schemaVersion: 1, id: crypto.randomUUID(), name: "States", template: "landing", color: fixture(),
+    typeface: selectTypeface("google-fonts:inter"), forms: [study] });
+  assert.deepEqual(readDesign(JSON.parse(JSON.stringify(saved))), saved);
+  const markup = renderToStaticMarkup(createElement(SavedDesignCard, { item: { document: saved, updatedAt: "2026-12-07T12:00:00Z" }, active: false, busy: false, onOpen: noop, onDelete: noop }));
+  assert.ok(markup.includes(`data-interaction-id="${study.id}"`));
+  assert.match(markup, /--interaction-focus-width:2px/);
+  assert.match(markup, /Interaction states: Quiet states/);
+  assert.ok(!markup.includes('<button type="button" class="preview-button'), "saved thumbnail sample controls stay noninteractive");
+});
+
+test("interaction colors follow semantic overrides and automatic hover/pressed preserve foreground contrast", () => {
+  const palette = fixture(), colors = previewColors(palette), states = previewInteractions(palette);
+  assert.ok(previewContrast(states.hover, colors.accentInk) >= previewContrast(colors.accent, colors.accentInk));
+  assert.ok(previewContrast(states.active, colors.accentInk) >= previewContrast(states.hover, colors.accentInk));
+  assert.equal(states.disabledOpacity, 0.4);
+  const settings = readDesignColorSettings({ spectrumVersion: COLOR_SPECTRUM_VERSION, roles: {
+    hover: { colorId: palette.colors[0].id, step: 200 }, active: { colorId: palette.colors[0].id, step: 800 }, focus: { fixed: "#000000" },
+  } }, palette)!;
+  const mapped = previewInteractions(palette, settings, { ...createInteractionConfiguration(), focusWidth: 4, focusOffset: 3, disabledOpacity: 20 });
+  assert.equal(mapped.hover, resolveDesignColor(settings.roles.hover, palette));
+  assert.equal(mapped.active, resolveDesignColor(settings.roles.active, palette));
+  assert.equal(mapped.focus, "#000000"); assert.equal(mapped.focusWidth, 4); assert.equal(mapped.focusOffset, 3); assert.equal(mapped.disabledOpacity, 0.2);
 });

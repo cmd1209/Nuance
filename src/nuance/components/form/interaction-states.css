@@ -1,0 +1,110 @@
+.interaction-editor {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: var(--gap-2xl);
+    width: 100%;
+    max-width: var(--app-reading-width);
+    text-align: start;
+}
+
+.interaction-editor__controls,
+.interaction-editor__preview {
+    display: flex;
+    flex-direction: column;
+    gap: var(--gap-lg);
+    min-width: 0;
+}
+
+.interaction-editor__field {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(60px, 1fr) 4ch;
+    align-items: center;
+    gap: var(--gap-sm);
+    min-height: var(--size-target-min);
+}
+
+.interaction-editor__field input {
+    width: 100%;
+    min-width: 0;
+    min-height: var(--size-target-min);
+    accent-color: var(--color-text-secondary);
+}
+
+.interaction-editor__field output {
+    text-align: end;
+}
+
+.interaction-editor__hint {
+    margin: 0;
+    color: var(--color-text-secondary);
+    font-size: var(--caption-font-size);
+    line-height: var(--caption-line-height);
+}
+
+.interaction-editor__state,
+.design-preview__state {
+    display: flex;
+    align-items: center;
+    gap: var(--gap-sm);
+}
+
+.interaction-editor select,
+.design-preview__state select {
+    min-width: 0;
+    min-height: var(--size-target-min);
+    padding: var(--padding-sm);
+    border: 1px solid var(--color-border-default);
+    border-radius: var(--radius-control);
+    background: var(--color-bg-surface);
+    color: var(--color-text-primary);
+    font: inherit;
+}
+
+.interaction-sample {
+    display: grid;
+    place-items: center;
+    min-height: 200px;
+    padding: var(--padding-xl);
+    border-radius: var(--radius-card);
+    background: var(--interaction-sample-bg);
+}
+
+.interaction-sample__button {
+    min-height: var(--size-target-min);
+    padding: var(--padding-sm) var(--padding-lg);
+    border: 0;
+    border-radius: var(--radius-control);
+    background: var(--interaction-sample-accent);
+    color: var(--interaction-sample-ink);
+    font: inherit;
+    cursor: pointer;
+}
+
+.interaction-enabled .state-control:not(:disabled):hover,
+.interaction-enabled[data-state="hover"] .state-control:not(:disabled) {
+    background: var(--interaction-hover);
+}
+
+.interaction-enabled .state-control:not(:disabled):active,
+.interaction-enabled[data-state="active"] .state-control:not(:disabled) {
+    background: var(--interaction-active);
+}
+
+.interaction-enabled .state-control:focus-visible,
+.interaction-enabled[data-state="focus"] .state-control {
+    outline: var(--interaction-focus-width) solid var(--interaction-focus);
+    outline-offset: var(--interaction-focus-offset);
+}
+
+.interaction-enabled .state-control:disabled,
+.interaction-enabled[data-state="disabled"] .state-control {
+    opacity: var(--interaction-disabled-opacity);
+    cursor: default;
+}
+
+@media (max-width: 700px) {
+    .interaction-editor {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

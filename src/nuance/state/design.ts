@@ -1,3 +1,4 @@
+import type { DesignColorSettings } from "../domain/designColors";
 import type { DesignTypography } from "../domain/designTypography";
 import type { FormSettingId } from "../domain/form";
 
@@ -5,6 +6,7 @@ import type { FormSettingId } from "../domain/form";
 export interface DesignSelection {
   ownerId: string | null;
   colorId: string | null;
+  colorSettings?: DesignColorSettings;
   typefaceId: string | null;
   pairing?: boolean;
   typography?: DesignTypography;
@@ -21,6 +23,7 @@ export type DesignSelectionAction =
   | { type: "reset"; ownerId: string | null }
   | { type: "sync"; ownerId: string | null; libraries: DesignLibraries }
   | { type: "color"; ownerId: string; id: string }
+  | { type: "colors"; ownerId: string; id: string; settings?: DesignColorSettings }
   | { type: "typeface"; ownerId: string; id: string }
   | { type: "typography"; ownerId: string; bodyId: string; headingId: string | null; typography?: DesignTypography }
   | { type: "form"; ownerId: string; id: string; setting: FormSettingId };
@@ -47,7 +50,11 @@ export function designSelectionReducer(state: DesignSelection, action: DesignSel
     const { pairing: _pairing, headingTypefaceId: _heading, typography: _typography, ...base } = current;
     return { ...base, typefaceId: action.bodyId, ...(action.typography ? { typography: action.typography } : {}), ...(action.headingId ? { pairing: true, headingTypefaceId: action.headingId } : {}) };
   }
-  if (action.type === "color") return current.colorId === action.id ? current : { ...current, colorId: action.id };
+  if (action.type === "colors" || action.type === "color") {
+    if (action.type === "color" && current.colorId === action.id) return current;
+    const { colorSettings: _settings, ...base } = current;
+    return { ...base, colorId: action.id, ...(action.type === "colors" && action.settings ? { colorSettings: action.settings } : {}) };
+  }
   if (action.type === "typeface") return current.typefaceId === action.id ? current : { ...current, typefaceId: action.id };
   return current.formIds[action.setting] === action.id ? current : { ...current, formIds: { ...current.formIds, [action.setting]: action.id } };
 }

@@ -1,3 +1,5 @@
+import { createInteractionConfiguration, type InteractionConfiguration } from "./interactions";
+import { resolveDesignColor, type DesignColorSettings } from "./designColors";
 import type { Composition } from "./composition";
 import type { SizingStudy, SpacingStudy, RadiiStudy, BordersStudy } from "./formStudies";
 
@@ -22,18 +24,19 @@ function mix(a: string, b: string, amount: number): string {
 }
 
 /** Initial role assignment; saved palette colors and source documents remain untouched. */
-export function previewColors(composition?: Composition) {
+export function previewColors(composition?: Composition, settings?: DesignColorSettings) {
   const colors = composition?.colors.map(color => color.hex) ?? ["#F6F5F2", "#E7E5DF", "#343B36"];
   const sorted = [...colors].sort((a, b) => luminance(b) - luminance(a));
-  const background = sorted[0];
-  const ink = readableOn(background, sorted[sorted.length - 1]);
+  const mapped = (role: keyof DesignColorSettings["roles"]) => resolveDesignColor(settings?.roles[role], composition);
+  const background = mapped("background") ?? sorted[0];
+  const ink = mapped("text") ?? readableOn(background, sorted[sorted.length - 1]);
   const surfaceCandidate = mix(background, ink, 0.035);
-  const surface = previewContrast(surfaceCandidate, ink) >= 4.5 ? surfaceCandidate : background;
-  const accent = [...colors].sort((a, b) => {
+  const surface = mapped("surface") ?? (previewContrast(surfaceCandidate, ink) >= 4.5 ? surfaceCandidate : background);
+  const accent = mapped("accent") ?? [...colors].sort((a, b) => {
     const chroma = (hex: string) => Math.max(...channels(hex)) - Math.min(...channels(hex));
     return chroma(b) - chroma(a) || previewContrast(background, b) - previewContrast(background, a);
   })[0];
-  return { background, surface, ink, muted: readableOn(surface, mix(ink, background, 0.24)), accent, accentInk: readableOn(accent), border: mix(background, ink, 0.18), colors };
+  return { background, surface, ink, muted: mapped("muted") ?? readableOn(surface, mix(ink, background, 0.24)), accent, accentInk: mapped("onAccent") ?? readableOn(accent), border: mapped("border") ?? mix(background, ink, 0.18), colors };
 }
 
 /** Map the selected resolved scale to bounded example dimensions for a small preview. */
@@ -63,10 +66,28 @@ export function previewRadii(study?: SizingStudy, radii?: RadiiStudy) {
 
 
 /** Border colors follow the design palette; fixed widths work without a sizing study. */
-export function previewBorders(composition?: Composition, study?: SizingStudy, borders?: BordersStudy) {
-  const colors = previewColors(composition);
+export function previewBorders(composition?: Composition, study?: SizingStudy, borders?: BordersStudy, settings?: DesignColorSettings) {
+  const colors = previewColors(composition, settings);
   const values = borders ? resolveBorders(borders.values, study?.resolvedTokens ?? []).values : null;
   if (!values || !borders) return { control: 0, card: 1, panel: 1, feature: 0, style: "solid", color: colors.border };
-  const color = { subtle: colors.border, text: colors.ink, accent: colors.accent }[borders.values.colorRole];
+  const color = settings?.roles.border ? colors.border : { subtle: colors.border, text: colors.ink, accent: colors.accent }[borders.values.colorRole];
   return { control: values["border-size-01"], card: values["border-size-02"], panel: values["border-size-03"], feature: values["border-size-02"], style: borders.values.style, color };
+}
+
+
+/** State backgrounds move away from their foreground in lightness; explicit semantic mappings stay exact. */
+export function previewInteractions(composition?: Composition, settings?: DesignColorSettings, configuration: InteractionConfiguration = createInteractionConfiguration()) {
+  const colors = previewColors(composition, settings);
+  const target = luminance(colors.accentInk) > luminance(colors.accent) ? "#000000" : "#FFFFFF";
+  return {
+    hover: resolveDesignColor(settings?.roles.hover, composition) ?? mix(colors.accent, target, configuration.hoverStrength / 100),
+    active: resolveDesignColor(settings?.roles.active, composition) ?? mix(colors.accent, target, configuration.activeStrength / 100),
+    focus: resolveDesignColor(settings?.roles.focus, composition) ?? (previewContrast(colors.accent, colors.background) >= 3 && previewContrast(colors.accent, colors.surface) >= 3 ? colors.accent : colors.ink),
+    focusWidth: configuration.focusWidth, focusOffset: configuration.focusOffset, disabledOpacity: configuration.disabledOpacity / 100,
+  };
+}
+
+export function interactionVariables(states: ReturnType<typeof previewInteractions>) {
+  return { "--interaction-hover": states.hover, "--interaction-active": states.active, "--interaction-focus": states.focus,
+    "--interaction-focus-width": `${states.focusWidth}px`, "--interaction-focus-offset": `${states.focusOffset}px`, "--interaction-disabled-opacity": states.disabledOpacity };
 }

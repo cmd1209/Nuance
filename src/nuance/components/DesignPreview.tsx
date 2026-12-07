@@ -1,26 +1,34 @@
+import { INTERACTION_STATES, type InteractionState } from "../domain/interactions";
+import type { DesignColorSettings } from "../domain/designColors";
 import { typographySize, type DesignTypography } from "../domain/designTypography";
 import { useEffect, useState, type ReactNode, type CSSProperties } from "react";
 import { ArrowUpRight, ArrowRight, Layers, Check, Plus } from "lucide-react";
 import type { SavedTypeface } from "../account/typefaceRepository";
 import type { Composition } from "../domain/composition";
-import type { SizingStudy, SpacingStudy, RadiiStudy, BordersStudy } from "../domain/formStudies";
+import type { SizingStudy, SpacingStudy, RadiiStudy, BordersStudy, InteractionStudy } from "../domain/formStudies";
 import { typefaceFamily } from "../domain/typefaces";
-import { previewColors, previewSizing, previewRadii, previewBorders } from "../domain/designPreview";
+import { previewColors, previewSizing, previewRadii, previewBorders, previewInteractions, interactionVariables } from "../domain/designPreview";
 import { loadSpecimenFont, type FontLoadStatus } from "../typography/fontLoading";
 import { DesignTabs } from "./DesignTabs";
 import "./design-preview.css";
+import "./form/interaction-states.css";
 
 import type { DesignTemplate } from "../domain/designs";
 const templates = [{ value: "landing", label: "Landing page" }, { value: "dashboard", label: "Dashboard" }] as const;
 
-function LandingPage() {
+function PreviewAction({ interactive, disabled, children }: { interactive: boolean; disabled: boolean; children: ReactNode }) {
+  return interactive ? <button type="button" className="preview-button state-control" disabled={disabled}>{children}</button>
+    : <span className="preview-button state-control">{children}</span>;
+}
+
+function LandingPage({ interactive = false, disabled = false }: { interactive?: boolean; disabled?: boolean }) {
   return <div className="preview-landing">
     <header className="preview-site-header"><span className="preview-brand"><Layers size={17} />Northstar</span><span className="preview-site-nav">Our work <span>About us</span></span><span className="preview-mini-link">Let’s talk <ArrowUpRight size={13} /></span></header>
     <div className="preview-hero">
       <p className="preview-eyebrow">A LITTLE SPACE. A BIG IDEA.</p>
       <h2 className="preview-hero-title">Good things<br />start with a new perspective.</h2>
       <p className="preview-copy">We bring thoughtful ideas to life. Discover a simpler way to make something that matters.</p>
-      <div className="preview-hero-actions"><span className="preview-button">Explore our work <ArrowRight size={14} /></span><span className="preview-text-link">Meet the studio</span></div>
+      <div className="preview-hero-actions"><PreviewAction interactive={interactive} disabled={disabled}>Explore our work <ArrowRight size={14} /></PreviewAction><span className="preview-text-link">Meet the studio</span></div>
       <div className="preview-art" aria-hidden="true"><div /><div /><div /><span>Different by design.</span></div>
     </div>
     <section className="preview-features" aria-label="Example services">
@@ -32,13 +40,13 @@ function LandingPage() {
 }
 
 const weeks = [32, 48, 41, 66, 54, 82, 72];
-function Dashboard() {
+function Dashboard({ interactive = false, disabled = false }: { interactive?: boolean; disabled?: boolean }) {
   return <div className="preview-dashboard">
     <header className="preview-site-header"><span className="preview-brand"><Layers size={17} />Northstar</span><span className="preview-site-nav">Workspace</span><span className="preview-avatar">JD</span></header>
     <div className="preview-dashboard-body">
       <nav className="preview-sidebar" aria-label="Example dashboard navigation"><span className="is-current">Overview</span><span>Projects</span><span>Activity</span><span>Settings</span></nav>
       <div className="preview-dashboard-main">
-        <header className="preview-dashboard-heading"><div><p className="preview-eyebrow">YOUR WORKSPACE</p><h2>Overview</h2></div><span className="preview-button"><Plus size={13} /> New project</span></header>
+        <header className="preview-dashboard-heading"><div><p className="preview-eyebrow">YOUR WORKSPACE</p><h2>Overview</h2></div><PreviewAction interactive={interactive} disabled={disabled}><Plus size={13} /> New project</PreviewAction></header>
         <div className="preview-metrics"><div><span>Total revenue</span><strong>$24,860</strong><small>↗ 12.8% this month</small></div><div><span>Active projects</span><strong>16</strong><small>4 ready to launch</small></div><div><span>Completion</span><strong>84%</strong><small>On track this month</small></div></div>
         <section className="preview-chart"><header><h3>Weekly activity</h3><span>This week</span></header><div className="preview-chart-bars" role="img" aria-label="Example weekly activity chart">
           {weeks.map((height, index) => <div key={index}><span style={{ height: `${height}%` }} /><small>{['M', 'T', 'W', 'T', 'F', 'S', 'S'][index]}</small></div>)}
@@ -53,12 +61,12 @@ function Dashboard() {
 }
 
 interface DesignSurfaceProps {
-  typography?: DesignTypography; composition?: Composition; typeface?: SavedTypeface; headingTypeface?: SavedTypeface; sizing?: SizingStudy; spacing?: SpacingStudy; radii?: RadiiStudy; borders?: BordersStudy;
-  active: boolean; template: DesignTemplate;
+  colorSettings?: DesignColorSettings; typography?: DesignTypography; composition?: Composition; typeface?: SavedTypeface; headingTypeface?: SavedTypeface; sizing?: SizingStudy; spacing?: SpacingStudy; radii?: RadiiStudy; borders?: BordersStudy;
+  interactions?: InteractionStudy; state?: InteractionState; active: boolean; template: DesignTemplate;
 }
 
 /** The editor and saved thumbnails render the same snapshot with the same visual rules. */
-export function DesignPreviewSurface({ typography, composition, typeface, headingTypeface, sizing, spacing, radii, borders, active, template, children, onFontStatus }: DesignSurfaceProps & {
+export function DesignPreviewSurface({ interactions, state = "default", colorSettings, typography, composition, typeface, headingTypeface, sizing, spacing, radii, borders, active, template, children, onFontStatus }: DesignSurfaceProps & {
   children?: ReactNode; onFontStatus?: (status: FontLoadStatus) => void;
 }) {
   const [fontStatus, setFontStatus] = useState<FontLoadStatus>("idle");
@@ -74,9 +82,10 @@ export function DesignPreviewSurface({ typography, composition, typeface, headin
       .then(statuses => { if (!disposed) setFontStatus(statuses.includes("unavailable") ? "unavailable" : "loaded"); });
     return () => { disposed = true; };
   }, [active, font, weight, headingFont, headingWeight]);
-  const colors = previewColors(composition), scale = previewSizing(sizing, spacing), corners = previewRadii(sizing, radii), edges = previewBorders(composition, sizing, borders);
+  const colors = previewColors(composition, colorSettings), scale = previewSizing(sizing, spacing), corners = previewRadii(sizing, radii), edges = previewBorders(composition, sizing, borders, colorSettings);
   const bodySize = typographySize(typography?.body, sizing), headingSize = typographySize(typography?.headings, sizing);
   const style = {
+    ...interactionVariables(previewInteractions(composition, colorSettings, interactions?.values)),
     '--preview-body-size': bodySize === undefined ? undefined : `${bodySize}px`,
     '--preview-heading-size': headingSize === undefined ? undefined : `${headingSize}px`,
     '--preview-body-height': typography?.body?.lineHeight, '--preview-heading-height': typography?.headings?.lineHeight,
@@ -93,23 +102,30 @@ export function DesignPreviewSurface({ typography, composition, typeface, headin
     fontFamily: font ? typefaceFamily(font) : 'var(--family-sans), sans-serif', fontWeight: weight,
   } as CSSProperties;
   useEffect(() => { onFontStatus?.(fontStatus); }, [fontStatus, onFontStatus]);
-  return <div className="design-preview-surface" style={style} data-template={template} data-body-font-id={font?.id} data-heading-font-id={headingFont?.id} data-font-status={font ? fontStatus : 'idle'} data-sizing-id={sizing?.id} data-spacing-id={spacing?.id} data-radii-id={radii?.id} data-borders-id={borders?.id}>
+  return <div className={`design-preview-surface${interactions ? " interaction-enabled" : ""}`} style={style} data-state={interactions ? state : "default"} data-interaction-id={interactions?.id} data-template={template} data-body-font-id={font?.id} data-heading-font-id={headingFont?.id} data-font-status={font ? fontStatus : 'idle'} data-sizing-id={sizing?.id} data-spacing-id={spacing?.id} data-radii-id={radii?.id} data-borders-id={borders?.id}>
     {children ?? (template === "landing" ? <LandingPage /> : <Dashboard />)}
   </div>;
 }
 
-export function DesignPreview({ typography, composition, typeface, headingTypeface, sizing, spacing, radii, borders, sizingMessage, active, template, onTemplateChange, actions }: DesignSurfaceProps & {
+export function DesignPreview({ interactions, colorSettings, typography, composition, typeface, headingTypeface, sizing, spacing, radii, borders, sizingMessage, active, template, onTemplateChange, actions }: DesignSurfaceProps & {
   actions?: ReactNode; sizingMessage?: string; onTemplateChange: (template: DesignTemplate) => void;
 }) {
   const [fontStatus, setFontStatus] = useState<FontLoadStatus>("idle");
 
+  const [previewState, setPreviewState] = useState<InteractionState>("default");
+  useEffect(() => { setPreviewState("default"); }, [interactions?.id]);
   return <aside className="design-preview" aria-label="Design preview">
-    <DesignPreviewSurface typography={typography} composition={composition} typeface={typeface} headingTypeface={headingTypeface} sizing={sizing} spacing={spacing} radii={radii} borders={borders} active={active} template={template} onFontStatus={setFontStatus}>
-      <div role="tabpanel" id="design-template-landing-panel" aria-labelledby="design-template-landing-tab" hidden={template !== 'landing'}><LandingPage /></div>
-      <div role="tabpanel" id="design-template-dashboard-panel" aria-labelledby="design-template-dashboard-tab" hidden={template !== 'dashboard'}><Dashboard /></div>
+    <DesignPreviewSurface interactions={interactions} state={previewState} colorSettings={colorSettings} typography={typography} composition={composition} typeface={typeface} headingTypeface={headingTypeface} sizing={sizing} spacing={spacing} radii={radii} borders={borders} active={active} template={template} onFontStatus={setFontStatus}>
+      <div role="tabpanel" id="design-template-landing-panel" aria-labelledby="design-template-landing-tab" hidden={template !== 'landing'}><LandingPage interactive={!!interactions} disabled={previewState === 'disabled'} /></div>
+      <div role="tabpanel" id="design-template-dashboard-panel" aria-labelledby="design-template-dashboard-tab" hidden={template !== 'dashboard'}><Dashboard interactive={!!interactions} disabled={previewState === 'disabled'} /></div>
     </DesignPreviewSurface>
     <footer className="design-preview__toolbar">
       <DesignTabs label="Preview template" prefix="design-template" value={template} options={templates} onChange={onTemplateChange} />
+      {interactions && <label className="design-preview__state">State
+        <select aria-label="Interaction preview state" value={previewState} onChange={event => setPreviewState(event.target.value as InteractionState)}>
+          {INTERACTION_STATES.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
+        </select>
+      </label>}
       {actions}
     </footer>
     {sizingMessage && <p className="design-preview__status" role="status">{sizingMessage}</p>}

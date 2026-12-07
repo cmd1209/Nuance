@@ -1,3 +1,6 @@
+import { createNoBordersStudy, NO_BORDERS_ID } from "../domain/designDefaults";
+import { DesignColorDialog } from "./DesignColorDialog";
+import { designColorSettingsIssue } from "../domain/designColors";
 import { typographySizingIssue } from "../domain/designTypography";
 import { useEffect, useId, useReducer, useRef, useState } from "react";
 import { Pencil, Plus, HeartPlus, Trash2, PanelsTopLeft, LayoutDashboard, Check } from "lucide-react";
@@ -71,7 +74,8 @@ export function DesignsSection({ account, hidden, onSavedColors, onExploreColors
   }
   const bodySnapshot = snapshotTypeface(savedDocument?.typeface), headingSnapshot = snapshotTypeface(savedDocument?.headingTypeface);
   const typefaces = withSnapshot(withSnapshot(favorites.saved, headingSnapshot, item => item.id), bodySnapshot, item => item.id);
-  const forms = savedDocument ? [...studies.saved.filter(item => !savedDocument.forms.some(form => form.id === item.document.id)), ...savedDocument.forms.map(document => ({ document, updatedAt: activeDesign!.updatedAt }))] : studies.saved;
+  const savedForms = savedDocument ? [...studies.saved.filter(item => !savedDocument.forms.some(form => form.id === item.document.id)), ...savedDocument.forms.map(document => ({ document, updatedAt: activeDesign!.updatedAt }))] : studies.saved;
+  const forms = [...savedForms.filter(item => item.document.id !== NO_BORDERS_ID), { document: createNoBordersStudy(), updatedAt: "" }];
   const libraries = { colors, typefaces, forms: forms.map(item => ({ id: item.document.id, setting: item.document.setting })) };
   const selection = reconcileDesignSelection(storedSelection, ownerId, libraries);
   const selectedColor = colors.find(item => item.id === selection.colorId)?.composition;
@@ -82,12 +86,14 @@ export function DesignsSection({ account, hidden, onSavedColors, onExploreColors
   const selectedSizing = selectedForms.find(item => item.setting === "sizing");
   const selectedSpacing = selectedForms.find(item => item.setting === "spacing");
   const selectedBorders = selectedForms.find(item => item.setting === "borders");
+  const selectedInteractions = selectedForms.find(item => item.setting === "interaction-states");
   const selectedRadii = selectedForms.find(item => item.setting === "radii");
   const typographyIssue = typographySizingIssue(selection.typography, selectedSizing);
   const sizingIssues = formSizingIssues(selectedForms);
-  const complete = !!(selectedColor && selectedTypeface && selectedForms.length && !sizingIssues.length && !typeProblem && !typographyIssue);
-  const content = complete ? { color: selectedColor!, typeface: selectedTypeface!.selection, ...(selection.pairing && selectedHeadingTypeface ? { headingTypeface: selectedHeadingTypeface.selection } : {}), ...(selection.typography ? { typography: selection.typography } : {}), forms: selectedForms, template } : undefined;
-  const dirty = savedDocument ? JSON.stringify(content) !== JSON.stringify({ color: savedDocument.color, typeface: savedDocument.typeface, ...(savedDocument.headingTypeface ? { headingTypeface: savedDocument.headingTypeface } : {}), ...(savedDocument.typography ? { typography: savedDocument.typography } : {}), forms: savedDocument.forms, template: savedDocument.template })
+  const colorIssue = designColorSettingsIssue(selection.colorSettings, selectedColor);
+  const complete = !!(selectedColor && selectedTypeface && selectedForms.length && !sizingIssues.length && !typeProblem && !typographyIssue && !colorIssue);
+  const content = complete ? { color: selectedColor!, ...(selection.colorSettings ? { colorSettings: selection.colorSettings } : {}), typeface: selectedTypeface!.selection, ...(selection.pairing && selectedHeadingTypeface ? { headingTypeface: selectedHeadingTypeface.selection } : {}), ...(selection.typography ? { typography: selection.typography } : {}), forms: selectedForms, template } : undefined;
+  const dirty = savedDocument ? JSON.stringify(content) !== JSON.stringify({ color: savedDocument.color, ...(savedDocument.colorSettings ? { colorSettings: savedDocument.colorSettings } : {}), typeface: savedDocument.typeface, ...(savedDocument.headingTypeface ? { headingTypeface: savedDocument.headingTypeface } : {}), ...(savedDocument.typography ? { typography: savedDocument.typography } : {}), forms: savedDocument.forms, template: savedDocument.template })
     : !!(selection.colorId || selection.typefaceId || selection.pairing || Object.keys(selection.formIds).length || template !== "landing");
   useEffect(() => {
     dispatchSelection({ type: "sync", ownerId, libraries });
@@ -125,7 +131,7 @@ export function DesignsSection({ account, hidden, onSavedColors, onExploreColors
     if (!ownerId || busy || dirty && !window.confirm("Open this design and discard your unsaved changes?")) return;
     const document = item.document;
     setEditing({ owner: ownerId, id: document.id }); setTemplate(document.template); setHasDraft(true); setMobileView("choose"); focusEditor.current = true; changeView("edit");
-    dispatchSelection({ type: "restore", selection: { ownerId, colorId: document.color.id, typefaceId: document.typeface.fontId, ...(document.headingTypeface ? { pairing: true, headingTypefaceId: document.headingTypeface.fontId } : {}),
+    dispatchSelection({ type: "restore", selection: { ownerId, colorId: document.color.id, ...(document.colorSettings ? { colorSettings: document.colorSettings } : {}), typefaceId: document.typeface.fontId, ...(document.headingTypeface ? { pairing: true, headingTypefaceId: document.headingTypeface.fontId } : {}),
       ...(document.typography ? { typography: document.typography } : {}), formIds: Object.fromEntries(document.forms.map(form => [form.setting, form.id])) } });
     setNotice("");
   }
@@ -167,8 +173,9 @@ export function DesignsSection({ account, hidden, onSavedColors, onExploreColors
       onSelect: id => { if (ownerId) dispatchSelection({ type: "typeface", ownerId, id }); },
       onEdit: () => onVisit("types"), editLabel: "Edit saved typefaces", empty: "No saved typefaces yet.", loading: favorites.loading, error: favorites.error,
       onRetry: () => { void favorites.refresh(); } },
-    ...FORM_GROUPS.flatMap(group => group.settings).filter(setting => ["sizing", "spacing", "radii", "borders"].includes(setting) || forms.some(item => item.document.setting === setting)).map(setting => ({
-      id: setting, title: FORM_SETTING_LABELS[setting], label: `${FORM_SETTING_LABELS[setting]} configuration`, icon: <FormSettingIcon setting={setting} />, value: selection.formIds[setting] ?? null,
+    ...FORM_GROUPS.flatMap(group => group.settings).filter(setting => ["sizing", "spacing", "radii", "borders", "interaction-states"].includes(setting) || forms.some(item => item.document.setting === setting)).map(setting => ({
+      id: setting, title: setting === "interaction-states" ? "States" : FORM_SETTING_LABELS[setting], label: `${FORM_SETTING_LABELS[setting]} configuration`, icon: <FormSettingIcon setting={setting} />, value: selection.formIds[setting] ?? null,
+      savedCount: forms.filter(item => item.document.setting === setting && item.document.id !== NO_BORDERS_ID).length,
       options: forms.filter(item => item.document.setting === setting).map(item => ({ value: item.document.id, label: item.document.name,
         content: <IngredientCard icon={<FormSettingIcon setting={setting} />} name={item.document.name} /> })),
       onSelect: (id: string) => { if (ownerId) dispatchSelection({ type: "form", ownerId, setting, id }); },
@@ -206,6 +213,8 @@ export function DesignsSection({ account, hidden, onSavedColors, onExploreColors
     {activeIngredient && !hidden && view === "edit" && (activeIngredient.id === "type"
       ? <DesignTypefaceDialog ingredient={activeIngredient} fonts={typefaces} body={selectedTypeface} heading={selectedHeadingTypeface} pairing={!!selection.pairing} typography={selection.typography} sizing={selectedSizing}
           onApply={(bodyId, headingId, typography) => { if (ownerId) dispatchSelection({ type: "typography", ownerId, bodyId, headingId, typography }); }} onClose={() => setPicker(null)} />
+      : activeIngredient.id === "color" ? <DesignColorDialog interactions={selectedInteractions} ingredient={activeIngredient} palettes={colors.map(item => item.composition)} selected={selectedColor} settings={selection.colorSettings}
+          onApply={(id, settings) => { if (ownerId) dispatchSelection({ type: "colors", ownerId, id, settings }); }} onClose={() => setPicker(null)} />
       : <DesignIngredientDialog key={activeIngredient.id} ingredient={activeIngredient} onClose={() => setPicker(null)} />)}
     <section id="designs-edit-panel" tabIndex={-1} role="tabpanel" aria-labelledby="designs-edit-tab" hidden={view !== "edit"}>
     <div ref={workspace} className="designs-workspace" data-mobile-view={mobileView}>
@@ -231,13 +240,14 @@ export function DesignsSection({ account, hidden, onSavedColors, onExploreColors
             </div>;
           })}
         </div>
+        {colorIssue && <p role="alert">{colorIssue}</p>}
         {typeProblem && <p role="alert">{typeProblem}</p>}
         {typographyIssue && <p role="alert">{typographyIssue}</p>}
         {sizingIssues.map(issue => <p role="alert" key={issue.setting}>{issue.message}</p>)}
       </div>
       <div className="designs-preview-panel" role="tabpanel" id="design-workspace-preview-panel" aria-labelledby="design-workspace-preview-tab">
-        <DesignPreview active={!hidden && view === "edit"} template={template} onTemplateChange={setTemplate}
-          typography={selection.typography} composition={selectedColor} typeface={selectedTypeface} headingTypeface={selectedHeadingTypeface} sizing={selectedSizing} spacing={selectedSpacing} radii={selectedRadii} borders={selectedBorders} sizingMessage={[typographyIssue, ...sizingIssues.map(issue => issue.message)].filter(Boolean).join(" ")}
+        <DesignPreview interactions={selectedInteractions} active={!hidden && view === "edit"} template={template} onTemplateChange={setTemplate}
+          colorSettings={selection.colorSettings} typography={selection.typography} composition={selectedColor} typeface={selectedTypeface} headingTypeface={selectedHeadingTypeface} sizing={selectedSizing} spacing={selectedSpacing} radii={selectedRadii} borders={selectedBorders} sizingMessage={[typographyIssue, ...sizingIssues.map(issue => issue.message)].filter(Boolean).join(" ")}
           actions={<>
             <div className="composition-actions" role="group" aria-label="Design actions">
               <Button className="composition-action" disabled={busy} aria-label="New design" title="New design" onClick={() => startNew()} leadingIcon={<Plus size={20} aria-hidden="true" />} />

@@ -85,7 +85,13 @@ library = [{ id: study.id, setting: 'sizing', document: study, updated_at: new D
 page.on('dialog', dialog => dialog.accept());
 async function choose(label, index = 0) {
   await page.getByRole('button', { name: label, exact: true }).click();
-  await page.locator('.design-ingredient-dialog [data-ingredient-option]').nth(index).click();
+  const dialog = page.locator('.design-ingredient-dialog');
+  if (label === 'Color palette') {
+    const palette = dialog.getByLabel('Palette', { exact: true });
+    const id = await palette.locator('option').nth(index + 1).getAttribute('value');
+    await palette.selectOption(id);
+    await dialog.getByRole('button', { name: 'Apply', exact: true }).click();
+  } else await dialog.locator('[data-ingredient-option]').nth(index).click();
 }
 async function pair(head, body) {
   await typeTile.click();

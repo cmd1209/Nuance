@@ -87,7 +87,12 @@ async function save(name, copy = false) {
 async function choose(label, index = 0) {
   await page.getByRole('button', { name: label, exact: true }).click();
   const picker = page.locator('.design-ingredient-dialog');
-  await picker.locator('[data-ingredient-option]').nth(index).click();
+  if (label === 'Color palette') {
+    const palette = picker.getByLabel('Palette', { exact: true });
+    const id = await palette.locator('option').nth(index + 1).getAttribute('value');
+    await palette.selectOption(id);
+    await picker.getByRole('button', { name: 'Apply', exact: true }).click();
+  } else await picker.locator('[data-ingredient-option]').nth(index).click();
   await picker.waitFor({ state: 'detached' });
 }
 const sizing = domain.createSizingStudy(crypto.randomUUID(), 'Eight steps', { ...domain.createSizingConfiguration(), steps: 8, maxSize: 128, precision: 2 });

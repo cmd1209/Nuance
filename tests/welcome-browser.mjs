@@ -182,17 +182,22 @@ try {
   const colorChoices = design.getByRole('button', { name: 'Color palette', exact: true });
   const typeChoices = design.getByRole('button', { name: 'Typeface', exact: true });
   const sizingChoices = design.getByRole('button', { name: 'Sizing configuration', exact: true });
-  assert.equal(await design.locator('.design-ingredient-tile').count(), 6);
+  assert.equal(await design.locator('.design-ingredient-tile').count(), 7);
   assert.equal(await design.getByRole('combobox').count(), 0);
   assert.equal(await accountPage.locator('.designs-ingredients [draggable]').count(), 0);
   const chooser = accountPage.locator('.design-ingredient-dialog');
   async function choose(control, index) {
     await control.click();
-    await chooser.locator('[data-ingredient-option]').nth(index).click();
+    if (await chooser.locator('.design-color-controls').count()) {
+      const palette = chooser.getByLabel('Palette', { exact: true });
+      const id = await palette.locator('option').nth(index + 1).getAttribute('value');
+      await palette.selectOption(id);
+      await chooser.getByRole('button', { name: 'Apply', exact: true }).click();
+    } else await chooser.locator('[data-ingredient-option]').nth(index).click();
     await chooser.waitFor({ state: 'detached' });
   }
   await colorChoices.click();
-  assert.equal(await chooser.locator('[data-ingredient-option]').count(), 8);
+  assert.equal(await chooser.getByLabel('Palette', { exact: true }).locator('option').count(), 9);
   await accountPage.screenshot({ path: join(artifacts, 'design-palette-modal.png'), fullPage: true });
   await chooser.press('Escape');
   assert.ok(await colorChoices.evaluate(n => n === document.activeElement));
@@ -201,8 +206,8 @@ try {
   await choose(colorChoices, 1);
   assert.notEqual(await accountPage.locator('.designs-preview-panel .design-preview-surface').evaluate(n => n.style.getPropertyValue('--preview-bg')), firstPreviewBackground);
   await colorChoices.press('Enter');
-  await accountPage.keyboard.press('Tab');
-  await accountPage.keyboard.press('Enter');
+  await chooser.getByLabel('Palette', { exact: true }).selectOption(colors[2].id);
+  await chooser.getByRole('button', { name: 'Apply', exact: true }).press('Enter');
   assert.equal(await colorChoices.getAttribute('data-value'), colors[2].id);
   await typeChoices.press('Space');
   await accountPage.keyboard.press('Tab');

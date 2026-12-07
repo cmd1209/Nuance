@@ -1,0 +1,193 @@
+.design-color-controls {
+    display: flex;
+    flex-direction: column;
+    gap: var(--gap-sm);
+}
+
+.design-color-field {
+    display: grid;
+    grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.3fr);
+    align-items: center;
+    gap: var(--gap-md);
+}
+
+.design-color-field select {
+    width: 100%;
+    min-width: 0;
+    min-height: var(--size-target-min);
+    padding: var(--padding-sm);
+    border: 1px solid var(--color-border-default);
+    border-radius: var(--radius-control);
+    background: var(--color-bg-surface);
+    color: var(--color-text-primary);
+    font: inherit;
+}
+
+.design-color-role__chip {
+    flex-shrink: 0;
+    width: var(--size-icon-md);
+    height: var(--size-icon-md);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-xs);
+}
+
+.design-color-strip {
+    display: flex;
+    height: var(--dimension-16);
+    border-radius: var(--radius-xs);
+    overflow: hidden;
+}
+
+.design-color-strip > span {
+    flex: 1;
+}
+
+.design-color-contrast {
+    margin: 0;
+    color: var(--color-text-secondary);
+    font-size: var(--caption-font-size);
+    line-height: var(--caption-line-height);
+}
+
+@media (max-width: 420px) {
+    .design-color-field {
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--gap-xs);
+    }
+}
+
+
+.design-color-role__trigger {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--gap-sm);
+    width: 100%;
+    min-height: var(--size-target-min);
+    padding: var(--padding-sm) 0;
+    border: 0;
+    background: transparent;
+    color: var(--color-text-primary);
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+}
+
+.design-color-role__trigger[aria-expanded="true"] .design-color-role__value > svg {
+    transform: rotate(180deg);
+}
+
+.design-color-role__value {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--gap-sm);
+    min-width: 0;
+    max-width: 60%;
+    color: var(--color-text-secondary);
+}
+
+.design-color-role__value > span:not(.design-color-role__name),
+.design-color-role__value > svg {
+    flex-shrink: 0;
+}
+
+.design-color-role__name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.design-color-picker {
+    display: flex;
+    flex-direction: column;
+    gap: var(--gap-sm);
+    padding-block: var(--padding-sm);
+    border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.design-color-picker__families,
+.design-color-picker__defaults {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--gap-xs);
+}
+
+.design-color-picker__family {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: var(--size-target-min);
+    min-height: var(--size-target-min);
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: var(--radius-control);
+    background: transparent;
+    cursor: pointer;
+}
+
+.design-color-picker__family > span {
+    width: var(--dimension-24);
+    height: var(--dimension-24);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-xs);
+}
+
+.design-color-picker__family[aria-pressed="true"] {
+    border-color: var(--color-text-secondary);
+}
+
+.design-color-picker__tones {
+    display: grid;
+    grid-template-columns: repeat(11, minmax(0, 1fr));
+    gap: var(--gap-xs);
+}
+
+.design-color-picker__tone {
+    display: flex;
+    flex-direction: column;
+    gap: var(--gap-xs);
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-xs);
+    background: transparent;
+    color: var(--color-text-secondary);
+    font: inherit;
+    font-size: var(--caption-font-size);
+    line-height: var(--caption-line-height);
+    cursor: pointer;
+}
+
+.design-color-picker__tone > span:first-child {
+    width: 100%;
+    min-height: var(--size-target-min);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-xs);
+}
+
+.design-color-picker__tone[aria-pressed="true"] > span:first-child {
+    outline: 2px solid var(--color-text-primary);
+    outline-offset: -3px;
+}
+
+.design-color-role__trigger:focus-visible,
+.design-color-picker__family:focus-visible,
+.design-color-picker__tone:focus-visible {
+    outline: 2px solid var(--color-border-focus);
+    outline-offset: 3px;
+}
+
+@media (max-width: 700px) {
+    .design-color-picker__tones {
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 420px) {
+    .design-color-picker__tones {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+}

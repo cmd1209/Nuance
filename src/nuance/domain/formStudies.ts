@@ -1,3 +1,4 @@
+import { INTERACTIONS_GENERATOR_VERSION, readInteractionConfiguration, type InteractionConfiguration } from "./interactions";
 import { FORM_SETTING_LABELS, type FormSettingId } from "./form";
 import { MIN_POINT_DISTANCE, SIZING_GENERATOR_VERSION, sizingConstraint, sizingTokens, type SizingConfiguration } from "./sizing";
 
@@ -21,7 +22,8 @@ export type SizingStudy = FormStudy<SizingConfiguration> & { setting: "sizing" }
 export type SpacingStudy = FormStudy<SpacingConfiguration> & { setting: "spacing" };
 export type RadiiStudy = FormStudy<RadiiConfiguration> & { setting: "radii" };
 export type BordersStudy = FormStudy<BordersConfiguration> & { setting: "borders" };
-export type FormStudyDocument = SizingStudy | SpacingStudy | RadiiStudy | BordersStudy;
+export type InteractionStudy = FormStudy<InteractionConfiguration> & { setting: "interaction-states" };
+export type FormStudyDocument = SizingStudy | SpacingStudy | RadiiStudy | BordersStudy | InteractionStudy;
 export interface SavedFormStudy { document: FormStudyDocument; updatedAt: string }
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -49,11 +51,16 @@ export function createBordersStudy(id: string, name: string, values: BordersConf
     generatorVersion: BORDERS_GENERATOR_VERSION, values, resolvedTokens: [] }) as BordersStudy;
 }
 
+export function createInteractionStudy(id: string, name: string, values: InteractionConfiguration): InteractionStudy {
+  return readFormStudy({ schemaVersion: 1, id, setting: "interaction-states", name: name.trim(),
+    generatorVersion: INTERACTIONS_GENERATOR_VERSION, values, resolvedTokens: [] }) as InteractionStudy;
+}
+
 /** A design uses one sizing scale for every selected alias scheme. */
 export function formSizingIssues(forms: readonly FormStudyDocument[]) {
   const sizing = forms.find(form => form.setting === "sizing");
   return forms.flatMap<{ setting: FormSettingId; message: string }>(form => {
-    if (form.setting === "sizing") return [];
+    if (form.setting === "sizing" || form.setting === "interaction-states") return [];
     if (form.setting === "borders") {
       const missing = resolveBorders(form.values, sizing?.resolvedTokens ?? []).missing;
       if (!missing.length) return [];
@@ -74,6 +81,11 @@ export function readFormStudy(raw: unknown): FormStudyDocument {
     || typeof data.name !== "string" || !validStudyName(data.name)
     || typeof data.setting !== "string" || !(data.setting in FORM_SETTING_LABELS)) {
     throw new Error("This Form study has an unsupported format.");
+  }
+  if (data.setting === "interaction-states" && data.generatorVersion === INTERACTIONS_GENERATOR_VERSION) {
+    if (!Array.isArray(data.resolvedTokens) || data.resolvedTokens.length) throw new Error("Interaction states store behavior settings, not sizing tokens.");
+    return { schemaVersion: 1, id: data.id, name: data.name.trim(), setting: "interaction-states", generatorVersion: INTERACTIONS_GENERATOR_VERSION,
+      values: readInteractionConfiguration(data.values), resolvedTokens: [] };
   }
   if (data.setting === "spacing" && data.generatorVersion === SPACING_GENERATOR_VERSION) {
     if (!Array.isArray(data.resolvedTokens) || data.resolvedTokens.length) throw new Error("Spacing stores token references, not copied pixel values.");

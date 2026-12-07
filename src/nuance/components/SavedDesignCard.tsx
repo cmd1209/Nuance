@@ -36,7 +36,7 @@ export function SavedDesignCard({ item, active, busy, onOpen, onDelete }: {
   return <div className="saved-design-card" data-design-id={design.id}>
     <div className="saved-design-card__thumbnail" ref={frame}>
       <div className="saved-design-card__canvas" aria-hidden="true" style={{ width: THUMBNAIL_WIDTH }}>
-        <DesignPreviewSurface typography={design.typography} composition={design.color} typeface={typeface} headingTypeface={heading} template={design.template} active={active}
+        <DesignPreviewSurface interactions={design.forms.find(form => form.setting === "interaction-states")} colorSettings={design.colorSettings} typography={design.typography} composition={design.color} typeface={typeface} headingTypeface={heading} template={design.template} active={active}
           sizing={design.forms.find(form => form.setting === "sizing")} spacing={design.forms.find(form => form.setting === "spacing")} radii={design.forms.find(form => form.setting === "radii")} borders={design.forms.find(form => form.setting === "borders")} />
       </div>
       <Button className="saved-design-card__open" disabled={busy} aria-label={`Open design ${design.name}`} title={`Open ${design.name}`} onClick={onOpen} />

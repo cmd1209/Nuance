@@ -1,3 +1,5 @@
+import { InteractionStatesEditor } from "./form/InteractionStatesEditor";
+import { createInteractionConfiguration } from "../domain/interactions";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { HeartPlus, RotateCcw } from "lucide-react";
 import { FORM_GROUPS, FORM_SETTING_LABELS, INITIAL_FORM_SETTINGS, type FormSettingId } from "../domain/form";
@@ -17,7 +19,7 @@ import { createSpacingConfiguration, resolveSpacing } from "../domain/spacing";
 import { SizingEditor } from "./form/SizingEditor";
 import { createSizingConfiguration } from "../domain/sizing";
 import { newId } from "../domain/composition";
-import { createSizingStudy, createSpacingStudy, createRadiiStudy, createBordersStudy, type FormStudyDocument } from "../domain/formStudies";
+import { createSizingStudy, createSpacingStudy, createRadiiStudy, createBordersStudy, createInteractionStudy, type FormStudyDocument } from "../domain/formStudies";
 import { type FormStudies } from "../account/useFormStudies";
 import { accountError, type Account } from "../account/useAccount";
 import { FormStudyDialog } from "./form/FormStudyDialog";
@@ -38,6 +40,8 @@ export function FormSection({ hidden, onViewChange, account = GUEST_ACCOUNT, onS
   const [resetSpacing, setResetSpacing] = useState(createSpacingConfiguration);
   const [radii, setRadii] = useState(createRadiiConfiguration);
   const [resetRadii, setResetRadii] = useState(createRadiiConfiguration);
+  const [interactions, setInteractions] = useState(createInteractionConfiguration);
+  const [resetInteractions, setResetInteractions] = useState(createInteractionConfiguration);
   const [borders, setBorders] = useState(createBordersConfiguration);
   const [resetBorders, setResetBorders] = useState(createBordersConfiguration);
   const [bordersSizingId, setBordersSizingId] = useState("");
@@ -64,8 +68,8 @@ export function FormSection({ hidden, onViewChange, account = GUEST_ACCOUNT, onS
   const radiiValid = !!radiiSource && !resolveRadii(radii, radiiSource.resolvedTokens).missing.length;
   const bordersSource = sizingStudies.find(item => item.id === bordersSizingId);
   const bordersValid = !resolveBorders(borders, bordersSource?.resolvedTokens ?? []).missing.length;
-  const aliasValid = selection === "borders" ? bordersValid : selection === "radii" ? radiiValid : spacingValid;
-  const aliasLabel = selection === "borders" ? "Borders" : selection === "radii" ? "Radii" : "Spacing";
+  const aliasValid = selection === "interaction-states" ? true : selection === "borders" ? bordersValid : selection === "radii" ? radiiValid : spacingValid;
+  const aliasLabel = selection === "interaction-states" ? "Interaction states" : selection === "borders" ? "Borders" : selection === "radii" ? "Radii" : "Spacing";
   const focusSaved = useRef(false);
   const focusEditor = useRef(false);
   useLayoutEffect(() => {
@@ -74,6 +78,7 @@ export function FormSection({ hidden, onViewChange, account = GUEST_ACCOUNT, onS
   }, [savedViewRequest]);
   useEffect(() => {
     if (previousOwner.current && previousOwner.current !== account.user?.id) {
+      setInteractions(createInteractionConfiguration()); setResetInteractions(createInteractionConfiguration());
       setSizing(createSizingConfiguration()); setResetSizing(createSizingConfiguration());
       setBorders(createBordersConfiguration()); setResetBorders(createBordersConfiguration()); setBordersSizingId("");
       setRadii(createRadiiConfiguration()); setResetRadii(createRadiiConfiguration()); setRadiiSizingId("");
@@ -90,10 +95,12 @@ export function FormSection({ hidden, onViewChange, account = GUEST_ACCOUNT, onS
   }, [studies.saved, busy, hidden, view]);
 
   function openStudy(item: FormStudyDocument) {
-    const dirty = item.setting === "borders" ? JSON.stringify(borders) !== JSON.stringify(resetBorders) : item.setting === "radii" ? JSON.stringify(radii) !== JSON.stringify(resetRadii) : item.setting === "spacing" ? JSON.stringify(spacing) !== JSON.stringify(resetSpacing) : JSON.stringify(sizing) !== JSON.stringify(resetSizing);
+    const dirty = item.setting === "interaction-states" ? JSON.stringify(interactions) !== JSON.stringify(resetInteractions) : item.setting === "borders" ? JSON.stringify(borders) !== JSON.stringify(resetBorders) : item.setting === "radii" ? JSON.stringify(radii) !== JSON.stringify(resetRadii) : item.setting === "spacing" ? JSON.stringify(spacing) !== JSON.stringify(resetSpacing) : JSON.stringify(sizing) !== JSON.stringify(resetSizing);
     if (dirty && !window.confirm("Open this study and discard your unsaved Form changes?")) return;
     if (item.setting === "sizing") {
       setSizing(item.values); setResetSizing(item.values);
+    } else if (item.setting === "interaction-states") {
+      setInteractions(item.values); setResetInteractions(item.values);
     } else if (item.setting === "borders") {
       setBorders(item.values); setResetBorders(item.values);
       setBordersSizingId(previous => sizingStudies.some(study => study.id === previous) ? previous : resolveBorders(item.values, []).missing.length ? sizingStudies.find(study => !resolveBorders(item.values, study.resolvedTokens).missing.length)?.id ?? "" : "");
@@ -116,15 +123,16 @@ export function FormSection({ hidden, onViewChange, account = GUEST_ACCOUNT, onS
     const operationOwner = owner.current;
     mutating.current = true; setBusy(true); setDialogError("");
     try {
-      if (selection !== "sizing" && selection !== "spacing" && selection !== "radii" && selection !== "borders") throw new Error("Choose a Form component first.");
+      if (selection !== "sizing" && selection !== "spacing" && selection !== "radii" && selection !== "borders" && selection !== "interaction-states") throw new Error("Choose a Form component first.");
       if (selection !== "sizing" && !aliasValid) throw new Error("Choose a sizing study containing every mapped token.");
-      const document = selection === "borders" ? createBordersStudy(targetId ?? newId(), name, borders) : selection === "radii" ? createRadiiStudy(targetId ?? newId(), name, radii) : selection === "spacing" ? createSpacingStudy(targetId ?? newId(), name, spacing) : createSizingStudy(targetId ?? newId(), name, sizing);
+      const document = selection === "interaction-states" ? createInteractionStudy(targetId ?? newId(), name, interactions) : selection === "borders" ? createBordersStudy(targetId ?? newId(), name, borders) : selection === "radii" ? createRadiiStudy(targetId ?? newId(), name, radii) : selection === "spacing" ? createSpacingStudy(targetId ?? newId(), name, spacing) : createSizingStudy(targetId ?? newId(), name, sizing);
       const result = await studies.save(document);
       if (owner.current !== operationOwner) return;
       setEditingId(result.document.id, result.document.setting);
       if (result.document.setting === "sizing") setResetSizing(result.document.values);
       else if (result.document.setting === "spacing") setResetSpacing(result.document.values);
       else if (result.document.setting === "radii") setResetRadii(result.document.values);
+      else if (result.document.setting === "interaction-states") setResetInteractions(result.document.values);
       else setResetBorders(result.document.values);
       setDialog(null); setNotice(selection === "sizing" ? "Sizing study saved." : `${aliasLabel} scheme saved.`);
     } catch (error) { if (owner.current === operationOwner) setDialogError(accountError(error)); }
@@ -204,7 +212,16 @@ export function FormSection({ hidden, onViewChange, account = GUEST_ACCOUNT, onS
     {selection && <section id="form-edit-panel" role="tabpanel" aria-labelledby="form-edit-tab" hidden={view !== "edit"}>
       <div className="nuance-stage form-editor-shell">
         <h2 id="form-editor-heading" className="form-setting__identity" tabIndex={-1}><FormSettingIcon setting={selection} />{FORM_SETTING_LABELS[selection]}</h2>
-        {selection === "sizing" ? <>
+        {selection === "interaction-states" ? <>
+          {activeStudy && <span className="composition-source__name">{activeStudy.name}</span>}
+          <InteractionStatesEditor key={`${editingId ?? "draft"}:${editorRevision}`} value={interactions} onChange={setInteractions} />
+          <div className="composition-actions" role="group" aria-label="Interaction states actions">
+            <Button className="composition-action" aria-label="Reset interaction states" title="Reset interaction states" disabled={busy}
+              onClick={() => { setInteractions({ ...resetInteractions }); setEditorRevision(previous => previous + 1); setNotice(""); }} leadingIcon={<RotateCcw size={20} aria-hidden="true" />} />
+            <Button className="composition-action" aria-label="Save interaction states" title="Save interaction states"
+              disabled={busy || account.authLoading || !!account.user && (studies.loading || !!studies.error)} onClick={openSave} leadingIcon={<HeartPlus size={20} aria-hidden="true" />} />
+          </div>
+        </> : selection === "sizing" ? <>
           {activeStudy && <div className="palette-card__header"><span className="palette-card__label composition-source__name">{activeStudy.name}</span></div>}
           <SizingEditor key={`${editingId ?? "draft"}:${editorRevision}`} value={sizing} onChange={setSizing} onValidityChange={setValid} />
           <div className="composition-actions" role="group" aria-label="Sizing study actions">
@@ -238,7 +255,7 @@ export function FormSection({ hidden, onViewChange, account = GUEST_ACCOUNT, onS
       </div>
     </section>}
     {dialog && !hidden && <FormStudyDialog key={dialog.study?.id ?? "new"} study={dialog.study}
-      setting={selection === "borders" ? "borders" : selection === "radii" ? "radii" : selection === "spacing" ? "spacing" : "sizing"} saved={documents.filter(item => item.setting === selection)} busy={busy} error={dialogError} onCancel={() => { if (!busy) setDialog(null); }}
+      setting={selection === "interaction-states" ? "interaction-states" : selection === "borders" ? "borders" : selection === "radii" ? "radii" : selection === "spacing" ? "spacing" : "sizing"} saved={documents.filter(item => item.setting === selection)} busy={busy} error={dialogError} onCancel={() => { if (!busy) setDialog(null); }}
       onSave={(name, targetId) => { void saveStudy(name, targetId); }} />}
   </SectionLayout>;
 }

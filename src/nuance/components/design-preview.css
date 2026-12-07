@@ -155,6 +155,10 @@
 }
 
 .preview-button {
+    font-family: inherit;
+    font-weight: inherit;
+    line-height: inherit;
+    cursor: pointer;
     border: var(--preview-border-control-width) var(--preview-border-style) var(--preview-border);
     justify-content: center;
     min-height: var(--preview-control-height);
@@ -247,7 +251,7 @@
     flex-direction: column;
     gap: var(--preview-gap);
     padding: var(--preview-padding) 8px;
-    border-right: 1px solid var(--preview-border);
+    border-right: var(--preview-border-panel-width) var(--preview-border-style) var(--preview-border);
     font-size: var(--preview-body-size, 10px);
 }
 
