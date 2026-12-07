@@ -105,7 +105,7 @@ try {
     await save('Fixed widths');
     assert.equal(aliasRows()[0].document.values.widths['border-size-02'], '1px');
     await nav.getByRole('button', { name: 'Design', exact: true }).click();
-    await page.getByRole('button', { name: 'Landing page', exact: true }).click();
+    await page.getByRole('tab', { name: 'Landing page', exact: true, selected: true }).waitFor();
     await choose('Color palette'); await choose('Typeface'); await choose('Borders configuration');
     assert.equal(await page.getByRole('button', { name: 'Save design', exact: true }).isEnabled(), true, 'A fixed-width border design needs no sizing selection');
     await page.screenshot({ path: `${artifacts}/design-fixed-borders.png`, fullPage: true });

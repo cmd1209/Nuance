@@ -120,7 +120,7 @@ try {
   await page.goto(base);
   await page.waitForFunction(() => !document.querySelector('[aria-label="View Design"]').disabled);
   await page.getByRole('button', { name: 'View Design', exact: true }).click();
-  await page.getByRole('button', { name: 'Landing page', exact: true }).click();
+  await page.getByRole('tab', { name: 'Landing page', exact: true, selected: true }).waitFor();
   await choose('Color palette'); await choose('Typeface');
   await typeTile.click(); await picker.getByRole('button', { name: 'Advanced', exact: true }).click();
   assert.equal(await picker.getByRole('group', { name: 'Headings', exact: true }).getByLabel('Font size', { exact: true }).locator('option').count(), 1);

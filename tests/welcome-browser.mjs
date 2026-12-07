@@ -157,6 +157,8 @@ try {
     assert.equal(disabled, mask !== 7, `saved ingredient mask ${mask}`);
   }
   await accountPage.getByRole('button', { name: 'View Design', exact: true }).click();
+  assert.equal(await accountPage.getByRole('tab', { name: 'Edit', exact: true }).getAttribute('aria-selected'), 'true');
+  assert.equal(await accountPage.getByRole('tab', { name: 'Landing page', exact: true }).getAttribute('aria-selected'), 'true');
   await startDesign(accountPage);
   await accountPage.getByRole('button', { name: 'Sizing configuration', exact: true }).click();
   await accountPage.getByRole('button', { name: 'Sizing example', exact: true }).waitFor();

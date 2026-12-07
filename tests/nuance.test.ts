@@ -794,7 +794,9 @@ test("Design shares creative tabs and places icon actions and template controls 
   assert.ok(!markup.includes('id="design-form-heading"'));
   assert.match(markup, /id="designs-explore-tab"/);
   assert.match(markup, /id="designs-saved-tab"/);
-  assert.ok(!markup.includes('id="designs-edit-tab"'), "Edit waits for a real draft");
+  assert.match(markup, /id="designs-edit-tab"[^>]*aria-selected="true"/);
+  assert.match(markup, /data-template="landing"/);
+  assert.ok(!markup.match(/id="designs-edit-panel"[^>]*hidden/), "Design opens directly in its landing-page editor");
   assert.ok(!markup.includes('<h2>Preview</h2>'));
   assert.ok(markup.indexOf('class="design-preview-surface"') < markup.indexOf('class="design-preview__toolbar"'));
   assert.match(markup, /aria-label="Design actions"/);

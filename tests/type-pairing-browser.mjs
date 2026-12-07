@@ -120,7 +120,7 @@ try {
   await page.goto(base);
   await page.waitForFunction(() => !document.querySelector('[aria-label="View Design"]').disabled);
   await page.getByRole('button', { name: 'View Design', exact: true }).click();
-  await page.getByRole('button', { name: 'Landing page', exact: true }).click();
+  await page.getByRole('tab', { name: 'Landing page', exact: true, selected: true }).waitFor();
   await choose('Color palette'); await choose('Sizing configuration');
   await choose('Typeface');
   assert.equal(await picker.count(), 0, 'Single-font choices still close immediately');

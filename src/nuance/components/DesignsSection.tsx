@@ -38,8 +38,8 @@ export function DesignsSection({ account, hidden, onSavedColors, onExploreColors
   onSavedColors: () => void; onExploreColors: () => void; onVisit: (section: FoundationSectionId) => void; onSignIn: () => void;
 }) {
   const ownerId = account.user?.id ?? null;
-  const [view, setView] = useState<CreativeView>("explore");
-  const [hasDraft, setHasDraft] = useState(false);
+  const [view, setView] = useState<CreativeView>("edit");
+  const [hasDraft, setHasDraft] = useState(true);
   function changeView(next: CreativeView) {
     setView(next); setNotice("");
     document.getElementById("designs-heading")?.closest("section")?.scrollIntoView({ block: "start", behavior: "instant" });
@@ -94,7 +94,7 @@ export function DesignsSection({ account, hidden, onSavedColors, onExploreColors
   }, [ownerId, account.saved, favorites.saved, studies.saved, savedDocument]);
   useEffect(() => {
     if (previousOwner.current !== ownerId) {
-      operation.current = null; setPicker(null); setBusy(false); setView("explore"); setHasDraft(false); setEditing(null); setTemplate("landing"); setDialog(null); setError(""); setNotice("");
+      operation.current = null; setPicker(null); setBusy(false); setView("edit"); setHasDraft(true); setEditing(null); setTemplate("landing"); setDialog(null); setError(""); setNotice("");
     }
     previousOwner.current = ownerId;
   }, [ownerId]);
