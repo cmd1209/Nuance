@@ -25,6 +25,12 @@
     outline-offset: 4px;
 }
 
+/* Navigation and dialog restoration focus these landmarks for announcement.
+   Keep that focus without drawing a ring around an entire panel or heading. */
+.nuance-app :is(h1, h2, h3, [role="tabpanel"], [role="dialog"], .saved-compositions)[tabindex="-1"]:focus {
+    outline: none;
+}
+
 /* Shared UI heading hierarchy. Components own layout, not heading typography. */
 .nuance-app h1,
 .nuance-app h2,
