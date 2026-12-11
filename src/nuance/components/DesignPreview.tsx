@@ -1,7 +1,7 @@
-import { Select } from "./Select";
+import { resolveDesignSystem } from "../domain/designSystem";
 import { StudyButton, StudyButtonProvider } from "./form/StudyButton";
-import { BUTTON_SIZES, type ButtonSize } from "../domain/buttons";
-import { INTERACTION_STATES, type InteractionState } from "../domain/interactions";
+import { type ButtonVariant, type ButtonSize } from "../domain/buttons";
+import { type InteractionState } from "../domain/interactions";
 import type { DesignColorSettings } from "../domain/designColors";
 import { typographySize, type DesignTypography } from "../domain/designTypography";
 import { useEffect, useState, type ReactNode, type CSSProperties } from "react";
@@ -10,14 +10,12 @@ import type { SavedTypeface } from "../account/typefaceRepository";
 import type { Composition } from "../domain/composition";
 import type { SizingStudy, SpacingStudy, RadiiStudy, BordersStudy, ButtonsStudy, InteractionStudy } from "../domain/formStudies";
 import { typefaceFamily } from "../domain/typefaces";
-import { previewColors, previewSizing, previewRadii, previewBorders, previewInteractions, interactionVariables } from "../domain/designPreview";
+import { interactionVariables } from "../domain/designPreview";
 import { loadSpecimenFont, type FontLoadStatus } from "../typography/fontLoading";
-import { DesignTabs } from "./DesignTabs";
 import "./design-preview.css";
 import "./form/interaction-states.css";
 
 import type { DesignTemplate } from "../domain/designs";
-const templates = [{ value: "landing", label: "Landing page" }, { value: "dashboard", label: "Dashboard" }] as const;
 
 function PreviewAction({ interactive, disabled, children, buttons = false }: { interactive: boolean; disabled: boolean; children: ReactNode; buttons?: boolean }) {
   if (buttons) return <StudyButton interactive={interactive} disabled={disabled}>{children}</StudyButton>;
@@ -66,11 +64,12 @@ function Dashboard({ interactive = false, disabled = false, buttons = false }: {
 
 interface DesignSurfaceProps {
   colorSettings?: DesignColorSettings; typography?: DesignTypography; composition?: Composition; typeface?: SavedTypeface; headingTypeface?: SavedTypeface; sizing?: SizingStudy; spacing?: SpacingStudy; radii?: RadiiStudy; borders?: BordersStudy;
+  onInspectButton?: (variant: ButtonVariant, target: HTMLElement) => void; inspectedVariant?: ButtonVariant | null;
   buttons?: ButtonsStudy; buttonSize?: ButtonSize; loading?: boolean; interactions?: InteractionStudy; state?: InteractionState; active: boolean; template: DesignTemplate;
 }
 
 /** The editor and saved thumbnails render the same snapshot with the same visual rules. */
-export function DesignPreviewSurface({ buttons, buttonSize = "medium", loading = false, interactions, state = "default", colorSettings, typography, composition, typeface, headingTypeface, sizing, spacing, radii, borders, active, template, children, onFontStatus }: DesignSurfaceProps & {
+export function DesignPreviewSurface({ onInspectButton, inspectedVariant, buttons, buttonSize = "medium", loading = false, interactions, state = "default", colorSettings, typography, composition, typeface, headingTypeface, sizing, spacing, radii, borders, active, template, children, onFontStatus }: DesignSurfaceProps & {
   children?: ReactNode; onFontStatus?: (status: FontLoadStatus) => void;
 }) {
   const [fontStatus, setFontStatus] = useState<FontLoadStatus>("idle");
@@ -86,10 +85,11 @@ export function DesignPreviewSurface({ buttons, buttonSize = "medium", loading =
       .then(statuses => { if (!disposed) setFontStatus(statuses.includes("unavailable") ? "unavailable" : "loaded"); });
     return () => { disposed = true; };
   }, [active, font, weight, headingFont, headingWeight]);
-  const colors = previewColors(composition, colorSettings), scale = previewSizing(sizing, spacing), corners = previewRadii(sizing, radii), edges = previewBorders(composition, sizing, borders, colorSettings);
+  const system = resolveDesignSystem({ composition, colorSettings, sizing, spacing, radii, borders, interactions, buttons });
+  const { colors, spacing: scale, radii: corners, borders: edges } = system;
   const bodySize = typographySize(typography?.body, sizing), headingSize = typographySize(typography?.headings, sizing);
   const style = {
-    ...interactionVariables(previewInteractions(composition, colorSettings, interactions?.values)),
+    ...interactionVariables(system.interactions),
     '--preview-body-size': bodySize === undefined ? undefined : `${bodySize}px`,
     '--preview-heading-size': headingSize === undefined ? undefined : `${headingSize}px`,
     '--preview-body-height': typography?.body?.lineHeight, '--preview-heading-height': typography?.headings?.lineHeight,
@@ -106,38 +106,25 @@ export function DesignPreviewSurface({ buttons, buttonSize = "medium", loading =
     fontFamily: font ? typefaceFamily(font) : 'var(--family-sans), sans-serif', fontWeight: weight,
   } as CSSProperties;
   useEffect(() => { onFontStatus?.(fontStatus); }, [fontStatus, onFontStatus]);
-  return <StudyButtonProvider spacing={spacing} buttons={buttons} size={buttonSize} loading={loading} composition={composition} colorSettings={colorSettings} sizing={sizing} radii={radii} borders={borders} interactions={interactions}><div className={`design-preview-surface${interactions || buttons ? " interaction-enabled" : ""}`} style={style} data-state={interactions || buttons ? state : "default"} data-buttons-id={buttons?.id} data-interaction-id={interactions?.id} data-template={template} data-body-font-id={font?.id} data-heading-font-id={headingFont?.id} data-font-status={font ? fontStatus : 'idle'} data-sizing-id={sizing?.id} data-spacing-id={spacing?.id} data-radii-id={radii?.id} data-borders-id={borders?.id}>
+  return <StudyButtonProvider system={system} size={buttonSize} loading={loading} onInspect={onInspectButton} inspectedVariant={inspectedVariant}><div className={`design-preview-surface${interactions || buttons ? " interaction-enabled" : ""}`} style={style} data-state={interactions || buttons ? state : "default"} data-buttons-id={buttons?.id} data-interaction-id={interactions?.id} data-template={template} data-body-font-id={font?.id} data-heading-font-id={headingFont?.id} data-font-status={font ? fontStatus : 'idle'} data-sizing-id={sizing?.id} data-spacing-id={spacing?.id} data-radii-id={radii?.id} data-borders-id={borders?.id}>
     {children ?? (template === "landing" ? <LandingPage buttons={!!buttons} /> : <Dashboard buttons={!!buttons} />)}
   </div></StudyButtonProvider>;
 }
 
-export function DesignPreview({ buttons, interactions, colorSettings, typography, composition, typeface, headingTypeface, sizing, spacing, radii, borders, sizingMessage, active, template, onTemplateChange, actions }: DesignSurfaceProps & {
-  actions?: ReactNode; sizingMessage?: string; onTemplateChange: (template: DesignTemplate) => void;
+export function DesignPreview({ inspecting = false, onInspectButton, inspectedVariant, previewSize = "medium", previewMode = "default", buttons, interactions, colorSettings, typography, composition, typeface, headingTypeface, sizing, spacing, radii, borders, sizingMessage, active, template }: DesignSurfaceProps & {
+  inspecting?: boolean;
+  previewSize?: ButtonSize;
+  previewMode?: InteractionState | "loading";
+  sizingMessage?: string;
 }) {
   const [fontStatus, setFontStatus] = useState<FontLoadStatus>("idle");
 
-  const [previewState, setPreviewState] = useState<InteractionState | "loading">("default");
-  const [buttonSize, setButtonSize] = useState<ButtonSize>("medium");
-  useEffect(() => { setPreviewState("default"); setButtonSize("medium"); }, [interactions?.id, buttons?.id]);
+  const previewState = previewMode, buttonSize = previewSize;
   return <aside className="design-preview" aria-label="Design preview">
-    <DesignPreviewSurface buttons={buttons} buttonSize={buttonSize} loading={previewState === "loading"} interactions={interactions} state={previewState === "loading" ? "default" : previewState} colorSettings={colorSettings} typography={typography} composition={composition} typeface={typeface} headingTypeface={headingTypeface} sizing={sizing} spacing={spacing} radii={radii} borders={borders} active={active} template={template} onFontStatus={setFontStatus}>
+    <DesignPreviewSurface onInspectButton={inspecting && buttons ? onInspectButton : undefined} inspectedVariant={inspectedVariant} buttons={buttons} buttonSize={buttonSize} loading={previewState === "loading"} interactions={interactions} state={previewState === "loading" ? "default" : previewState} colorSettings={colorSettings} typography={typography} composition={composition} typeface={typeface} headingTypeface={headingTypeface} sizing={sizing} spacing={spacing} radii={radii} borders={borders} active={active} template={template} onFontStatus={setFontStatus}>
       <div role="tabpanel" id="design-template-landing-panel" aria-labelledby="design-template-landing-tab" hidden={template !== 'landing'}><LandingPage buttons={!!buttons} interactive={!!interactions || !!buttons} disabled={previewState === 'disabled'} /></div>
       <div role="tabpanel" id="design-template-dashboard-panel" aria-labelledby="design-template-dashboard-tab" hidden={template !== 'dashboard'}><Dashboard buttons={!!buttons} interactive={!!interactions || !!buttons} disabled={previewState === 'disabled'} /></div>
     </DesignPreviewSurface>
-    <footer className="design-preview__toolbar">
-      <DesignTabs label="Preview template" prefix="design-template" value={template} options={templates} onChange={onTemplateChange} />
-      {(interactions || buttons) && <label className="design-preview__state">State
-        <Select aria-label="Interaction preview state" value={previewState} onChange={event => setPreviewState(event.target.value as InteractionState | "loading")}>
-          {INTERACTION_STATES.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}{buttons && <option value="loading">Loading</option>}
-        </Select>
-      </label>}
-      {buttons && <label className="design-preview__state">Size
-        <Select aria-label="Button preview size" value={buttonSize} onChange={event => setButtonSize(event.target.value as ButtonSize)}>
-          {BUTTON_SIZES.map(size => <option key={size} value={size}>{size[0].toUpperCase() + size.slice(1)}</option>)}
-        </Select>
-      </label>}
-      {actions}
-    </footer>
     {sizingMessage && <p className="design-preview__status" role="status">{sizingMessage}</p>}
     {typeface && fontStatus === 'unavailable' && <p className="design-preview__status" role="status">Font unavailable. Showing its fallback family.</p>}
   </aside>;

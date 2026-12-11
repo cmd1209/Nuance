@@ -1,9 +1,15 @@
+import { Select } from "./Select";
+import { DesignExportDialog } from "./DesignExportDialog";
+import { DesignButtonInspector } from "./DesignButtonInspector";
+import { BUTTON_SIZES, type ButtonSize, type ButtonVariant } from "../domain/buttons";
+import { INTERACTION_STATES, type InteractionState } from "../domain/interactions";
+import { createSpacingConfiguration } from "../domain/spacing";
 import { createNoBordersStudy, NO_BORDERS_ID } from "../domain/designDefaults";
 import { DesignColorDialog } from "./DesignColorDialog";
 import { designColorSettingsIssue } from "../domain/designColors";
 import { typographySizingIssue } from "../domain/designTypography";
 import { useEffect, useId, useReducer, useRef, useState } from "react";
-import { Pencil, Plus, HeartPlus, Trash2, PanelsTopLeft, LayoutDashboard, Check } from "lucide-react";
+import { Pencil, Plus, HeartPlus, Trash2, PanelsTopLeft, LayoutDashboard, Check, Download, MousePointer2 } from "lucide-react";
 import type { SavedTypeface } from "../account/typefaceRepository";
 import type { TypefaceSelection } from "../domain/typefaces";
 import { DesignTypefaceDialog } from "./DesignTypefaceDialog";
@@ -11,8 +17,8 @@ import type { TypefaceFavorites } from "../account/useTypefaceFavorites";
 import type { FormStudies } from "../account/useFormStudies";
 import { accountError, type Account } from "../account/useAccount";
 import type { SavedDesigns } from "../account/useSavedDesigns";
-import { MAX_SAVED_DESIGNS, readDesign, type DesignTemplate, type SavedDesign } from "../domain/designs";
-import { formSizingIssues } from "../domain/formStudies";
+import { MAX_SAVED_DESIGNS, readDesign, type DesignTemplate, type DesignDocument, type SavedDesign } from "../domain/designs";
+import { createSizeSpaceStudy, formSizingIssues } from "../domain/formStudies";
 import { newId } from "../domain/composition";
 import { typefaceById } from "../domain/typefaces";
 import { DesignSaveDialog } from "./DesignSaveDialog";
@@ -47,6 +53,23 @@ export function DesignsSection({ account, hidden, onSavedColors, onExploreColors
     setView(next); setNotice("");
     document.getElementById("designs-heading")?.closest("section")?.scrollIntoView({ block: "start", behavior: "instant" });
   }
+  const [inspecting, setInspecting] = useState(true);
+  const [inspectedVariant, setInspectedVariant] = useState<ButtonVariant | null>(null);
+  const [inspectorDirty, setInspectorDirty] = useState(false);
+  const [previewSize, setPreviewSize] = useState<ButtonSize>("medium");
+  const [previewMode, setPreviewMode] = useState<InteractionState | "loading">("default");
+  const inspectedTarget = useRef<HTMLElement | null>(null);
+  function closeInspector() {
+    setInspectedVariant(null); setInspectorDirty(false);
+    if (window.matchMedia("(max-width: 1024px)").matches) changeMobileView("preview");
+    const variant = inspectedVariant;
+    requestAnimationFrame(() => {
+      const previous = inspectedTarget.current;
+      const target = previous?.isConnected && previous.getClientRects().length ? previous
+        : [...(workspace.current?.querySelectorAll<HTMLElement>(`[aria-label="Inspect ${variant} button"]`) ?? [])].find(element => element.getClientRects().length);
+      target?.focus({ preventScroll: true });
+    });
+  }
   const [storedSelection, dispatchSelection] = useReducer(designSelectionReducer, ownerId, createDesignSelection);
   const workspace = useRef<HTMLDivElement>(null);
   const focusEditor = useRef(false);
@@ -59,6 +82,7 @@ export function DesignsSection({ account, hidden, onSavedColors, onExploreColors
   const [template, setTemplate] = useState<DesignTemplate>("landing");
   const ingredientPrefix = useId();
   const [picker, setPicker] = useState<{ owner: string | null; id: string } | null>(null);
+  const [exportDocument, setExportDocument] = useState<DesignDocument | null>(null);
   const [dialog, setDialog] = useState<"save" | "rename" | null>(null);
   const [busy, setBusy] = useState(false), [error, setError] = useState(""), [notice, setNotice] = useState("");
   const operation = useRef<symbol | null>(null), currentOwner = useRef(ownerId), previousOwner = useRef(ownerId);
@@ -75,7 +99,10 @@ export function DesignsSection({ account, hidden, onSavedColors, onExploreColors
   const bodySnapshot = snapshotTypeface(savedDocument?.typeface), headingSnapshot = snapshotTypeface(savedDocument?.headingTypeface);
   const typefaces = withSnapshot(withSnapshot(favorites.saved, headingSnapshot, item => item.id), bodySnapshot, item => item.id);
   const savedForms = savedDocument ? [...studies.saved.filter(item => !savedDocument.forms.some(form => form.id === item.document.id)), ...savedDocument.forms.map(document => ({ document, updatedAt: activeDesign!.updatedAt }))] : studies.saved;
-  const forms = [...savedForms.filter(item => item.document.id !== NO_BORDERS_ID), { document: createNoBordersStudy(), updatedAt: "" }];
+  const sourceForms = savedForms.map(item => item.document.setting === "sizing" && !item.document.values.spacing
+    && !savedDocument?.forms.some(snapshot => snapshot.id === item.document.id)
+    ? { ...item, document: createSizeSpaceStudy(item.document.id, item.document.name, item.document.values, createSpacingConfiguration()) } : item);
+  const forms = [...sourceForms.filter(item => item.document.id !== NO_BORDERS_ID), { document: createNoBordersStudy(), updatedAt: "" }];
   const libraries = { colors, typefaces, forms: forms.map(item => ({ id: item.document.id, setting: item.document.setting })) };
   const selection = reconcileDesignSelection(storedSelection, ownerId, libraries);
   const selectedColor = colors.find(item => item.id === selection.colorId)?.composition;
@@ -94,18 +121,20 @@ export function DesignsSection({ account, hidden, onSavedColors, onExploreColors
   const colorIssue = designColorSettingsIssue(selection.colorSettings, selectedColor);
   const complete = !!(selectedColor && selectedTypeface && selectedForms.length && !sizingIssues.length && !typeProblem && !typographyIssue && !colorIssue);
   const content = complete ? { color: selectedColor!, ...(selection.colorSettings ? { colorSettings: selection.colorSettings } : {}), typeface: selectedTypeface!.selection, ...(selection.pairing && selectedHeadingTypeface ? { headingTypeface: selectedHeadingTypeface.selection } : {}), ...(selection.typography ? { typography: selection.typography } : {}), forms: selectedForms, template } : undefined;
-  const dirty = savedDocument ? JSON.stringify(content) !== JSON.stringify({ color: savedDocument.color, ...(savedDocument.colorSettings ? { colorSettings: savedDocument.colorSettings } : {}), typeface: savedDocument.typeface, ...(savedDocument.headingTypeface ? { headingTypeface: savedDocument.headingTypeface } : {}), ...(savedDocument.typography ? { typography: savedDocument.typography } : {}), forms: savedDocument.forms, template: savedDocument.template })
-    : !!(selection.colorId || selection.typefaceId || selection.pairing || Object.keys(selection.formIds).length || template !== "landing");
+  const dirty = inspectorDirty || (savedDocument ? JSON.stringify(content) !== JSON.stringify({ color: savedDocument.color, ...(savedDocument.colorSettings ? { colorSettings: savedDocument.colorSettings } : {}), typeface: savedDocument.typeface, ...(savedDocument.headingTypeface ? { headingTypeface: savedDocument.headingTypeface } : {}), ...(savedDocument.typography ? { typography: savedDocument.typography } : {}), forms: savedDocument.forms, template: savedDocument.template })
+    : !!(selection.colorId || selection.typefaceId || selection.pairing || Object.keys(selection.formIds).length || template !== "landing"));
   useEffect(() => {
     dispatchSelection({ type: "sync", ownerId, libraries });
   }, [ownerId, account.saved, favorites.saved, studies.saved, savedDocument]);
   useEffect(() => {
     if (previousOwner.current !== ownerId) {
+      setInspectedVariant(null); setInspectorDirty(false); setInspecting(true); setPreviewMode("default"); setPreviewSize("medium");
+      setExportDocument(null);
       operation.current = null; setPicker(null); setBusy(false); setView("edit"); setHasDraft(true); setEditing(null); setTemplate("landing"); setDialog(null); setError(""); setNotice("");
     }
     previousOwner.current = ownerId;
   }, [ownerId]);
-  useEffect(() => { if (hidden || view !== "edit") setPicker(null); if (hidden) setDialog(null); }, [hidden, view]);
+  useEffect(() => { if (hidden || view !== "edit") { setExportDocument(null); setPicker(null); setInspectedVariant(null); } if (hidden) setDialog(null); }, [hidden, view]);
   useEffect(() => {
     if (!hidden && view === "edit" && focusEditor.current) {
       document.getElementById("designs-edit-panel")?.focus({ preventScroll: true });
@@ -114,7 +143,7 @@ export function DesignsSection({ account, hidden, onSavedColors, onExploreColors
   }, [hidden, view, savedDocument, hasDraft]);
   useEffect(() => {
     if (hidden) return;
-    const heading = document.getElementById("designs-heading")?.parentElement;
+    const heading = document.getElementById("designs-heading")?.closest<HTMLElement>(".section-layout__heading");
     const section = heading?.parentElement;
     if (!heading || !section) return;
     // Match Form's measured offset when the shared title and tabs wrap.
@@ -126,18 +155,20 @@ export function DesignsSection({ account, hidden, onSavedColors, onExploreColors
   }, [hidden, hasDraft]);
   function startNew(nextTemplate: DesignTemplate = "landing") {
     if (dirty && !window.confirm("Start a new design and discard your unsaved changes?")) return;
+    setInspectedVariant(null); setInspectorDirty(false); setInspecting(true); setPreviewMode("default"); setPreviewSize("medium");
     setEditing(null); setTemplate(nextTemplate); dispatchSelection({ type: "reset", ownerId }); setHasDraft(true); setMobileView("choose"); focusEditor.current = true; changeView("edit");
   }
   function openDesign(item: SavedDesign) {
     if (!ownerId || busy || dirty && !window.confirm("Open this design and discard your unsaved changes?")) return;
     const document = item.document;
+    setInspectedVariant(null); setInspectorDirty(false); setInspecting(true); setPreviewMode("default"); setPreviewSize("medium");
     setEditing({ owner: ownerId, id: document.id }); setTemplate(document.template); setHasDraft(true); setMobileView("choose"); focusEditor.current = true; changeView("edit");
     dispatchSelection({ type: "restore", selection: { ownerId, colorId: document.color.id, ...(document.colorSettings ? { colorSettings: document.colorSettings } : {}), typefaceId: document.typeface.fontId, ...(document.headingTypeface ? { pairing: true, headingTypefaceId: document.headingTypeface.fontId } : {}),
       ...(document.typography ? { typography: document.typography } : {}), formIds: Object.fromEntries(document.forms.map(form => [form.setting, form.id])) } });
     setNotice("");
   }
   async function save(name: string, asNew: boolean) {
-    if (!ownerId || operation.current || !content && dialog !== "rename") return;
+    if (!ownerId || operation.current || inspectorDirty && dialog !== "rename" || !content && dialog !== "rename") return;
     const owner = ownerId, mode = dialog;
     const marker = Symbol(); operation.current = marker; setBusy(true); setError("");
     try {
@@ -189,13 +220,17 @@ export function DesignsSection({ account, hidden, onSavedColors, onExploreColors
     { id: "landing" as const, label: "Landing page", icon: <PanelsTopLeft size={20} aria-hidden="true" /> },
     { id: "dashboard" as const, label: "Dashboard", icon: <LayoutDashboard size={20} aria-hidden="true" /> },
   ];
+  useEffect(() => { setPreviewMode("default"); setPreviewSize("medium"); }, [selectedInteractions?.id, selectedButtons?.id]);
   const descriptions: Record<CreativeView, string> = {
     explore: "Choose a layout. Make it yours.",
     saved: "Your saved designs.",
     edit: "",
   };
   return <SectionLayout hidden={hidden} title="Design" headingId="designs-heading" notice={notice}
-    description={descriptions[view]} navigation={<SectionNavigation prefix="designs" label="Design views" value={view} hasDraft={hasDraft} onChange={changeView} />}>
+    description={descriptions[view]} headingActions={view === "edit" && <div className="designs-template-controls">
+      <DesignTabs label="Preview template" prefix="design-template" value={template}
+        options={[{ value: "landing", label: "Landing page" }, { value: "dashboard", label: "Dashboard" }]} onChange={setTemplate} />
+    </div>} navigation={<SectionNavigation prefix="designs" label="Design views" value={view} hasDraft={hasDraft} onChange={changeView} />}>
     {designs.loading && <p role="status">Loading saved designs…</p>}
     {designs.error && <div><p role="alert">{designs.error}</p><Button disabled={busy || designs.loading} onClick={() => { void designs.refresh(); }}>Try again</Button></div>}
     <section id="designs-explore-panel" role="tabpanel" aria-labelledby="designs-explore-tab" hidden={view !== "explore"}>
@@ -209,6 +244,7 @@ export function DesignsSection({ account, hidden, onSavedColors, onExploreColors
         renderItem={item => <SavedDesignCard item={item} active={!hidden && view === "saved"} busy={busy}
           onOpen={() => openDesign(item)} onDelete={() => { void remove(item); }} />} />
     </section>
+    {exportDocument && !hidden && <DesignExportDialog document={exportDocument} onClose={() => setExportDocument(null)} />}
     {dialog && !hidden && <DesignSaveDialog current={savedDocument} count={designs.saved.length} mode={dialog} busy={busy} error={error}
       onCancel={() => { if (!busy) setDialog(null); }} onSave={(name, asNew) => { void save(name, asNew); }} />}
     {activeIngredient && !hidden && view === "edit" && (activeIngredient.id === "type"
@@ -221,10 +257,18 @@ export function DesignsSection({ account, hidden, onSavedColors, onExploreColors
     <div ref={workspace} className="designs-workspace" data-mobile-view={mobileView}>
       <div className="designs-workspace__tabs">
         <DesignTabs label="Design workspace" prefix="design-workspace" value={mobileView}
-          options={[{ value: "choose", label: "Choose" }, { value: "preview", label: "Preview" }]} onChange={changeMobileView} />
+          options={[{ value: "choose", label: inspectedVariant ? "Inspect" : "Choose" }, { value: "preview", label: "Preview" }]} onChange={changeMobileView} />
       </div>
       <div className="designs-ingredients" aria-label="Design ingredients" role="tabpanel" id="design-workspace-choose-panel" aria-labelledby="design-workspace-choose-tab">
-        <div className="design-ingredient-grid" aria-label="Choose ingredients">
+        {inspecting && inspectedVariant ? <DesignButtonInspector
+          key={`${ownerId}:${savedDocument?.id ?? "draft"}:${selectedColor?.id ?? "none"}:${JSON.stringify(selection.colorSettings)}`}
+          variant={inspectedVariant} size={previewSize} state={previewMode} busy={busy}
+          sources={{ composition: selectedColor, colorSettings: selection.colorSettings, sizing: selectedSizing, spacing: selectedSpacing, radii: selectedRadii, borders: selectedBorders, buttons: selectedButtons, interactions: selectedInteractions }}
+          sourceNames={{ ...Object.fromEntries(ingredients.map(ingredient => [ingredient.id, ingredient.options.find(option => option.value === ingredient.value)?.label ?? ""])), color: selectedColor ? paletteAttribution(selectedColor) : "" }}
+          onSizeChange={setPreviewSize} onStateChange={setPreviewMode} onClose={closeInspector} onDirtyChange={setInspectorDirty}
+          onChooseSource={id => setPicker({ owner: ownerId, id })}
+          onApply={settings => { if (ownerId && selectedColor) dispatchSelection({ type: "colors", ownerId, id: selectedColor.id, settings }); }} />
+        : <div className="design-ingredient-grid" aria-label="Choose ingredients">
           {ingredients.map(ingredient => {
             const selected = ingredient.id === "type" && typeProblem ? undefined : ingredient.options.find(option => option.value === ingredient.value);
             const summary = ingredient.id === "type" && selection.pairing
@@ -240,16 +284,22 @@ export function DesignsSection({ account, hidden, onSavedColors, onExploreColors
               <span className="design-ingredient-value" id={`${ingredientPrefix}-${ingredient.id}-value`}>{summary}</span>
             </div>;
           })}
-        </div>
-        {colorIssue && <p role="alert">{colorIssue}</p>}
-        {typeProblem && <p role="alert">{typeProblem}</p>}
-        {typographyIssue && <p role="alert">{typographyIssue}</p>}
-        {sizingIssues.map(issue => <p role="alert" key={issue.setting}>{issue.message}</p>)}
-      </div>
-      <div className="designs-preview-panel" role="tabpanel" id="design-workspace-preview-panel" aria-labelledby="design-workspace-preview-tab">
-        <DesignPreview buttons={selectedButtons} interactions={selectedInteractions} active={!hidden && view === "edit"} template={template} onTemplateChange={setTemplate}
-          colorSettings={selection.colorSettings} typography={selection.typography} composition={selectedColor} typeface={selectedTypeface} headingTypeface={selectedHeadingTypeface} sizing={selectedSizing} spacing={selectedSpacing} radii={selectedRadii} borders={selectedBorders} sizingMessage={[typographyIssue, ...sizingIssues.map(issue => issue.message)].filter(Boolean).join(" ")}
-          actions={<>
+        </div>}
+        <div className="designs-settings" role="group" aria-label="Design settings">
+          {!inspectedVariant && (selectedInteractions || selectedButtons) && <label className="design-preview__state">State
+            <Select aria-label="Interaction preview state" value={previewMode} onChange={event => setPreviewMode(event.target.value as InteractionState | "loading")}>
+              {INTERACTION_STATES.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}{selectedButtons && <option value="loading">Loading</option>}
+            </Select>
+          </label>}
+          {!inspectedVariant && selectedButtons && <label className="design-preview__state">Size
+            <Select aria-label="Button preview size" value={previewSize} onChange={event => setPreviewSize(event.target.value as ButtonSize)}>
+              {BUTTON_SIZES.map(size => <option key={size} value={size}>{size[0].toUpperCase() + size.slice(1)}</option>)}
+            </Select>
+          </label>}
+          <div className="designs-settings__actions">
+            <Button className="composition-action design-preview__inspect-toggle" aria-label="Inspect buttons" title={selectedButtons ? "Select a preview button to inspect its style" : "Choose a button family to inspect"}
+              disabled={!selectedButtons} aria-pressed={inspecting} onClick={() => { setInspecting(!inspecting); if (inspecting) closeInspector(); }} leadingIcon={<MousePointer2 size={20} aria-hidden="true" />} />
+
             <div className="composition-actions" role="group" aria-label="Design actions">
               <Button className="composition-action" disabled={busy} aria-label="New design" title="New design" onClick={() => startNew()} leadingIcon={<Plus size={20} aria-hidden="true" />} />
               {savedDocument && <>
@@ -257,11 +307,33 @@ export function DesignsSection({ account, hidden, onSavedColors, onExploreColors
                 <Button className="composition-action" disabled={busy} aria-label="Delete design" title="Delete design" onClick={() => { void remove(); }} leadingIcon={<Trash2 size={20} aria-hidden="true" />} />
               </>}
               <Button className="composition-action" aria-label="Save design" title={!savedDocument && designs.saved.length >= MAX_SAVED_DESIGNS ? "Delete a design in Saved to make room." : "Save design"}
-                disabled={!complete || busy || designs.loading || !!designs.error || !savedDocument && designs.saved.length >= MAX_SAVED_DESIGNS} aria-busy={busy}
+                disabled={inspectorDirty || !complete || busy || designs.loading || !!designs.error || !savedDocument && designs.saved.length >= MAX_SAVED_DESIGNS} aria-busy={busy}
                 onClick={() => { setError(""); setDialog("save"); }} leadingIcon={<HeartPlus size={20} aria-hidden="true" />} />
+              <Button className="composition-action" aria-label="Export design" title={inspectorDirty ? "Apply inspector colors before exporting" : "Export design"}
+                disabled={inspectorDirty || !complete || busy} leadingIcon={<Download size={20} aria-hidden="true" />}
+                onClick={() => {
+                  if (content && !inspectorDirty) setExportDocument(readDesign({ schemaVersion: 1, id: savedDocument?.id ?? newId(), name: savedDocument?.name ?? "Untitled design", ...content }));
+                }} />
             </div>
-          </>} />
-        {designs.saved.length >= MAX_SAVED_DESIGNS && <p className="design-preview__status">All four slots are in use. Update a saved design or delete one in Saved to make room.</p>}
+
+          </div>
+          {inspecting && selectedButtons && !inspectedVariant && <p className="design-preview__status">Select a button to inspect.</p>}
+          {designs.saved.length >= MAX_SAVED_DESIGNS && <p className="design-preview__status">All four slots are in use. Update a saved design or delete one in Saved to make room.</p>}
+        </div>
+        {colorIssue && <p role="alert">{colorIssue}</p>}
+        {typeProblem && <p role="alert">{typeProblem}</p>}
+        {typographyIssue && <p role="alert">{typographyIssue}</p>}
+        {sizingIssues.map(issue => <p role="alert" key={issue.setting}>{issue.message}</p>)}
+      </div>
+      <div className="designs-preview-panel" role="tabpanel" id="design-workspace-preview-panel" aria-labelledby="design-workspace-preview-tab">
+        <DesignPreview inspecting={inspecting} inspectedVariant={inspectedVariant} previewSize={previewSize} previewMode={previewMode}
+          onInspectButton={(variant, target) => {
+            inspectedTarget.current = target; setInspectedVariant(variant);
+            if (window.matchMedia("(max-width: 1024px)").matches) changeMobileView("choose");
+          }}
+          buttons={selectedButtons} interactions={selectedInteractions} active={!hidden && view === "edit"} template={template}
+          colorSettings={selection.colorSettings} typography={selection.typography} composition={selectedColor} typeface={selectedTypeface} headingTypeface={selectedHeadingTypeface} sizing={selectedSizing} spacing={selectedSpacing} radii={selectedRadii} borders={selectedBorders} sizingMessage={[typographyIssue, ...sizingIssues.map(issue => issue.message)].filter(Boolean).join(" ")}
+        />
       </div>
     </div>
     </section>

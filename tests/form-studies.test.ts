@@ -187,7 +187,7 @@ test("borders preserve fixed widths, sizing references, line styles and palette 
   assert.equal(resolveBorders(borders.values, []).values!["border-size-01"], 1);
   assert.equal(previewBorders(undefined, undefined, borders).control, 1);
   const linked = createBordersStudy(id, "Linked", { widths: { ...original.widths, "border-size-02": "size-8", "border-size-03": "none" }, style: "dashed", colorRole: "accent" });
-  assert.match(formSizingIssues([linked])[0].message, /sizing study/);
+  assert.match(formSizingIssues([linked])[0].message, /Size & Space system/);
   const short = createSizingStudy(id, "Short", { ...createSizingConfiguration(), steps: 6 });
   assert.match(formSizingIssues([short, linked])[0].message, /size-8/);
   for (const maxSize of [128, 4096]) {

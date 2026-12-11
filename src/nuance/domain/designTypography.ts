@@ -34,8 +34,8 @@ export function readDesignTypography(raw: unknown, body: TypefaceSelection, head
 
 export function typographySizingIssue(typography?: DesignTypography, sizing?: SizingStudy): string {
   const missing = [...new Set(Object.values(typography ?? {}).flatMap(style => style.sizeToken && !sizing?.resolvedTokens.some(token => token.name === style.sizeToken && token.value > 0) ? [style.sizeToken] : []))];
-  return !missing.length ? "" : !sizing ? "Choose a sizing study to apply the font-size mappings in Type."
-    : `The selected sizing study has no ${missing.join(", ")} used by Type. Choose another study or edit the font-size mappings.`;
+  return !missing.length ? "" : !sizing ? "Choose a Size & Space system to apply the font-size mappings in Type."
+    : `The selected Size & Space system has no ${missing.join(", ")} used by Type. Choose another study or edit the font-size mappings.`;
 }
 
 export function typographySize(style?: TypographyStyle, sizing?: SizingStudy): number | undefined {

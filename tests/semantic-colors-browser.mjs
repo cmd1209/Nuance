@@ -142,10 +142,16 @@ try {
   }
   const initialBackground = await style('--preview-bg');
   await colorTile.click();
-  await dialog.getByLabel('Palette', { exact: true }).selectOption(composition.id);
+  assert.equal(await dialog.getByRole('group', { name: 'Saved palettes', exact: true }).locator('button').count(), palettes.length);
+  await page.screenshot({path: `${artifacts}/palette-grid-initial.png`});
+  await dialog.locator(`[data-palette-option="${composition.id}"]`).focus();
+  await page.keyboard.press('Enter');
+  assert.equal(await dialog.locator('[data-palette-option][aria-pressed="true"]').count(), 1);
   const color = composition.colors[0];
   const background = domain.colorSpectrum(color.hex).shades.find(shade => shade.step === 100).hex;
   await mapRole('Background', value(color.id, 100));
+  await dialog.locator(`[data-palette-option="${composition.id}"]`).click();
+  assert.match(await dialog.getByRole('button', { name: 'Background', exact: true }).getAttribute('title'), / · 100 · /, 'Clicking the selected palette preserves draft mappings');
   await mapRole('Surface', value(color.id, 200));
   await mapRole('Text', JSON.stringify({ fixed: '#000000' }));
   await mapRole('Accent', value(color.id, 'original'));
@@ -153,15 +159,15 @@ try {
   await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
   assert.equal(await colorTile.getAttribute('data-selected'), 'false');
   await colorTile.click();
-  assert.equal(await dialog.getByLabel('Palette', { exact: true }).inputValue(), '');
-  await dialog.getByLabel('Palette', { exact: true }).selectOption(composition.id);
+  assert.equal(await dialog.locator('[data-palette-option][aria-pressed="true"]').count(), 0);
+  await dialog.locator(`[data-palette-option=\"${composition.id}\"]`).click();
   await mapRole('Background', value(color.id, 100));
   await mapRole('Surface', value(color.id, 200));
   await mapRole('Text', JSON.stringify({ fixed: '#000000' }));
   await mapRole('Accent', value(color.id, 'original'));
   await mapRole('Border', value(color.id, 300));
   await mapRole('Text on accent', JSON.stringify({ fixed: '#FFFFFF' }));
-  assert.equal(await dialog.getByRole('combobox').count(), 1, 'Only the palette uses a native dropdown');
+  assert.equal(await dialog.getByRole('combobox').count(), 0, 'Palette and role choices are visual controls');
   await dialog.getByRole('button', { name: 'Background', exact: true }).click();
   await dialog.getByRole('button', { name: 'Surface', exact: true }).click();
   assert.equal(await dialog.locator('.design-color-picker').count(), 1, 'Only one role picker opens at a time');
@@ -199,7 +205,7 @@ try {
     assert.equal(await style('--preview-border'), borderColor);
   }
   await colorTile.click();
-  await dialog.getByLabel('Palette', { exact: true }).selectOption(palettes[1].id);
+  await dialog.locator(`[data-palette-option=\"${palettes[1].id}\"]`).click();
   assert.match(await dialog.getByRole('button', { name: 'Background', exact: true }).getAttribute('title'), /^Automatic/, 'Changing palette resets draft references');
   await dialog.press('Escape');
   assert.equal(await style('--preview-bg'), background);
@@ -210,7 +216,7 @@ try {
   await dialog.getByRole('button', { name: 'Reset mappings', exact: true }).click();
   assert.match(await dialog.getByRole('button', { name: 'Background', exact: true }).getAttribute('title'), /^Automatic/);
   await dialog.press('Escape');
-  await choose('Typeface'); await choose('Sizing configuration');
+  await choose('Typeface'); await choose('Size & Space configuration');
   await page.getByRole('button', { name: 'Save design', exact: true }).click();
   const save = page.getByRole('dialog', { name: 'Save design', exact: true });
   await save.getByLabel('Name', { exact: true }).fill('Semantic colors');

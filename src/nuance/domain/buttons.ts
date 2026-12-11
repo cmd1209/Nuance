@@ -1,5 +1,5 @@
-import { resolveSpacing, type SpacingConfiguration, type SpacingRole } from "./spacing";
-export const BUTTONS_GENERATOR_VERSION = "buttons-v1";
+import { SPACING_ROLES, resolveSpacing, type SpacingConfiguration, type SpacingRole } from "./spacing";
+export const BUTTONS_GENERATOR_VERSION = "buttons-v2";
 export const BUTTON_SIZES = ["small", "medium", "large"] as const;
 export type ButtonSize = typeof BUTTON_SIZES[number];
 export const BUTTON_VARIANTS = ["primary", "secondary", "outline", "ghost", "link"] as const;
@@ -19,6 +19,29 @@ export const BUTTON_SPACING: Record<ButtonSize, Record<"paddingX" | "paddingY" |
   medium: { paddingX: "padding-card", paddingY: "gap-size-02", gap: "gap-size-01" },
   large: { paddingX: "padding-section", paddingY: "gap-size-02", gap: "gap-size-02" },
 };
+export const isButtonSpacingMetric = (metric: ButtonMetric): metric is "paddingX" | "paddingY" | "gap" => ["paddingX", "paddingY", "gap"].includes(metric);
+export const isSpacingReference = (reference: string): reference is SpacingRole => SPACING_ROLES.some(role => role.id === reference);
+
+/** Expand the old family-wide link into independent references before editing any field. */
+export function buttonReferences(configuration: ButtonsConfiguration): ButtonsConfiguration {
+  const sizes = structuredClone(configuration.sizes);
+  if (configuration.spacing) for (const size of BUTTON_SIZES) Object.assign(sizes[size], BUTTON_SPACING[size]);
+  return { sizes };
+}
+
+/** New button families start on the selected scale; existing saved families are never snapped implicitly. */
+export function tokenButtonConfiguration(configuration: ButtonsConfiguration, tokens: readonly { name: string; value: number }[]): ButtonsConfiguration {
+  const result = buttonReferences({ ...configuration, spacing: true });
+  for (const size of BUTTON_SIZES) for (const metric of ["height", "fontSize"] as const) {
+    const reference = configuration.sizes[size][metric];
+    const target = pixels(reference) ?? tokens.find(token => token.name === reference)?.value ?? (metric === "height" ? 44 : 14);
+    const candidates = tokens.filter(token => metric !== "fontSize" || token.value > 0);
+    const nearest = [...candidates].sort((a, b) => Math.abs(a.value - target) - Math.abs(b.value - target) || b.value - a.value)[0];
+    if (nearest) result.sizes[size][metric] = nearest.name;
+  }
+  return result;
+}
+
 const pixels = (value: string) => {
   const number = /^(0|[1-9]\d{0,3})px$/.test(value) ? Number(value.slice(0, -2)) : undefined;
   return number !== undefined && number <= 4096 ? number : undefined;
@@ -41,7 +64,7 @@ export function readButtonsConfiguration(raw: unknown): ButtonsConfiguration {
     if (!fields || typeof fields !== "object" || Array.isArray(fields) || Object.keys(fields).length !== BUTTON_METRICS.length) return invalid();
     for (const { id } of BUTTON_METRICS) {
       const value = (fields as Record<string, unknown>)[id];
-      if (typeof value !== "string" || (!/^size-([0-9]|1[0-2])$/.test(value) && pixels(value) === undefined)
+      if (typeof value !== "string" || (!/^size-([0-9]|1[0-2])$/.test(value) && pixels(value) === undefined && !(isButtonSpacingMetric(id) && isSpacingReference(value)))
         || (id === "fontSize" && pixels(value) === 0)) return invalid();
       result.sizes[size][id] = value;
     }
@@ -52,13 +75,15 @@ export function readButtonsConfiguration(raw: unknown): ButtonsConfiguration {
 /** Fixed values need no scale; selected tokens resolve exactly against the design's sizing study. */
 export function resolveButtons(configuration: ButtonsConfiguration, tokens: readonly { name: string; value: number }[], spacing?: SpacingConfiguration) {
   const missing = new Set<string>();
-  const inherited = configuration.spacing && spacing ? resolveSpacing(spacing, tokens) : null;
-  if (configuration.spacing) {
+  const linked = configuration.spacing || BUTTON_SIZES.some(size => BUTTON_METRICS.some(({ id }) => isSpacingReference(configuration.sizes[size][id])));
+  const inherited = linked && spacing ? resolveSpacing(spacing, tokens) : null;
+  if (linked) {
     if (!spacing) missing.add("Spacing");
     inherited?.missing.forEach(reference => missing.add(reference));
   }
   const sizes = Object.fromEntries(BUTTON_SIZES.map(size => [size, Object.fromEntries(BUTTON_METRICS.map(({ id }) => {
-    const role = configuration.spacing && (id === "paddingX" || id === "paddingY" || id === "gap") ? BUTTON_SPACING[size][id] : undefined;
+    const stored = configuration.sizes[size][id];
+    const role = configuration.spacing && isButtonSpacingMetric(id) ? BUTTON_SPACING[size][id] : isSpacingReference(stored) ? stored : undefined;
     const reference = role ? spacing?.[role] ?? role : configuration.sizes[size][id];
     const value = role ? inherited?.values?.[role] : pixels(reference) ?? tokens.find(token => token.name === reference)?.value;
     if (value === undefined || id === "fontSize" && value <= 0) missing.add(reference);

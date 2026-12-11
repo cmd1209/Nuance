@@ -18,7 +18,7 @@ export function DesignTypographyAdvanced({ value, body, heading, sizing, onChang
     onChange(result);
   }
   return <div className="design-type-advanced">
-    {!sizing && <p>Choose Sizing to use font-size tokens.</p>}
+    {!sizing && <p>Choose Size & Space to use font-size tokens.</p>}
     <div className="design-type-advanced__roles">
       {(["headings", "body"] as const).map(role => {
         const font = role === "headings" ? heading : body;

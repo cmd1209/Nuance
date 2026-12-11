@@ -1,0 +1,115 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { editorComposition, historicalComposition, WADA_PALETTES } from "../src/nuance/domain/wada";
+import { readDesign } from "../src/nuance/domain/designs";
+import { selectTypeface } from "../src/nuance/domain/typefaces";
+import { createSizingConfiguration } from "../src/nuance/domain/sizing";
+import { createSpacingConfiguration } from "../src/nuance/domain/spacing";
+import { createSizeSpaceStudy, createButtonsStudy, createRadiiStudy, createInteractionStudy, createSizingStudy, createSpacingStudy } from "../src/nuance/domain/formStudies";
+import { createButtonsConfiguration, tokenButtonConfiguration } from "../src/nuance/domain/buttons";
+import { createRadiiConfiguration } from "../src/nuance/domain/radii";
+import { createInteractionConfiguration } from "../src/nuance/domain/interactions";
+import { createNoBordersStudy } from "../src/nuance/domain/designDefaults";
+import { COLOR_SPECTRUM_VERSION, colorSpectrum } from "../src/nuance/domain/colorSpectrum";
+import { resolveDesignSystem } from "../src/nuance/domain/designSystem";
+import { createDesignExportModel, validateExportModel } from "../src/nuance/export/designModel";
+import { createExportFiles, exportTokensJson, exportTailwindCss, exportTokensCss, exportButtonsCss } from "../src/nuance/export/designFormats";
+import { zipTextFiles } from "../src/nuance/export/zip";
+import { prepareDesignDownload } from "../src/nuance/export/designDownload";
+
+function fixture() {
+  const sizing = createSizeSpaceStudy(crypto.randomUUID(), "Rhythm", createSizingConfiguration(), createSpacingConfiguration());
+  const config = tokenButtonConfiguration(createButtonsConfiguration(), sizing.resolvedTokens);
+  config.sizes.medium.paddingX = "23px";
+  const buttons = createButtonsStudy(crypto.randomUUID(), "Buttons", config);
+  const color = editorComposition(historicalComposition(WADA_PALETTES[0]));
+  return readDesign({ schemaVersion: 1, id: crypto.randomUUID(), name: "My / Studio ✦", template: "landing", color,
+    typeface: selectTypeface("google-fonts:inter"), headingTypeface: selectTypeface("google-fonts:arvo"),
+    typography: { body: { weight: 500, sizeToken: "size-3", lineHeight: 1.6, letterSpacing: 0.02 }, headings: { weight: 700, sizeToken: "size-6" } },
+    colorSettings: { spectrumVersion: COLOR_SPECTRUM_VERSION, roles: { accent: { colorId: color.colors[0].id, step: "original" }, secondary: { colorId: color.colors[1].id, step: 200 }, onSecondary: { fixed: "#000000" } } },
+    forms: [sizing, buttons, createNoBordersStudy(), createRadiiStudy(crypto.randomUUID(), "Pills", { ...createRadiiConfiguration(), "radius-size-01": "pill" }), createInteractionStudy(crypto.randomUUID(), "States", createInteractionConfiguration())] });
+}
+
+test("all export adapters share exact resolved values and preserve semantic/token references", () => {
+  const design = fixture(), before = JSON.stringify(design), model = createDesignExportModel(design);
+  const sizing = design.forms.find(form => form.setting === "sizing")!;
+  const system = resolveDesignSystem({ composition: design.color, colorSettings: design.colorSettings, sizing, buttons: design.forms.find(form => form.setting === "buttons"), radii: design.forms.find(form => form.setting === "radii"), borders: design.forms.find(form => form.setting === "borders"), interactions: design.forms.find(form => form.setting === "interaction-states") });
+  const byPath = new Map(model.tokens.map(token => [token.path, token]));
+  assert.equal(byPath.get("button.size.medium.padding-x")!.value, 23);
+  assert.equal(byPath.get("button.size.medium.padding-x")!.alias, undefined);
+  assert.equal(byPath.get("button.size.medium.gap")!.alias, "space.gap-size-01");
+  assert.equal(byPath.get("space.gap-size-01")!.alias, "size.size-1");
+  assert.equal(byPath.get("button.variant.primary.fill")!.alias, "color.accent");
+  assert.equal(byPath.get("color.accent")!.alias, "palette.color-1.original");
+  assert.equal(byPath.get("radius.control")!.value, 999);
+  assert.equal(byPath.get("button.variant.outline.border-width")!.value, 0);
+  assert.equal(byPath.get("type.body.size")!.alias, "size.size-3");
+  for (const [variant, values] of Object.entries(system.variants)) {
+    assert.equal(byPath.get(`button.variant.${variant}.hover`)!.value, values.hover);
+    assert.equal(byPath.get(`button.variant.${variant}.pressed`)!.value, values.active);
+  }
+  assert.equal(JSON.stringify(design), before);
+  assert.deepEqual(readDesign(JSON.parse(createExportFiles(model, "project")[0].content)), design);
+  assert.equal(model.fonts.length, 2);
+  assert.ok(model.fonts.every(font => font.url.startsWith("https://") && !font.url.includes("/fonts/google/")));
+  const css = exportTokensCss(model);
+  assert.match(css, /--nuance-button-size-medium-gap: var\(--nuance-space-gap-size-01\)/);
+  assert.match(css, /--nuance-type-body-tracking: 0.02em/);
+  assert.match(exportTailwindCss(model), /@theme inline/);
+  assert.match(exportTailwindCss(model), /--spacing-nuance-size-1: var\(--nuance-size-size-1\)/);
+  assert.match(exportButtonsCss(model), /nuance-button--small/);
+  assert.match(exportButtonsCss(model), /aria-busy="true"/);
+});
+
+test("DTCG output uses typed values, exact source tones and valid alias paths", () => {
+  const model = createDesignExportModel(fixture()), json = JSON.parse(exportTokensJson(model));
+  const read = (path: string) => path.split(".").reduce((value, part) => value[part], json);
+  for (const token of model.tokens) {
+    const output = read(token.path);
+    assert.equal(output.$type, token.type);
+    if (token.alias) assert.equal(output.$value, `{${token.alias}}`);
+    else if (token.type === "dimension") assert.deepEqual(output.$value, { value: token.value, unit: "px" });
+    else if (token.type === "color") {
+      assert.equal(output.$value.colorSpace, "srgb");
+      assert.equal(output.$value.components.length, 3);
+      assert.ok(output.$value.components.every((value: number) => value >= 0 && value <= 1));
+    }
+  }
+  assert.equal(read("color.transparent").$value.alpha, 0);
+  const anchor = colorSpectrum(model.design.color.colors[0].hex).originalStep;
+  assert.equal(read(`palette.color-1.${anchor}`).$value, "{palette.color-1.original}");
+  assert.equal(read("type.body.tracking").$type, "number", "em tracking is a multiplier, not an invalid DTCG dimension unit");
+  const invalid = structuredClone(model);
+  invalid.tokens[0].alias = invalid.tokens[0].path;
+  assert.throws(() => validateExportModel(invalid));
+});
+
+test("legacy designs and unset components export without inventing typography or button families", () => {
+  const design = fixture(), sizing = createSizingStudy(crypto.randomUUID(), "Old scale", createSizingConfiguration());
+  const spacing = createSpacingStudy(crypto.randomUUID(), "Old gaps", { ...createSpacingConfiguration(), "padding-card": "size-6" });
+  const legacy = readDesign({ ...design, typography: undefined, forms: [sizing, spacing] });
+  const model = createDesignExportModel(legacy);
+  assert.equal(model.tokens.find(token => token.path === "space.padding-card")!.value, sizing.resolvedTokens[6].value);
+  assert.equal(model.tokens.some(token => token.path === "type.body.size"), false);
+  assert.equal(model.tokens.some(token => token.path.startsWith("button.")), false);
+  assert.equal(createExportFiles(model, "css").some(file => file.name === "buttons.css"), false);
+  assert.ok(createExportFiles(model, "css").find(file => file.name === "README.md")!.content.includes("No Buttons family"));
+  assert.throws(() => createDesignExportModel({ ...design, forms: [] }));
+});
+
+test("download names are safe, JSON stays portable and ZIP packages are deterministic UTF-8 archives", async () => {
+  const design = fixture(), model = createDesignExportModel(design);
+  const project = prepareDesignDownload(design, "project");
+  assert.equal(project.name, "nuance-my-studio.nuance.json");
+  assert.deepEqual(readDesign(JSON.parse(await project.blob.text())), design);
+  const files = createExportFiles(model, "tailwind"), zipped = zipTextFiles(files);
+  assert.deepEqual(zipped, zipTextFiles(files));
+  const view = new DataView(zipped.buffer);
+  assert.equal(view.getUint32(0, true), 0x04034b50);
+  assert.equal(view.getUint32(zipped.length - 22, true), 0x06054b50);
+  assert.equal(view.getUint16(zipped.length - 14, true), files.length);
+  assert.throws(() => zipTextFiles([{ name: "../unsafe.css", content: "" }]));
+  assert.throws(() => prepareDesignDownload(design, "unknown" as never));
+  const escaped = exportTokensCss(createDesignExportModel({ ...design, name: "*/ body { color: red } /*" }));
+  assert.ok(escaped.startsWith("/* * / body"), "names cannot break out of a generated CSS comment");
+});

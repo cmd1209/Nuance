@@ -7,8 +7,8 @@ import { Button } from "./Button";
 export interface DesignColorFamily { id: string; name: string; spectrum: ReturnType<typeof colorSpectrum> }
 
 /** One inline visual picker replaces the long list of every family and HEX value. */
-export function DesignColorRolePicker({ triggerId, label, hex, reference, families, open, familyId, onToggle, onFamilyChange, onChange, onDismiss }: {
-  triggerId: string; label: string; hex: string; reference?: DesignColorReference; families: readonly DesignColorFamily[];
+export function DesignColorRolePicker({ triggerId, label, hex, reference, roleDescription, families, open, familyId, onToggle, onFamilyChange, onChange, onDismiss }: {
+  roleDescription?: string; triggerId: string; label: string; hex: string; reference?: DesignColorReference; families: readonly DesignColorFamily[];
   open: boolean; familyId: string; onToggle: () => void; onFamilyChange: (id: string) => void;
   onChange: (reference?: DesignColorReference) => void; onDismiss: () => void;
 }) {
@@ -18,7 +18,7 @@ export function DesignColorRolePicker({ triggerId, label, hex, reference, famili
   const step = reference && "step" in reference ? reference.step === "original" ? source?.spectrum.originalStep : reference.step : undefined;
   const name = !reference ? "Automatic" : "fixed" in reference ? reference.fixed === "#FFFFFF" ? "White" : "Black" : source?.name ?? "Unavailable";
   const original = !!source && step === source.spectrum.originalStep;
-  const description = `${name}${step ? ` · ${step}` : ""}${original ? " · Original" : ""} · ${hex}`;
+  const description = `${roleDescription ? `${roleDescription} · ` : ""}${name}${step ? ` · ${step}` : ""}${original ? " · Original" : ""} · ${hex}`;
   function moveFocus(event: KeyboardEvent<HTMLDivElement>) {
     if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
     const buttons = [...event.currentTarget.querySelectorAll<HTMLButtonElement>("button")];

@@ -1,6 +1,6 @@
-# Form sizing studies
+# Size & Space
 
-Form → Sizing retains the original three-point monotone cubic curve. The editor adds 1/2/4px output precision, 6–12 positive steps, movable horizontal knot positions, and proportional specimens in the token table. Zero is always a separate token. Sizing values feed the Spacing and Design previews; Nuance's own interface uses the shared product tokens.
+Form → Size & Space combines the sizing curve and spacing assignments in one saved component. The editor shows the curve controls and generated token table directly, without an Advanced pane, spacing assignment controls or a separate sample. Spacing assignments remain part of the saved system and resolve automatically from the scale. Existing assignments are retained; reducing the step count moves references to removed steps onto the last available step. Design has one Size & Space selector; Buttons inherit its assignments, and radii, borders and typography reference its scale. Nuance's own interface remains on the shared product tokens.
 
 ## Continuous curve and resolved tokens
 
@@ -17,15 +17,23 @@ A feasible maximum is an integer multiple of precision, at least `steps × preci
 `domain/formStudies.ts` defines a generic, versioned Form study envelope. Sizing documents contain:
 
 - `schemaVersion: 1`, UUID, setting, and study name (1–80 characters).
-- `generatorVersion: "monotone-cubic-v1"`.
-- Source configuration in `values`.
+- `generatorVersion: "size-space-v1"` (legacy `monotone-cubic-v1` remains readable).
+- Curve configuration and a `spacing` mapping object in `values`.
 - The exact generated `resolvedTokens`.
 
-Readers validate the source, supported versions, and an exact reproduction of stored tokens. Loading creates independent arrays, so editing cannot mutate saved data. Other Form tools can reuse the envelope and account storage while adding their own generator readers.
+Readers validate the source, supported versions, an exact reproduction of stored tokens, and that every spacing assignment belongs to the same scale. Loading creates independent arrays, so editing cannot mutate saved data. Other Form tools can reuse the envelope and account storage while adding their own generator readers.
 
 `account/formStudyRepository.ts` and `useFormStudies.ts` load and mutate records independently of Color and Type. Owner and request-generation guards prevent late results from a previous account becoming visible. Failed writes refresh the library so a quota filled in another tab can offer replacement. Account changes clear the private draft. View and main-navigation changes retain working settings. Opening another saved study asks before replacing dirty work.
 
-Saving opens a compact native dialog. An existing study updates its identity; “Save as a new study” allocates another slot. At two slots, the dialog requires an explicit replacement target and labels the action “Replace study.” Replacement updates the chosen record atomically. Saved components use two category columns with compact icon-and-name items and Edit/Delete controls. The edit icon opens the study; change its name in the save dialog when updating it. Curve previews and empty placeholder slots are omitted. Reset restores the current study's loaded settings, or the initial curve for a new draft.
+Saving opens a compact native dialog. An existing study updates its identity; “Save as a new study” allocates another slot. At two slots, the dialog requires an explicit replacement target and labels the action “Replace study.” Replacement updates the chosen record atomically. Saved components use two category columns with compact icon-and-name items and Edit/Delete controls. Clicking a saved component opens the study; change its name in the save dialog when updating it. Curve previews and empty placeholder slots are omitted. Reset restores the current study's loaded settings, or the initial curve for a new draft.
+
+## Existing data
+
+The combined document retains the `sizing` setting, UUID and two-slot quota. Updating an old sizing study saves its curve and spacing assignments together. Standalone spacing records remain intact for compatibility with historical design snapshots. No automatic pairing or deletion of old records occurs.
+
+Legacy saved designs retain their separate scale and spacing snapshots and render exactly as before. Selecting a Size & Space system replaces both inputs; saved combined designs snapshot one document. New designs can use older sizing sources with default spacing assignments until those sources are updated in Form. Snapshot documents continue to take precedence over later library edits.
+
+No new SQL migration is required for this combination; the existing Form document column stores the extended format.
 
 ## Database deployment
 
@@ -71,3 +79,10 @@ Form → Borders defines `border-size-01`, `border-size-02` and `border-size-03`
 Border documents use `setting: "borders"`, generator `sizing-borders-v1`, `values: { widths, style, colorRole }` and empty `resolvedTokens`. Readers validate widths and whitelist style/color roles. Existing Form tables, owner policies and two-slot quotas already support Borders, so no migration is required. Border drafts, reset baselines, editing IDs and preview sizing sources are independent of the other Form tools. Design snapshots border settings and restores them in full previews and saved-card miniatures. Referenced sizing steps must exist in the design's selected Sizing study; the application reports missing steps and prevents saving incomplete combinations.
 
 Run `NUANCE_ALIAS_TOOL=borders NUANCE_BASE_URL=http://127.0.0.1:5178 NUANCE_PLAYWRIGHT_MODULE=/private/tmp/nuance-welcome-browser/node_modules/playwright/index.mjs node tests/spacing-browser.mjs` to check fixed-width schemes without Sizing, line styles, token widths, missing steps, independent quotas, persistence, palette roles, both templates and combined saved snapshots after source deletion. Artifacts are written to `/private/tmp/nuance-borders-review`.
+
+
+## Button token fields
+
+New button families start with token references from the selected Size & Space system. Padding and gaps keep semantic spacing references; each metric offers token choices followed by Override, which opens a whole-pixel input (0–4096px, or at least 1px for labels). The adjacent reset action returns that field to a token. Overrides are independent per size and metric, so one pixel value does not detach the remaining fields from spacing. Existing pixel-based families retain their values.
+
+New button documents use `buttons-v2`; readers still accept `buttons-v1` and its family-wide spacing link. Editing a legacy linked field expands it into equivalent independent spacing references. Saved designs snapshot those references and resolve them against their own saved Size & Space document. No SQL change is required. `tests/button-tokens-browser.mjs` verifies the token menus, input validation, focus, independent overrides, size/source changes and saved snapshots.

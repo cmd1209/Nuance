@@ -189,15 +189,13 @@ try {
   async function choose(control, index) {
     await control.click();
     if (await chooser.locator('.design-color-controls').count()) {
-      const palette = chooser.getByLabel('Palette', { exact: true });
-      const id = await palette.locator('option').nth(index + 1).getAttribute('value');
-      await palette.selectOption(id);
+      await chooser.locator('[data-palette-option]').nth(index).click();
       await chooser.getByRole('button', { name: 'Apply', exact: true }).click();
     } else await chooser.locator('[data-ingredient-option]').nth(index).click();
     await chooser.waitFor({ state: 'detached' });
   }
   await colorChoices.click();
-  assert.equal(await chooser.getByLabel('Palette', { exact: true }).locator('option').count(), 9);
+  assert.equal(await chooser.locator('[data-palette-option]').count(), 8);
   await accountPage.screenshot({ path: join(artifacts, 'design-palette-modal.png'), fullPage: true });
   await chooser.press('Escape');
   assert.ok(await colorChoices.evaluate(n => n === document.activeElement));
@@ -206,7 +204,7 @@ try {
   await choose(colorChoices, 1);
   assert.notEqual(await accountPage.locator('.designs-preview-panel .design-preview-surface').evaluate(n => n.style.getPropertyValue('--preview-bg')), firstPreviewBackground);
   await colorChoices.press('Enter');
-  await chooser.getByLabel('Palette', { exact: true }).selectOption(colors[2].id);
+  await chooser.locator(`[data-palette-option=\"${colors[2].id}\"]`).click();
   await chooser.getByRole('button', { name: 'Apply', exact: true }).press('Enter');
   assert.equal(await colorChoices.getAttribute('data-value'), colors[2].id);
   await typeChoices.press('Space');

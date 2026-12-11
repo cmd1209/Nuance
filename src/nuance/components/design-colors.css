@@ -4,11 +4,23 @@
     gap: var(--gap-sm);
 }
 
-.design-color-field {
+.design-color-palettes {
     display: grid;
-    grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.3fr);
-    align-items: center;
-    gap: var(--gap-md);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--gap-sm);
+    margin-bottom: var(--gap-sm);
+}
+
+.design-color-palette .design-color-strip {
+    flex: 1;
+    height: var(--dimension-32);
+}
+
+.design-color-palette__check {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: var(--size-icon-sm);
 }
 
 .design-color-role__chip {
@@ -36,14 +48,6 @@
     font-size: var(--caption-font-size);
     line-height: var(--caption-line-height);
 }
-
-@media (max-width: 420px) {
-    .design-color-field {
-        grid-template-columns: minmax(0, 1fr);
-        gap: var(--gap-xs);
-    }
-}
-
 
 .design-color-role__trigger {
     display: flex;

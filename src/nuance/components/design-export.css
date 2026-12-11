@@ -1,0 +1,16 @@
+.design-export-dialog {
+    width: min(100% - var(--app-gutter) * 2, var(--dimension-480));
+}
+
+.design-export-dialog .design-save-field input {
+    min-height: var(--control-height);
+    padding: var(--control-padding-y) var(--control-padding-x);
+    font: var(--control-font-weight) var(--control-font-size)/var(--control-line-height) var(--family-sans), sans-serif;
+}
+
+.design-export-dialog__description {
+    margin-block: var(--gap-lg);
+    color: var(--color-text-secondary);
+    font-size: var(--body-sm-font-size);
+    line-height: var(--body-sm-line-height);
+}

@@ -87,9 +87,7 @@ async function choose(label, index = 0) {
   await page.getByRole('button', { name: label, exact: true }).click();
   const dialog = page.locator('.design-ingredient-dialog');
   if (label === 'Color palette') {
-    const palette = dialog.getByLabel('Palette', { exact: true });
-    const id = await palette.locator('option').nth(index + 1).getAttribute('value');
-    await palette.selectOption(id);
+    await dialog.locator('[data-palette-option]').nth(index).click();
     await dialog.getByRole('button', { name: 'Apply', exact: true }).click();
   } else await dialog.locator('[data-ingredient-option]').nth(index).click();
 }
@@ -127,7 +125,7 @@ try {
   await page.waitForFunction(() => !document.querySelector('[aria-label="View Design"]').disabled);
   await page.getByRole('button', { name: 'View Design', exact: true }).click();
   await page.getByRole('tab', { name: 'Landing page', exact: true, selected: true }).waitFor();
-  await choose('Color palette'); await choose('Sizing configuration');
+  await choose('Color palette'); await choose('Size & Space configuration');
   await choose('Typeface');
   assert.equal(await picker.count(), 0, 'Single-font choices still close immediately');
   await assertFonts(bodyFont, bodyFont);
@@ -142,6 +140,21 @@ try {
   await picker.press('Escape');
   await assertFonts(bodyFont, bodyFont);
   await pair(headFont, altFont);
+  const headingCard = picker.getByRole('button', { name: headFont.family, exact: true });
+  const bodyCard = picker.getByRole('button', { name: altFont.family, exact: true });
+  for (const role of ['Headings', 'Body & UI']) {
+    await picker.getByRole('button', { name: new RegExp(`^${role}`) }).click();
+    assert.equal(await headingCard.locator('.design-type-assignment').textContent(), 'Headings');
+    assert.equal(await bodyCard.locator('.design-type-assignment').textContent(), 'Body & UI');
+    assert.equal(await headingCard.getAttribute('aria-description'), 'Assigned to Headings');
+    assert.equal(await bodyCard.getAttribute('aria-description'), 'Assigned to Body & UI');
+  }
+  await bodyCard.click();
+  await picker.getByRole('button', { name: /^Headings/ }).click();
+  await bodyCard.click();
+  assert.equal(await bodyCard.locator('.design-type-assignment').textContent(), 'Headings · Body & UI');
+  assert.equal(await headingCard.locator('.design-type-assignment').count(), 0);
+  await headingCard.click();
   for (const width of [1280, 390, 320]) {
     await page.setViewportSize({ width, height: 900 });
     const geometry = await picker.evaluate(n => { const r = n.getBoundingClientRect(); return { x: r.x, right: r.right, height: r.height, overflow: n.scrollWidth > n.clientWidth, width: innerWidth, screen: innerHeight }; });

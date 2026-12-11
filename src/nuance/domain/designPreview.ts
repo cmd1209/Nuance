@@ -1,3 +1,4 @@
+import { spacingForSizing } from "./formStudies";
 import { createInteractionConfiguration, type InteractionConfiguration } from "./interactions";
 import { resolveDesignColor, type DesignColorSettings } from "./designColors";
 import type { Composition } from "./composition";
@@ -50,6 +51,7 @@ function sizingDefaults(study?: SizingStudy) {
 
 /** Explicit aliases use exact scale values; legacy designs keep their initial spacing. */
 export function previewSizing(study?: SizingStudy, spacing?: SpacingStudy) {
+  spacing = spacingForSizing(study, spacing);
   const base = sizingDefaults(study);
   const values = spacing && study ? resolveSpacing(spacing.values, study.resolvedTokens).values : null;
   return values ? { small: values["gap-size-01"], gap: values["gap-size-02"], layout: values["gap-size-03"],

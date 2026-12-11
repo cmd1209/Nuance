@@ -1,17 +1,18 @@
+import { Button } from "../Button";
+import { spacingForSizing } from "../../domain/formStudies";
 import { Select } from "../Select";
-import { useId, useState, type CSSProperties } from "react";
-import { ArrowRight, Plus, SlidersVertical } from "lucide-react";
-import { BUTTON_METRICS, BUTTON_SPACING, BUTTON_SIZES, BUTTON_VARIANTS, resolveButtons, type ButtonSize, type ButtonVariant, type ButtonsConfiguration } from "../../domain/buttons";
+import { useId, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { ArrowRight, Plus, RotateCcw, SlidersVertical } from "lucide-react";
+import { BUTTON_METRICS, BUTTON_SPACING, BUTTON_SIZES, BUTTON_VARIANTS, resolveButtons, buttonReferences, isButtonSpacingMetric, isSpacingReference, type ButtonMetric, type ButtonSize, type ButtonVariant, type ButtonsConfiguration } from "../../domain/buttons";
 import { INTERACTION_STATES, type InteractionState } from "../../domain/interactions";
-import type { InteractionStudy, SpacingStudy, SizingStudy } from "../../domain/formStudies";
+import type { InteractionStudy, SizingStudy } from "../../domain/formStudies";
 import { previewColors } from "../../domain/designPreview";
 import { StudyButton, StudyButtonProvider } from "./StudyButton";
 import "./interaction-states.css";
 
-const fixedValues = [0, 2, 4, 6, 8, 10, 12, 14, 16, 20, 24, 28, 32, 36, 40, 44, 48, 52, 56, 64];
-export function ButtonsEditor({ value, onChange, studies, sourceId, onSourceChange, spacingStudies, spacingId, onSpacingChange, interactions }: {
+export function ButtonsEditor({ value, onChange, studies, sourceId, onSourceChange, onValidityChange, interactions }: {
   value: ButtonsConfiguration; onChange: (value: ButtonsConfiguration) => void; studies: SizingStudy[];
-  spacingStudies: SpacingStudy[]; spacingId: string; onSpacingChange: (id: string) => void;
+  onValidityChange: (valid: boolean) => void;
   sourceId: string; onSourceChange: (id: string) => void; interactions: InteractionStudy[];
 }) {
   const id = useId();
@@ -21,20 +22,23 @@ export function ButtonsEditor({ value, onChange, studies, sourceId, onSourceChan
   const [icon, setIcon] = useState("trailing");
   const [stateSource, setStateSource] = useState("");
   const sizing = studies.find(study => study.id === sourceId);
-  const spacing = spacingStudies.find(study => study.id === spacingId);
+  const spacing = spacingForSizing(sizing);
   const resolved = resolveButtons(value, sizing?.resolvedTokens ?? [], spacing?.values);
   const missing = resolved.missing;
-  function overrideSpacing(override: boolean) {
-    if (!override) {
-      if (!spacingId && spacingStudies[0]) onSpacingChange(spacingStudies[0].id);
-      onChange({ ...value, spacing: true });
-      return;
-    }
-    const sizes = structuredClone(value.sizes);
-    if (resolved.values) for (const item of BUTTON_SIZES) {
-      for (const metric of ["paddingX", "paddingY", "gap"] as const) sizes[item][metric] = `${resolved.values[item][metric]}px`;
-    }
-    onChange({ sizes });
+  const focusField = useRef<string | null>(null);
+  useLayoutEffect(() => {
+    if (focusField.current) { document.getElementById(focusField.current)?.focus(); focusField.current = null; }
+  });
+  const references = buttonReferences(value);
+  const [pixelDrafts, setPixelDrafts] = useState<Record<string, string>>({});
+  const validPixels = (key: string, input: string) => input.trim() !== "" && Number.isInteger(Number(input)) && Number(input) >= (key.endsWith(":fontSize") ? 1 : 0) && Number(input) <= 4096;
+  const valid = Object.entries(pixelDrafts).every(([key, input]) => validPixels(key, input));
+  useLayoutEffect(() => { onValidityChange(valid); }, [valid, onValidityChange]);
+  function updateMetric(metric: ButtonMetric, reference: string) {
+    onChange({ sizes: { ...references.sizes, [size]: { ...references.sizes[size], [metric]: reference } } });
+  }
+  function clearDraft(key: string) {
+    setPixelDrafts(previous => { const next = { ...previous }; delete next[key]; return next; });
   }
   const colors = previewColors();
   return <div className="interaction-editor">
@@ -44,54 +48,70 @@ export function ButtonsEditor({ value, onChange, studies, sourceId, onSourceChan
           {BUTTON_SIZES.map(item => <option key={item} value={item}>{item[0].toUpperCase() + item.slice(1)}</option>)}
         </Select>
       </label>
-      {value.spacing && <label className="buttons-editor__field">Spacing
-        <Select aria-label="Button spacing scheme" value={spacingId} onChange={event => onSpacingChange(event.target.value)}>
-          {!spacing && <option value="">Choose spacing</option>}
-          {spacingStudies.map(study => <option key={study.id} value={study.id}>{study.name}</option>)}
+      <label className="buttons-editor__field">Size & Space
+        <Select aria-label="Button Size & Space" value={sourceId} disabled={!studies.length} onChange={event => onSourceChange(event.target.value)}>
+          <option value="">Choose Size & Space</option>
+          {studies.map(study => <option key={study.id} value={study.id}>{study.name}</option>)}
         </Select>
-      </label>}
+      </label>
       {BUTTON_METRICS.map(metric => {
-        if (value.spacing && (metric.id === "paddingX" || metric.id === "paddingY" || metric.id === "gap")) {
-          const role = BUTTON_SPACING[size][metric.id];
-          const reference = spacing?.values[role];
-          const pixels = resolved.values?.[size][metric.id];
-          return <div key={metric.id} className="buttons-editor__field">
-            <span>{metric.label}</span>
-            <output className="buttons-editor__inherited" aria-label={metric.label} title={reference ? `${role} → ${reference}` : role}>
-              {pixels === undefined ? "—" : `${pixels}px`}<small>{role}</small>
-            </output>
-          </div>;
-        }
-        const current = value.sizes[size][metric.id];
-        const fixed = [...new Set([...fixedValues.filter(number => metric.id !== "fontSize" || number > 0).map(number => `${number}px`), ...(/px$/.test(current) ? [current] : [])])];
-        return <label key={metric.id} className="buttons-editor__field" htmlFor={`${id}-${metric.id}`}>{metric.label}
-          <Select id={`${id}-${metric.id}`} aria-label={metric.label} value={current} onChange={event => onChange({ ...value, sizes: { ...value.sizes, [size]: { ...value.sizes[size], [metric.id]: event.target.value } } })}>
-            <optgroup label="Fixed">{fixed.map(reference => <option key={reference}>{reference}</option>)}</optgroup>
-            {sizing && <optgroup label="Sizing tokens">{sizing.resolvedTokens.filter(token => metric.id !== "fontSize" || token.value > 0).map(token => <option key={token.name} value={token.name}>{token.name} · {token.value}px</option>)}</optgroup>}
-            {/^size-/.test(current) && !sizing?.resolvedTokens.some(token => token.name === current && (metric.id !== "fontSize" || token.value > 0)) && <option value={current}>{current} · unavailable</option>}
-          </Select>
-        </label>;
+        const current = references.sizes[size][metric.id];
+        const key = `${size}:${metric.id}`;
+        const overridden = /px$/.test(current);
+        const tokens = sizing?.resolvedTokens.filter(token => metric.id !== "fontSize" || token.value > 0) ?? [];
+        const inherited = isButtonSpacingMetric(metric.id) ? BUTTON_SPACING[size][metric.id] : undefined;
+        const inheritedToken = inherited && spacing?.values[inherited];
+        const inheritedPixels = inheritedToken && sizing?.resolvedTokens.find(token => token.name === inheritedToken)?.value;
+        const draft = pixelDrafts[key] ?? current.slice(0, -2);
+        const invalid = overridden && !validPixels(key, draft);
+        return <div key={metric.id} className="buttons-editor__field">
+          <label htmlFor={`${id}-${metric.id}`}>{metric.label}</label>
+          {overridden ? <div className="buttons-editor__pixels">
+            <span className="buttons-editor__pixel-input">
+              <input id={`${id}-${metric.id}`} aria-label={metric.label} type="number" min={metric.id === "fontSize" ? 1 : 0} max="4096" step="1" value={draft} aria-invalid={invalid || undefined} aria-describedby={invalid ? `${id}-pixel-error` : undefined}
+                onChange={event => {
+                  const input = event.target.value;
+                  setPixelDrafts(previous => ({ ...previous, [key]: input }));
+                  if (validPixels(key, input)) updateMetric(metric.id, `${Number(input)}px`);
+                }} />
+              <span aria-hidden="true">px</span>
+            </span>
+            <Button className="composition-action" aria-label={`Use token for ${metric.label.toLowerCase()}`} title="Use token" disabled={!tokens.length}
+              onClick={() => {
+                const target = Number(draft);
+                const nearest = [...tokens].sort((a, b) => Math.abs(a.value - target) - Math.abs(b.value - target) || b.value - a.value)[0];
+                focusField.current = `${id}-${metric.id}`;
+                clearDraft(key); updateMetric(metric.id, inherited && spacing ? inherited : nearest.name);
+              }} leadingIcon={<RotateCcw size={16} aria-hidden="true" />} />
+          </div> : <Select id={`${id}-${metric.id}`} aria-label={metric.label} value={current} onChange={event => {
+            if (event.target.value === "override") {
+              focusField.current = `${id}-${metric.id}`;
+              const pixels = resolved.values?.[size][metric.id] ?? (metric.id === "fontSize" ? 14 : 0);
+              setPixelDrafts(previous => ({ ...previous, [key]: String(pixels) }));
+              updateMetric(metric.id, `${pixels}px`);
+            } else { clearDraft(key); updateMetric(metric.id, event.target.value); }
+          }}>
+            {inherited && spacing && <optgroup label="From spacing"><option value={inherited}>{inheritedToken} · {inheritedPixels ?? "—"}px</option></optgroup>}
+            {isSpacingReference(current) && (!spacing || current !== inherited) && <option value={current}>{current} · unavailable</option>}
+            {!isSpacingReference(current) && !tokens.some(token => token.name === current) && <option value={current}>{current} · unavailable</option>}
+            {tokens.length > 0 && <optgroup label="Tokens">{tokens.map(token => <option key={token.name} value={token.name}>{token.name} · {token.value}px</option>)}</optgroup>}
+            <option value="override">Override…</option>
+          </Select>}
+        </div>;
       })}
       <details className="buttons-editor__advanced">
         <summary><SlidersVertical size={18} aria-hidden="true" />Advanced</summary>
         <div className="interaction-editor__controls">
-          {(spacingStudies.length > 0 || value.spacing) && <label className="buttons-editor__override">
-            <input type="checkbox" aria-label="Override spacing" checked={!value.spacing} onChange={event => overrideSpacing(event.target.checked)} />Override spacing
-          </label>}
-          <label className="buttons-editor__field">Sizing
-            <Select aria-label="Button sizing study" value={sourceId} onChange={event => onSourceChange(event.target.value)}>
-              <option value="">Fixed values</option>{studies.map(study => <option key={study.id} value={study.id}>{study.name}</option>)}
-            </Select>
-          </label>
           <label className="buttons-editor__field">States
             <Select aria-label="Button interaction study" value={stateSource} onChange={event => setStateSource(event.target.value)}>
               <option value="">Default</option>{interactions.map(study => <option key={study.id} value={study.id}>{study.name}</option>)}
             </Select>
           </label>
-          <p className="interaction-editor__hint">Preview only. Design uses its own selections.</p>
+          <p className="interaction-editor__hint">Design uses its selected Size & Space and states.</p>
         </div>
       </details>
-      {!!missing.length && <p role="status">Choose spacing and sizing studies with {missing.join(", ")}, or override spacing.</p>}
+      {!valid && <p id={`${id}-pixel-error`} role="alert">Use whole pixels from 0 to 4096; label size must be at least 1px.</p>}
+      {!!missing.length && <p role="status">Choose Size & Space with {missing.join(", ")}, or override spacing.</p>}
     </div>
     <div className="interaction-editor__preview">
       <label className="buttons-editor__field">Variant

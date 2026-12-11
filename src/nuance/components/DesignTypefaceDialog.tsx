@@ -55,8 +55,11 @@ export function DesignTypefaceDialog({ ingredient, fonts, body, heading, pairing
   catch { issue = "Use an available font weight, line height from 1 to 2.5, and letter spacing from −0.1 to 0.2em."; }
   const ready = !!draftBody && (!pairing || !!draftHeading) && !issue;
   const chooser: DesignIngredient = { ...ingredient, value,
-    options: fonts.map(font => ({ value: font.id, label: font.typeface.family,
-      content: <DesignTypefaceCard item={fontFor(activeRole, font.id)!} active /> })),
+    options: fonts.map(font => {
+      const assignment = pairing ? [headingId === font.id && "Headings", bodyId === font.id && "Body & UI"].filter(Boolean).join(" · ") : undefined;
+      return { value: font.id, label: font.typeface.family, description: assignment ? `Assigned to ${assignment}` : undefined,
+        content: <DesignTypefaceCard item={fontFor(activeRole, font.id)!} active assignment={assignment} /> };
+    }),
     onSelect: id => {
       if (!transactional) { onApply(id, null); return; }
       if (activeRole === "body") setBodyId(id); else setHeadingId(id);

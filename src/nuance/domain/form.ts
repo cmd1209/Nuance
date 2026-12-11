@@ -7,7 +7,7 @@ export const FORM_GROUPS = [
     id: "rhythm", title: "Rhythm & Structure",
     subtitle: "Spacing, sizing, grids, containers, aspect ratios, density.",
     description: "Defines how interfaces are arranged and how much room elements occupy.",
-    settings: ["sizing", "spacing", "grids", "containers", "aspect-ratios", "density"],
+    settings: ["sizing", "grids", "containers", "aspect-ratios", "density"],
   },
   {
     id: "shape", title: "Shape & Edges",
@@ -29,16 +29,16 @@ export const FORM_GROUPS = [
   },
 ] as const;
 
-export type FormSettingId = typeof FORM_GROUPS[number]["settings"][number];
+export type FormSettingId = typeof FORM_GROUPS[number]["settings"][number] | "spacing";
 export const FORM_SETTING_LABELS: Record<FormSettingId, string> = {
-  buttons: "Buttons", sizing: "Sizing", spacing: "Spacing", grids: "Grids", containers: "Containers",
+  buttons: "Buttons", sizing: "Size & Space", spacing: "Spacing", grids: "Grids", containers: "Containers",
   "aspect-ratios": "Aspect ratios", density: "Density", radii: "Radii", borders: "Borders",
   strokes: "Strokes", dividers: "Dividers", "shape-language": "Shape language",
   shadows: "Shadows", elevation: "Elevation", opacity: "Opacity", blur: "Blur",
   "surface-treatment": "Surface treatment", motion: "Motion", easing: "Easing",
   "transition-durations": "Transition durations", "interaction-states": "Interaction states",
 };
-export const INITIAL_FORM_SETTINGS: readonly FormSettingId[] = ["sizing", "spacing", "radii", "borders", "shadows", "interaction-states", "buttons"];
+export const INITIAL_FORM_SETTINGS: readonly FormSettingId[] = ["sizing", "radii", "borders", "shadows", "interaction-states", "buttons"];
 
 /** Editors will supply their own configuration values when implemented. */
 export interface SavedFormConfiguration<T = unknown> {

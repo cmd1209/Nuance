@@ -745,23 +745,23 @@ test("Form discovery presents four groups and the six available editor entry poi
     assert.ok(!markup.includes(group.description));
   }
   const buttons = markup.match(/<button[^>]*class="form-setting form-setting--tile"[\s\S]*?<\/button>/g) ?? [];
-  assert.equal(buttons.length, 21);
+  assert.equal(buttons.length, 20);
   const available = buttons.filter(button => !button.includes('aria-disabled="true"'));
-  assert.equal(available.length, 7);
-  for (const name of ["Sizing", "Spacing", "Radii", "Borders", "Shadows", "Interaction states", "Buttons"]) assert.ok(available.some(button => button.includes(name)));
+  assert.equal(available.length, 6);
+  for (const name of ["Size &amp; Space", "Radii", "Borders", "Shadows", "Interaction states", "Buttons"]) assert.ok(available.some(button => button.includes(name)));
   assert.ok(!markup.includes('id="form-edit-tab"'));
 });
 
 test("Saved Form groups configurations by section and component without discovery copy", () => {
   const items: SavedFormConfiguration[] = [
     { id: "shadow-1", setting: "shadows", name: "Soft shadow", values: {} },
-    { id: "space-1", setting: "spacing", name: "Compact spacing", values: {} },
-    { id: "space-2", setting: "spacing", name: "Generous spacing", values: {} },
+    { id: "space-1", setting: "sizing", name: "Compact spacing", values: {} },
+    { id: "space-2", setting: "sizing", name: "Generous spacing", values: {} },
   ];
   const markup = renderToStaticMarkup(createElement(SavedFormConfigurations, { items, onOpen: noop }));
   assert.ok(markup.indexOf("Compact spacing") < markup.indexOf("Soft shadow"));
   assert.ok(markup.includes("2/2"));
-  assert.ok(markup.includes('aria-label="Saved Spacing"'));
+  assert.ok(markup.includes('aria-label="Saved Size &amp; Space"'));
   for (const group of FORM_GROUPS) {
     assert.ok(markup.includes(`id="form-saved-${group.id}"`));
     assert.ok(!markup.includes(group.description));
@@ -785,10 +785,10 @@ function designsMarkup(account: Account) {
     onExploreColors: noop, onVisit: noop, onSignIn: noop }));
 }
 
-test("Design shares creative tabs and places icon actions and template controls after the preview", () => {
+test("Design places template controls in the heading and settings in the ingredient column", () => {
   const markup = designsMarkup(accountFixture());
   assert.match(markup, /class="design-ingredient-grid"/);
-  assert.equal((markup.match(/aria-haspopup="dialog"/g) ?? []).length, 8);
+  assert.equal((markup.match(/aria-haspopup="dialog"/g) ?? []).length, 7);
   assert.ok(!markup.includes('id="design-colors-heading"'));
   assert.ok(!markup.includes('id="design-types-heading"'));
   assert.ok(!markup.includes('id="design-form-heading"'));
@@ -798,13 +798,16 @@ test("Design shares creative tabs and places icon actions and template controls 
   assert.match(markup, /data-template="landing"/);
   assert.ok(!markup.match(/id="designs-edit-panel"[^>]*hidden/), "Design opens directly in its landing-page editor");
   assert.ok(!markup.includes('<h2>Preview</h2>'));
-  assert.ok(markup.indexOf('class="design-preview-surface"') < markup.indexOf('class="design-preview__toolbar"'));
+  assert.ok(markup.indexOf('aria-label="Preview template"') < markup.indexOf('class="designs-workspace"'));
+  assert.ok(markup.indexOf('class="design-ingredient-grid"') < markup.indexOf('aria-label="Design settings"'));
+  assert.ok(markup.indexOf('aria-label="Design settings"') < markup.indexOf('class="designs-preview-panel"'));
+  assert.ok(!markup.includes('design-preview__toolbar'));
   assert.match(markup, /aria-label="Design actions"/);
   assert.match(markup, /aria-label="Design workspace"/);
   assert.match(markup, /aria-label="Preview template"/);
   assert.ok(!markup.includes('palette-card'));
   assert.ok(!markup.includes('<select'));
-  assert.ok(!markup.includes('Export'));
+  assert.match(markup, /aria-label="Export design"/);
 });
 
 test("Design keeps library choices inside modals rather than displaying them in the ingredient grid", () => {
@@ -886,7 +889,7 @@ test("Design choices replace within their own ingredient group and keep source l
   state = designSelectionReducer(state, { type: "form", ownerId: "alice", setting: "spacing", id: "space-1" });
   state = designSelectionReducer(state, { type: "color", ownerId: "alice", id: "palette-2" });
   state = designSelectionReducer(state, { type: "form", ownerId: "alice", setting: "sizing", id: "size-2" });
-  assert.deepEqual(state, { ownerId: "alice", colorId: "palette-2", typefaceId: "font-1", formIds: { sizing: "size-2", spacing: "space-1" } });
+  assert.deepEqual(state, { ownerId: "alice", colorId: "palette-2", typefaceId: "font-1", formIds: { sizing: "size-2" } });
   assert.deepEqual(initial, createDesignSelection("alice"));
   assert.equal(designSelectionReducer(state, { type: "color", ownerId: "alice", id: "palette-2" }), state, "Choosing the same option leaves the selection unchanged");
 });
@@ -978,7 +981,7 @@ test("saved designs snapshot spacing mappings with their one sizing scale", () =
   assert.deepEqual(readDesign(JSON.parse(JSON.stringify(design))), design);
   spacing.values["gap-size-02"] = "size-12";
   assert.notDeepEqual(design.forms[1].values, spacing.values, "saved designs own immutable ingredient snapshots");
-  assert.throws(() => readDesign({ ...draft, forms: [spacing] }), /sizing study/);
+  assert.throws(() => readDesign({ ...draft, forms: [spacing] }), /Size & Space system/);
   assert.throws(() => readDesign(draft), /every token/);
   assert.equal(readDesign({ ...draft, forms: [sizing] }).forms.length, 1, "existing sizing-only designs remain readable");
 });
@@ -997,7 +1000,7 @@ test("saved designs snapshot sizing, spacing and radii together and reject missi
   radii.values["radius-size-02"] = "size-12";
   assert.notDeepEqual(design.forms[2].values, radii.values);
   assert.throws(() => readDesign(draft), /every token/);
-  assert.throws(() => readDesign({ ...draft, forms: [radii] }), /sizing study/);
+  assert.throws(() => readDesign({ ...draft, forms: [radii] }), /Size & Space system/);
   assert.equal(readDesign({ ...draft, forms: [sizing, spacing] }).forms.length, 2);
 });
 
@@ -1016,8 +1019,8 @@ test("saved design cards derive their thumbnail and ingredient icons entirely fr
   assert.match(markup, /--preview-radius-control:999px/);
   assert.match(markup, /aria-label="Color:/);
   assert.match(markup, /aria-label="Type: Inter/);
-  assert.match(markup, /aria-label="Sizing: Saved size"/);
-  assert.match(markup, /aria-label="Spacing: Saved spacing"/);
+  assert.match(markup, /aria-label="Size &amp; Space: Saved size"/);
+  assert.ok(!markup.includes('aria-label="Spacing:'), "legacy snapshot ingredients share one Size & Space identity");
   assert.match(markup, /aria-label="Radii: Saved corners"/);
   assert.match(markup, /aria-label="Open design My saved dashboard"/);
   assert.match(markup, /aria-label="Delete My saved dashboard"/);
@@ -1098,7 +1101,7 @@ test("advanced typography snapshots validate role weights and exact positive siz
   const exact = sizing.resolvedTokens.find(token => token.name === "size-6")!.value;
   assert.equal(typographySize(saved.typography!.headings, sizing), exact);
   assert.equal(typographySize(saved.typography!.headings), undefined);
-  assert.match(typographySizingIssue(saved.typography), /Choose a sizing study/);
+  assert.match(typographySizingIssue(saved.typography), /Choose a Size & Space system/);
   assert.match(typographySizingIssue({ body: { sizeToken: "size-12" } }, sizing), /size-12/);
   const markup = renderToStaticMarkup(createElement(SavedDesignCard, { item: { document: saved, updatedAt: "2026-12-04T12:00:00Z" }, active: false, busy: false, onOpen: noop, onDelete: noop }));
   assert.match(markup, /--preview-heading-weight:700/);
@@ -1108,7 +1111,7 @@ test("advanced typography snapshots validate role weights and exact positive siz
   for (const body of [{ sizeToken: "size-0" }, { sizeToken: "size-12" }, { sizeToken: "16px" }, { weight: 123 }, { lineHeight: 0.9 }, { lineHeight: NaN }, { letterSpacing: Infinity }, { letterSpacing: 0.3 }]) {
     assert.throws(() => readDesign({ ...draft, typography: { body } }));
   }
-  assert.throws(() => readDesign({ ...draft, forms: [createBordersStudy(crypto.randomUUID(), "Borders", createBordersConfiguration())] }), /sizing study/);
+  assert.throws(() => readDesign({ ...draft, forms: [createBordersStudy(crypto.randomUUID(), "Borders", createBordersConfiguration())] }), /Size & Space system/);
   assert.throws(() => readDesign({ ...draft, typeface: selectTypeface("google-fonts:arvo"), typography: { body: { weight: 900 } } }), /typography/);
   assert.ok(!("typography" in readDesign({ ...draft, typography: undefined })));
   assert.ok(!("typography" in readDesign({ ...draft, typography: {} })));
@@ -1344,4 +1347,140 @@ test("buttons inherit spacing roles dynamically, preserve manual families and re
   assert.deepEqual(readDesign(JSON.parse(JSON.stringify(saved))), saved);
   const markup = renderToStaticMarkup(createElement(SavedDesignCard, { item: { document: saved, updatedAt: "2026-12-07T12:00:00Z" }, active: false, busy: false, onOpen: noop, onDelete: noop }));
   assert.ok(markup.includes(`--button-padding-x:${resolved.values!.medium.paddingX}px`));
+});
+
+import { createSizeSpaceStudy, spacingForSizing } from "../src/nuance/domain/formStudies";
+
+test("Size & Space owns and validates its scale and mappings in one snapshot", () => {
+  const sizing = createSizingConfiguration(), spacing = createSpacingConfiguration();
+  const system = createSizeSpaceStudy(crypto.randomUUID(), "Unified rhythm", sizing, spacing);
+  assert.equal(system.generatorVersion, "size-space-v1");
+  assert.equal(system.setting, "sizing", "reuse the existing private quota and identity");
+  assert.deepEqual(readFormStudy(JSON.parse(JSON.stringify(system))), system);
+  spacing["padding-card"] = "size-1";
+  sizing.points[0] = 0;
+  assert.equal(system.values.spacing!["padding-card"], "size-4");
+  assert.equal(system.values.points[0], 0.0625);
+  assert.throws(() => readFormStudy({ ...system, values: { ...system.values, spacing: undefined } }));
+  assert.throws(() => createSizeSpaceStudy(crypto.randomUUID(), "Missing step", createSizingConfiguration(), { ...createSpacingConfiguration(), "padding-card": "size-12" }));
+  const expected = system.resolvedTokens[4].value;
+  assert.equal(previewSizing(system).padding, expected);
+  const buttons = createButtonsStudy(crypto.randomUUID(), "Linked", { ...createButtonsConfiguration(), spacing: true });
+  const radii = createRadiiStudy(crypto.randomUUID(), "Corners", createRadiiConfiguration());
+  const borders = createBordersStudy(crypto.randomUUID(), "Edges", createBordersConfiguration());
+  assert.deepEqual(formSizingIssues([system, buttons, radii, borders]), []);
+  const saved = readDesign({ schemaVersion: 1, id: crypto.randomUUID(), name: "Unified", template: "landing", color: fixture(),
+    typeface: selectTypeface("google-fonts:inter"), typography: { body: { sizeToken: "size-3" } }, forms: [system, buttons, radii, borders] });
+  assert.deepEqual(readDesign(JSON.parse(JSON.stringify(saved))), saved);
+  assert.equal(saved.forms.filter(form => form.setting === "spacing").length, 0);
+  const markup = renderToStaticMarkup(createElement(SavedDesignCard, { item: { document: saved, updatedAt: "2026-12-10T12:00:00Z" }, active: false, busy: false, onOpen: noop, onDelete: noop }));
+  assert.ok(markup.includes(`--preview-padding:${expected}px`));
+  assert.ok(markup.includes(`--button-padding-x:${expected}px`));
+  assert.ok(markup.includes('Size &amp; Space: Unified rhythm'));
+});
+
+test("legacy sizing and spacing snapshots preserve their exact spacing until a combined system replaces them", () => {
+  const sizing = createSizingStudy(crypto.randomUUID(), "Old scale", createSizingConfiguration());
+  const spacing = createSpacingStudy(crypto.randomUUID(), "Old gaps", { ...createSpacingConfiguration(), "padding-card": "size-6" });
+  const old = { schemaVersion: 1, id: crypto.randomUUID(), name: "Legacy", template: "dashboard", color: fixture(),
+    typeface: selectTypeface("google-fonts:inter"), forms: [sizing, spacing] };
+  const saved = readDesign(old);
+  assert.deepEqual(saved.forms, old.forms);
+  assert.equal(spacingForSizing(sizing, spacing), spacing);
+  assert.equal(previewSizing(sizing, spacing).padding, sizing.resolvedTokens[6].value);
+  const system = createSizeSpaceStudy(sizing.id, sizing.name, sizing.values, createSpacingConfiguration());
+  assert.equal(previewSizing(system, spacing).padding, sizing.resolvedTokens[4].value, "combined assignments supersede old standalone mappings");
+  const selection = designSelectionReducer({ ...createDesignSelection("alice"), formIds: { sizing: sizing.id, spacing: spacing.id, borders: "edges" } },
+    { type: "form", ownerId: "alice", setting: "sizing", id: system.id });
+  assert.deepEqual(selection.formIds, { sizing: system.id, borders: "edges" });
+});
+
+import { spacingWithinSteps } from "../src/nuance/domain/spacing";
+
+test("the simple Size & Space editor retains valid assignments and fits removed references to the remaining scale", () => {
+  const spacing = { ...createSpacingConfiguration(), "padding-card": "size-12" };
+  assert.deepEqual(spacingWithinSteps(spacing, 12), spacing);
+  const fitted = spacingWithinSteps(spacing, 6);
+  assert.equal(fitted["padding-card"], "size-6");
+  assert.equal(fitted["gap-size-01"], spacing["gap-size-01"]);
+  assert.equal(spacing["padding-card"], "size-12", "the saved source remains untouched");
+  assert.doesNotThrow(() => createSizeSpaceStudy(crypto.randomUUID(), "Six steps", { ...createSizingConfiguration(), steps: 6 }, fitted));
+});
+
+import { buttonReferences, tokenButtonConfiguration } from "../src/nuance/domain/buttons";
+
+test("button fields use tokens first and independently override pixels without detaching other spacing references", () => {
+  const sizing = createSizeSpaceStudy(crypto.randomUUID(), "Scale", createSizingConfiguration(), createSpacingConfiguration());
+  const family = tokenButtonConfiguration(createButtonsConfiguration(), sizing.resolvedTokens);
+  assert.match(family.sizes.medium.height, /^size-/);
+  assert.match(family.sizes.medium.fontSize, /^size-/);
+  assert.equal(family.sizes.medium.paddingX, "padding-card");
+  assert.equal(family.sizes.medium.gap, "gap-size-01");
+  const legacy = { ...createButtonsConfiguration(), spacing: true as const };
+  const independent = buttonReferences(legacy);
+  const before = resolveButtons(legacy, sizing.resolvedTokens, sizing.values.spacing).values!;
+  assert.deepEqual(resolveButtons(independent, sizing.resolvedTokens, sizing.values.spacing).values, before);
+  independent.sizes.medium.paddingX = "23px";
+  const otherSpacing = { ...sizing.values.spacing!, "gap-size-01": "size-2", "padding-card": "size-6" };
+  const resolved = resolveButtons(independent, sizing.resolvedTokens, otherSpacing).values!;
+  assert.equal(resolved.medium.paddingX, 23);
+  assert.equal(resolved.medium.gap, sizing.resolvedTokens[2].value);
+  assert.equal(resolved.small.paddingX, before.small.paddingX);
+  const study = createButtonsStudy(crypto.randomUUID(), "Independent overrides", independent);
+  assert.deepEqual(readFormStudy(JSON.parse(JSON.stringify(study))), study);
+  assert.equal(formSizingIssues([study]).length, 1, "remaining spacing references still need Size & Space");
+  assert.deepEqual(formSizingIssues([study, sizing]), []);
+  const legacyStudy = { ...createButtonsStudy(crypto.randomUUID(), "Legacy", legacy), generatorVersion: "buttons-v1" };
+  assert.deepEqual(readFormStudy(legacyStudy), legacyStudy, "old family links and pixel values remain intact");
+  const invalid = structuredClone(family);
+  invalid.sizes.medium.fontSize = "padding-card";
+  assert.throws(() => readButtonsConfiguration(invalid), "spacing roles belong only to padding and gaps");
+});
+
+import { resolveDesignSystem } from "../src/nuance/domain/designSystem";
+
+test("the resolved design system scopes button colors and states by semantic action role", () => {
+  const palette = fixture();
+  const settings = { spectrumVersion: COLOR_SPECTRUM_VERSION, roles: {
+    accent: { colorId: palette.colors[0].id, step: "original" as const }, onAccent: { fixed: "#FFFFFF" as const },
+    secondary: { colorId: palette.colors[1].id, step: 200 }, onSecondary: { fixed: "#000000" as const },
+    actionText: { fixed: "#FFFFFF" as const }, hover: { fixed: "#000000" as const }, secondaryActive: { colorId: palette.colors[1].id, step: 400 },
+  } };
+  const before = JSON.stringify({ palette, settings });
+  const system = resolveDesignSystem({ composition: palette, colorSettings: settings });
+  assert.equal(system.variants.primary.background, palette.colors[0].hex);
+  assert.equal(system.variants.primary.foreground, "#FFFFFF");
+  assert.equal(system.variants.ghost.foreground, "#FFFFFF");
+  assert.equal(system.colors.ink, previewColors(palette).ink, "action text does not recolor the page text");
+  assert.equal(system.variants.primary.hover, "#000000");
+  assert.notEqual(system.variants.secondary.hover, system.variants.primary.hover, "primary hover never repaints secondary actions");
+  assert.notEqual(system.variants.ghost.hover, system.variants.primary.hover, "ghost states follow their own container and foreground");
+  assert.equal(system.variants.secondary.foreground, "#000000");
+  assert.equal(system.variants.secondary.active, resolveDesignColor(settings.roles.secondaryActive, palette));
+  assert.equal(JSON.stringify({ palette, settings }), before);
+  const defaults = resolveDesignSystem({ composition: palette });
+  assert.equal(defaults.variants.secondary.background, defaults.colors.surface, "existing designs keep their default secondary fill");
+  assert.equal(defaults.variants.secondary.foreground, defaults.colors.ink);
+  assert.equal(defaults.variants.outline.borderWidth, 1);
+  assert.equal(resolveDesignSystem({ borders: createNoBordersStudy() }).variants.outline.borderWidth, 0);
+});
+
+test("semantic action colors persist in design snapshots shared by thumbnails and inspectable button output", () => {
+  const system = createSizeSpaceStudy(crypto.randomUUID(), "System", createSizingConfiguration(), createSpacingConfiguration());
+  const buttons = createButtonsStudy(crypto.randomUUID(), "Actions", tokenButtonConfiguration(createButtonsConfiguration(), system.resolvedTokens));
+  const palette = fixture();
+  const settings = { spectrumVersion: COLOR_SPECTRUM_VERSION, roles: { secondary: { fixed: "#FFFFFF" as const }, onSecondary: { fixed: "#000000" as const }, secondaryHover: { colorId: palette.colors[0].id, step: 100 } } };
+  const saved = readDesign({ schemaVersion: 1, id: crypto.randomUUID(), name: "Studio", template: "landing", color: palette, typeface: selectTypeface("google-fonts:inter"), colorSettings: settings, forms: [system, buttons] });
+  assert.deepEqual(readDesign(JSON.parse(JSON.stringify(saved))), saved);
+  const resolved = resolveDesignSystem({ composition: palette, colorSettings: saved.colorSettings, sizing: system, buttons });
+  const markup = renderToStaticMarkup(createElement(SavedDesignCard, { item: { document: saved, updatedAt: "2026-12-10T12:00:00Z" }, active: false, busy: false, onOpen: noop, onDelete: noop }));
+  assert.ok(markup.includes("--button-bg:#FFFFFF"));
+  assert.ok(markup.includes(`--button-hover:${resolved.variants.secondary.hover}`));
+  assert.ok(!markup.includes('data-inspectable="true"'), "saved thumbnail actions remain noninteractive");
+  const inspecting = renderToStaticMarkup(createElement(StudyButtonProvider, { system: resolved, onInspect: noop, inspectedVariant: "secondary", children: createElement(StudyButton, { variant: "secondary", disabled: true, children: "Continue" }) }));
+  assert.match(inspecting, /role="button"/);
+  assert.match(inspecting, /aria-label="Inspect secondary button"/);
+  assert.match(inspecting, /data-disabled="true"/);
+  assert.match(inspecting, /data-selected="true"/);
+  assert.ok(!inspecting.includes('disabled=""'), "disabled appearance can still be selected for inspection");
 });

@@ -1,12 +1,12 @@
-import { Select } from "./Select";
+import { resolveDesignSystem } from "../domain/designSystem";
 import type { InteractionStudy } from "../domain/formStudies";
-import { RotateCcw } from "lucide-react";
+import { Check, RotateCcw } from "lucide-react";
 import { DesignColorRolePicker } from "./DesignColorRolePicker";
 import { useId, useState } from "react";
 import { paletteAttribution, type Composition } from "../domain/composition";
 import { COLOR_SPECTRUM_VERSION, colorSpectrum } from "../domain/colorSpectrum";
-import { DESIGN_BASE_COLOR_ROLES, DESIGN_INTERACTION_COLOR_ROLES, readDesignColorSettings, type DesignColorReference, type DesignColorRole, type DesignColorSettings } from "../domain/designColors";
-import { previewColors, previewContrast, previewInteractions } from "../domain/designPreview";
+import { DESIGN_BASE_COLOR_ROLES, DESIGN_BUTTON_COLOR_ROLES, DESIGN_INTERACTION_COLOR_ROLES, readDesignColorSettings, type DesignColorReference, type DesignColorRole, type DesignColorSettings } from "../domain/designColors";
+import { previewContrast } from "../domain/designPreview";
 import { DesignIngredientDialog, type DesignIngredient } from "./DesignIngredientDialog";
 import { Button } from "./Button";
 import "./design-colors.css";
@@ -19,6 +19,7 @@ export function DesignColorDialog({ ingredient, palettes, selected, settings, in
   const [paletteId, setPaletteId] = useState(selected?.id ?? "");
   const [draft, setDraft] = useState<DesignColorSettings>(settings ?? { spectrumVersion: COLOR_SPECTRUM_VERSION, roles: {} });
   const id = useId();
+  const [showButtons, setShowButtons] = useState(false);
   const [showStates, setShowStates] = useState(false);
   const [openRole, setOpenRole] = useState<DesignColorRole | null>(null);
   const [familyId, setFamilyId] = useState("");
@@ -26,10 +27,10 @@ export function DesignColorDialog({ ingredient, palettes, selected, settings, in
   let validated: DesignColorSettings | undefined, issue = "";
   try { if (palette) validated = readDesignColorSettings(draft, palette); }
   catch { issue = "Some mappings are unavailable. Choose available shades or reset the mappings."; }
-  const colors = previewColors(palette, draft);
-  const stateColors = previewInteractions(palette, draft, interactions?.values);
+  const system = resolveDesignSystem({ composition: palette, colorSettings: draft, interactions });
+  const colors = system.colors, stateColors = system.interactions;
   const hasStates = buttons || !!interactions || DESIGN_INTERACTION_COLOR_ROLES.some(role => !!draft.roles[role.id]);
-  const roleHex = { hover: stateColors.hover, active: stateColors.active, focus: stateColors.focus, background: colors.background, surface: colors.surface, text: colors.ink, muted: colors.muted, border: colors.border, accent: colors.accent, onAccent: colors.accentInk };
+  const roleHex = { actionText: system.variants.ghost.foreground, secondary: system.variants.secondary.background, onSecondary: system.variants.secondary.foreground, secondaryHover: system.variants.secondary.hover, secondaryActive: system.variants.secondary.active, hover: stateColors.hover, active: stateColors.active, focus: stateColors.focus, background: colors.background, surface: colors.surface, text: colors.ink, muted: colors.muted, border: colors.border, accent: colors.accent, onAccent: colors.accentInk };
   const families = palette?.colors.map((color, index) => ({ id: color.id, name: color.origin === "generated" || !color.name ? `Color ${index + 1}` : color.name, spectrum: colorSpectrum(color.hex) })) ?? [];
   const contrastPairs: [string, string, string, number][] = [
     ["Text / Background", colors.ink, colors.background, 4.5], ["Text / Surface", colors.ink, colors.surface, 4.5],
@@ -38,6 +39,10 @@ export function DesignColorDialog({ ingredient, palettes, selected, settings, in
   ];
   if (hasStates) contrastPairs.push(["Hover", colors.accentInk, stateColors.hover, 4.5], ["Pressed", colors.accentInk, stateColors.active, 4.5],
     ["Focus / Background", stateColors.focus, colors.background, 3], ["Focus / Surface", stateColors.focus, colors.surface, 3]);
+  if (buttons || DESIGN_BUTTON_COLOR_ROLES.some(role => !!draft.roles[role.id])) contrastPairs.push(
+    ["Secondary text / Fill", system.variants.secondary.foreground, system.variants.secondary.background, 4.5],
+    ["Secondary hover", system.variants.secondary.foreground, system.variants.secondary.hover, 4.5],
+    ["Secondary pressed", system.variants.secondary.foreground, system.variants.secondary.active, 4.5]);
   const lowContrast = palette ? contrastPairs.flatMap(([label, foreground, background, minimum]) => {
     const ratio = previewContrast(foreground, background);
     return ratio < minimum ? [`${label}: ${ratio.toFixed(2)}:1`] : [];
@@ -63,21 +68,28 @@ export function DesignColorDialog({ ingredient, palettes, selected, settings, in
       setOpenRole(null); return true;
     }}
     choices={<div className="design-color-controls">
-      <label className="design-color-field" htmlFor={`${id}-palette`}><span>Palette</span>
-        <Select id={`${id}-palette`} aria-label="Palette" data-ingredient-field value={paletteId} disabled={ingredient.loading || !palettes.length} onChange={event => {
-          setOpenRole(null); setFamilyId(""); setPaletteId(event.target.value); setDraft({ spectrumVersion: COLOR_SPECTRUM_VERSION, roles: {} });
-        }}>
-          <option value="" disabled>Choose a palette</option>
-          {palettes.map(item => <option key={item.id} value={item.id}>{paletteAttribution(item)}</option>)}
-        </Select>
-      </label>
+      <div className="design-color-palettes" role="group" aria-label="Saved palettes">
+        {palettes.map(item => <button key={item.id} type="button" className="design-ingredient-option design-color-palette"
+          data-ingredient-option="" data-palette-option={item.id} aria-label={paletteAttribution(item)} aria-pressed={paletteId === item.id}
+          aria-description={item.colors.map(color => color.hex).join(", ")} title={paletteAttribution(item)} disabled={ingredient.loading}
+          onClick={() => {
+            if (paletteId === item.id) return;
+            setOpenRole(null); setFamilyId(""); setPaletteId(item.id); setDraft({ spectrumVersion: COLOR_SPECTRUM_VERSION, roles: {} });
+          }}>
+          <span className="design-color-strip" aria-hidden="true">
+            {item.colors.map(color => <span key={color.id} style={{ backgroundColor: color.hex }} />)}
+          </span>
+          <span className="design-color-palette__check" aria-hidden="true">{paletteId === item.id && <Check size={16} />}</span>
+        </button>)}
+      </div>
       {palette && <>
-        <div className="design-color-strip" aria-label="Selected palette">
-          {palette.colors.map(color => <span key={color.id} style={{ backgroundColor: color.hex }} role="img" aria-label={color.hex} title={color.hex} />)}
-        </div>
         <div className="design-color-roles" role="group" aria-label="Semantic color roles">
           {DESIGN_BASE_COLOR_ROLES.map(rolePicker)}
         </div>
+        {(buttons || DESIGN_BUTTON_COLOR_ROLES.some(role => !!draft.roles[role.id])) && <>
+          <Button aria-expanded={showButtons} onClick={() => { setOpenRole(null); setShowButtons(previous => !previous); }}>Button colors</Button>
+          {showButtons && <div role="group" aria-label="Button color roles">{DESIGN_BUTTON_COLOR_ROLES.map(rolePicker)}</div>}
+        </>}
         {hasStates && <Button aria-expanded={showStates} onClick={() => { setOpenRole(null); setShowStates(previous => !previous); }}>Interaction colors</Button>}
         {hasStates && showStates && <div role="group" aria-label="Interaction color roles">{DESIGN_INTERACTION_COLOR_ROLES.map(rolePicker)}</div>}
         {lowContrast.length > 0 && <p className="design-color-contrast" role="status">{hasStates ? "Low contrast" : "Low text contrast"} · {lowContrast.join(" · ")}</p>}

@@ -23,14 +23,6 @@
     min-width: 0;
 }
 
-.design-preview__toolbar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--gap-sm);
-}
-
 .design-preview__status {
     margin: 0;
     color: var(--color-text-secondary);
@@ -486,13 +478,6 @@
     padding: var(--padding-sm);
 }
 
-.design-preview__toolbar .composition-actions {
-    flex-wrap: wrap;
-    align-self: center;
-    margin: 0;
-    padding: 0;
-}
-
 @media (max-width: 700px) {
     .collection-grid.designs-grid {
         grid-template-columns: minmax(0, 1fr);
@@ -790,6 +775,13 @@
     background: var(--color-bg-surface-hover);
 }
 
+.design-type-assignment {
+    display: block;
+    margin-block-start: var(--gap-xs);
+    color: var(--color-text-secondary);
+    font: var(--control-font-weight) var(--control-font-size)/var(--control-line-height) var(--family-sans), sans-serif;
+}
+
 .design-type-sample {
     display: flex;
     flex-shrink: 0;
@@ -848,5 +840,67 @@
 @media (max-width: 420px) {
     .design-type-advanced__roles {
         grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+.section-layout__heading.section-layout__heading--split {
+    display: grid;
+    grid-template-columns: minmax(260px, 1fr) minmax(0, 2fr);
+    gap: var(--gap-2xl);
+}
+
+.section-layout__primary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--gap-md) var(--gap-xl);
+    min-width: 0;
+}
+
+.designs-template-controls {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+}
+
+.designs-settings {
+    display: grid;
+    gap: var(--gap-md);
+    margin-top: var(--gap-xl);
+    padding-top: var(--padding-lg);
+    border-top: 1px solid var(--color-border-subtle);
+}
+
+.designs-settings .design-preview__state {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--gap-md);
+}
+
+.designs-settings__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--gap-sm);
+}
+
+.designs-settings .composition-actions {
+    flex-wrap: wrap;
+    align-self: center;
+    margin: 0;
+    padding: 0;
+}
+
+@media (max-width: 1024px) {
+    .section-layout__heading.section-layout__heading--split {
+        display: flex;
+        gap: var(--gap-md);
+    }
+
+    .section-layout__primary,
+    .designs-template-controls {
+        flex-basis: 100%;
     }
 }

@@ -4,7 +4,7 @@ import { Button } from "./Button";
 
 export interface DesignIngredient {
   id: string; title: string; label: string; icon: ReactNode; value: string | null;
-  options: readonly { value: string; label: string; content: ReactNode }[];
+  options: readonly { value: string; label: string; description?: string; content: ReactNode }[];
   onSelect: (id: string) => void; onEdit: () => void; editLabel: string; empty: string;
   savedCount?: number; loading?: boolean; error?: string; onRetry?: () => void;
 }
@@ -40,7 +40,7 @@ export function DesignIngredientDialog({ ingredient, onClose, beforeChoices, aft
     {beforeChoices}
     {choices ?? <div className="design-ingredient-options" role="group" aria-label={`${ingredient.title} choices`}>
       {ingredient.options.map(option => <button key={option.value} type="button" className="design-ingredient-option" data-ingredient-option=""
-        aria-label={option.label} aria-pressed={ingredient.value === option.value} onClick={() => { ingredient.onSelect(option.value); if (closeOnSelect) onClose(); }}>
+        aria-label={option.label} aria-description={option.description} aria-pressed={ingredient.value === option.value} onClick={() => { ingredient.onSelect(option.value); if (closeOnSelect) onClose(); }}>
         <span className="design-ingredient-option__content">{option.content}</span>
         {ingredient.value === option.value && <Check size={16} aria-hidden="true" />}
       </button>)}

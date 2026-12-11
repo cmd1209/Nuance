@@ -18,18 +18,18 @@ export function SizingAliasEditor<K extends string>({ value, onChange, studies, 
   const source = studies.find(study => study.id === sourceId);
   const tokens: readonly { name: string; value: number; label?: string }[] = [...(source?.resolvedTokens ?? []), ...fixedOptions];
   const resolved = resolveSizingAliases(value, roles, tokens);
-  if (!studies.length && requiresSource) return <EmptyState message={`Save a sizing study first, then use its tokens to build a ${kind.toLowerCase()} scheme.`}
-    action={<Button onClick={onCreateSizing}>Create a sizing study</Button>} />;
+  if (!studies.length && requiresSource) return <EmptyState message={`Save a Size & Space system first, then use its tokens to build a ${kind.toLowerCase()} scheme.`}
+    action={<Button onClick={onCreateSizing}>Create a Size & Space system</Button>} />;
   return <div className="sizing-alias-editor">
     <div className="sizing-alias-editor__controls">
-      <label className="sizing-alias-editor__source">Preview with sizing study
-        <Select aria-label="Preview with sizing study" value={source?.id ?? ""} onChange={event => onSourceChange(event.target.value)}>
-          <option value="" disabled={requiresSource}>{requiresSource ? "Choose a sizing study…" : "None · fixed values"}</option>
+      <label className="sizing-alias-editor__source">Preview with Size & Space
+        <Select aria-label="Preview with Size & Space" value={source?.id ?? ""} onChange={event => onSourceChange(event.target.value)}>
+          <option value="" disabled={requiresSource}>{requiresSource ? "Choose a Size & Space system…" : "None · fixed values"}</option>
           {studies.map(study => <option key={study.id} value={study.id}>{study.name}</option>)}
         </Select>
       </label>
       <p>{description}</p>
-      {!studies.length && !requiresSource && <Button onClick={onCreateSizing}>Create a sizing study</Button>}
+      {!studies.length && !requiresSource && <Button onClick={onCreateSizing}>Create a Size & Space system</Button>}
       {extraControls}
       {roles.map(role => <label key={role.id} className="sizing-alias-editor__mapping">
         <span>{role.label}<small>{role.id}</small></span>
@@ -38,7 +38,7 @@ export function SizingAliasEditor<K extends string>({ value, onChange, studies, 
           {tokens.map(token => <option key={token.name} value={token.name}>{token.label ?? `${token.name} · ${token.value}px`}</option>)}
         </Select>
       </label>)}
-      {!source && requiresSource ? <p role="status">Choose a sizing study to preview these mappings.</p> : resolved.missing.length > 0 && <p role="alert">{source ? `This scale has no ${resolved.missing.join(", ")}. Choose another scale or remap those tokens.` : `Choose a sizing study to resolve ${resolved.missing.join(", ")}, or use fixed values.`}</p>}
+      {!source && requiresSource ? <p role="status">Choose a Size & Space system to preview these mappings.</p> : resolved.missing.length > 0 && <p role="alert">{source ? `This scale has no ${resolved.missing.join(", ")}. Choose another scale or remap those tokens.` : `Choose a Size & Space system to resolve ${resolved.missing.join(", ")}, or use fixed values.`}</p>}
     </div>
     <section className="sizing-alias-editor__preview" aria-label={`${kind} preview`}>
       <h3>Preview</h3>

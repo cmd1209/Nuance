@@ -58,7 +58,7 @@ export function readDesign(raw: unknown): DesignDocument {
   if (typographyIssue) throw new Error(typographyIssue);
   if (new Set(forms.map(form => form.setting)).size !== forms.length) throw new Error("Choose one configuration per Form component.");
   if (formSizingIssues(forms).length) {
-    throw new Error("Choose a sizing study containing every token used by the selected Form schemes.");
+    throw new Error("Choose a Size & Space system containing every token used by the selected Form schemes.");
   }
   return { schemaVersion: 1, id: raw.id, name: raw.name.trim(), template: raw.template as DesignTemplate,
     color, ...(colorSettings ? { colorSettings } : {}), typeface, ...(headingTypeface ? { headingTypeface } : {}), ...(typography ? { typography } : {}), forms };

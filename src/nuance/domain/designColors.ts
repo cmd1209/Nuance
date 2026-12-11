@@ -9,7 +9,12 @@ export const DESIGN_BASE_COLOR_ROLES = [
 export const DESIGN_INTERACTION_COLOR_ROLES = [
   { id: "hover", label: "Hover" }, { id: "active", label: "Pressed" }, { id: "focus", label: "Focus ring" },
 ] as const;
-export const DESIGN_COLOR_ROLES = [...DESIGN_BASE_COLOR_ROLES, ...DESIGN_INTERACTION_COLOR_ROLES] as const;
+export const DESIGN_BUTTON_COLOR_ROLES = [
+  { id: "actionText", label: "Action text" },
+  { id: "secondary", label: "Secondary fill" }, { id: "onSecondary", label: "Secondary text" },
+  { id: "secondaryHover", label: "Secondary hover" }, { id: "secondaryActive", label: "Secondary pressed" },
+] as const;
+export const DESIGN_COLOR_ROLES = [...DESIGN_BASE_COLOR_ROLES, ...DESIGN_INTERACTION_COLOR_ROLES, ...DESIGN_BUTTON_COLOR_ROLES] as const;
 export type DesignColorRole = typeof DESIGN_COLOR_ROLES[number]["id"];
 export type DesignColorReference = { colorId: string; step: number | "original" } | { fixed: "#000000" | "#FFFFFF" };
 export interface DesignColorSettings {

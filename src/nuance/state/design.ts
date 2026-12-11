@@ -56,5 +56,9 @@ export function designSelectionReducer(state: DesignSelection, action: DesignSel
     return { ...base, colorId: action.id, ...(action.type === "colors" && action.settings ? { colorSettings: action.settings } : {}) };
   }
   if (action.type === "typeface") return current.typefaceId === action.id ? current : { ...current, typefaceId: action.id };
+  if (action.setting === "sizing") {
+    const { spacing: _legacySpacing, ...formIds } = current.formIds;
+    return { ...current, formIds: { ...formIds, sizing: action.id } };
+  }
   return current.formIds[action.setting] === action.id ? current : { ...current, formIds: { ...current.formIds, [action.setting]: action.id } };
 }

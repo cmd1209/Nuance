@@ -16,3 +16,8 @@ export const createSpacingConfiguration = (): SpacingConfiguration => ({
 });
 export const readSpacingConfiguration = (raw: unknown): SpacingConfiguration => readSizingAliases(raw, SPACING_ROLES, "Spacing");
 export const resolveSpacing = (configuration: SpacingConfiguration, tokens: readonly { name: string; value: number }[]) => resolveSizingAliases(configuration, SPACING_ROLES, tokens);
+
+/** Keep existing assignments; when the scale shrinks, use its last available step for removed references. */
+export function spacingWithinSteps(configuration: SpacingConfiguration, steps: number): SpacingConfiguration {
+  return Object.fromEntries(SPACING_ROLES.map(({ id }) => [id, `size-${Math.min(Number(configuration[id].slice(5)), steps)}`])) as SpacingConfiguration;
+}

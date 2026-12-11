@@ -123,7 +123,7 @@ try {
   await page.getByRole('button', { name: 'View Design', exact: true }).click();
   await page.getByRole('button', { name: 'Color palette', exact: true }).click();
   const colorDialog = page.locator('.design-color-dialog');
-  await colorDialog.getByLabel('Palette', { exact: true }).selectOption(composition.id);
+  await colorDialog.locator(`[data-palette-option=\"${composition.id}\"]`).click();
   await colorDialog.getByRole('button', { name: 'Apply', exact: true }).click();
   await choose('Typeface');
   const bordersTile = page.getByRole('button', { name: 'Borders configuration', exact: true });

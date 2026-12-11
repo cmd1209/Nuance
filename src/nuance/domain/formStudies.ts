@@ -19,7 +19,8 @@ export interface FormStudy<T = unknown> {
   values: T;
   resolvedTokens: { name: string; value: number }[];
 }
-export type SizingStudy = FormStudy<SizingConfiguration> & { setting: "sizing" };
+export const SIZE_SPACE_GENERATOR_VERSION = "size-space-v1";
+export type SizingStudy = FormStudy<SizingConfiguration & { spacing?: SpacingConfiguration }> & { setting: "sizing" };
 export type SpacingStudy = FormStudy<SpacingConfiguration> & { setting: "spacing" };
 export type RadiiStudy = FormStudy<RadiiConfiguration> & { setting: "radii" };
 export type BordersStudy = FormStudy<BordersConfiguration> & { setting: "borders" };
@@ -36,6 +37,17 @@ export function validStudyName(name: string): boolean {
 export function createSizingStudy(id: string, name: string, values: SizingConfiguration): SizingStudy {
   return readFormStudy({ schemaVersion: 1, id, setting: "sizing", name: name.trim(),
     generatorVersion: SIZING_GENERATOR_VERSION, values, resolvedTokens: sizingTokens(values) }) as SizingStudy;
+}
+
+/** One document owns both the scale and its spacing assignments. Legacy envelopes stay readable. */
+export function createSizeSpaceStudy(id: string, name: string, sizing: SizingConfiguration, spacing: SpacingConfiguration): SizingStudy {
+  return readFormStudy({ schemaVersion: 1, id, setting: "sizing", name: name.trim(),
+    generatorVersion: SIZE_SPACE_GENERATOR_VERSION, values: { ...sizing, spacing }, resolvedTokens: sizingTokens(sizing) }) as SizingStudy;
+}
+
+/** A combined system always supplies spacing; legacy snapshots retain their separate scheme. */
+export function spacingForSizing(sizing?: SizingStudy, legacy?: SpacingStudy): SpacingStudy | undefined {
+  return sizing?.values.spacing ? createSpacingStudy(sizing.id, sizing.name, sizing.values.spacing) : legacy;
 }
 
 export function createSpacingStudy(id: string, name: string, values: SpacingConfiguration): SpacingStudy {
@@ -66,21 +78,22 @@ export function createButtonsStudy(id: string, name: string, values: ButtonsConf
 /** A design uses one sizing scale for every selected alias scheme. */
 export function formSizingIssues(forms: readonly FormStudyDocument[]) {
   const sizing = forms.find(form => form.setting === "sizing");
+  const spacing = spacingForSizing(sizing, forms.find(form => form.setting === "spacing"));
   return forms.flatMap<{ setting: FormSettingId; message: string }>(form => {
     if (form.setting === "sizing" || form.setting === "interaction-states") return [];
     if (form.setting === "buttons") {
-      const missing = resolveButtons(form.values, sizing?.resolvedTokens ?? [], forms.find(item => item.setting === "spacing")?.values).missing;
-      return missing.length ? [{ setting: form.setting, message: `Choose spacing and sizing studies containing ${missing.join(", ")} required by Buttons, or override spacing in the button editor.` }] : [];
+      const missing = resolveButtons(form.values, sizing?.resolvedTokens ?? [], spacing?.values).missing;
+      return missing.length ? [{ setting: form.setting, message: `Choose a Size & Space system containing ${missing.join(", ")} required by Buttons, or override spacing in the button editor.` }] : [];
     }
     if (form.setting === "borders") {
       const missing = resolveBorders(form.values, sizing?.resolvedTokens ?? []).missing;
       if (!missing.length) return [];
-      return [{ setting: form.setting, message: !sizing ? "Choose a sizing study to apply the sizing tokens in this borders scheme."
-        : `This sizing study has no ${missing.join(", ")} required by Borders. Choose another scale or edit the borders scheme.` }];
+      return [{ setting: form.setting, message: !sizing ? "Choose a Size & Space system to apply the sizing tokens in this borders scheme."
+        : `This Size & Space system has no ${missing.join(", ")} required by Borders. Choose another scale or edit the borders scheme.` }];
     }
-    if (!sizing) return [{ setting: form.setting, message: `Choose a sizing study to apply this ${form.setting} scheme.` }];
+    if (!sizing) return [{ setting: form.setting, message: `Choose a Size & Space system to apply this ${form.setting} scheme.` }];
     const missing = form.setting === "spacing" ? resolveSpacing(form.values, sizing.resolvedTokens).missing : resolveRadii(form.values, sizing.resolvedTokens).missing;
-    return missing.length ? [{ setting: form.setting, message: `This sizing study has no ${missing.join(", ")} required by ${FORM_SETTING_LABELS[form.setting]}. Choose another scale or edit the ${form.setting} scheme.` }] : [];
+    return missing.length ? [{ setting: form.setting, message: `This Size & Space system has no ${missing.join(", ")} required by ${FORM_SETTING_LABELS[form.setting]}. Choose another scale or edit the ${form.setting} scheme.` }] : [];
   });
 }
 
@@ -93,9 +106,9 @@ export function readFormStudy(raw: unknown): FormStudyDocument {
     || typeof data.setting !== "string" || !(data.setting in FORM_SETTING_LABELS)) {
     throw new Error("This Form study has an unsupported format.");
   }
-  if (data.setting === "buttons" && data.generatorVersion === BUTTONS_GENERATOR_VERSION) {
+  if (data.setting === "buttons" && [BUTTONS_GENERATOR_VERSION, "buttons-v1"].includes(String(data.generatorVersion))) {
     if (!Array.isArray(data.resolvedTokens) || data.resolvedTokens.length) throw new Error("Buttons store size references, not copied tokens.");
-    return { schemaVersion: 1, id: data.id, name: data.name.trim(), setting: "buttons", generatorVersion: BUTTONS_GENERATOR_VERSION,
+    return { schemaVersion: 1, id: data.id, name: data.name.trim(), setting: "buttons", generatorVersion: data.generatorVersion as string,
       values: readButtonsConfiguration(data.values), resolvedTokens: [] };
   }
   if (data.setting === "interaction-states" && data.generatorVersion === INTERACTIONS_GENERATOR_VERSION) {
@@ -118,10 +131,10 @@ export function readFormStudy(raw: unknown): FormStudyDocument {
     return { schemaVersion: 1, id: data.id, name: data.name.trim(), setting: "borders", generatorVersion: BORDERS_GENERATOR_VERSION,
       values: readBordersConfiguration(data.values), resolvedTokens: [] };
   }
-  if (data.setting !== "sizing" || data.generatorVersion !== SIZING_GENERATOR_VERSION) {
+  if (data.setting !== "sizing" || ![SIZING_GENERATOR_VERSION, SIZE_SPACE_GENERATOR_VERSION].includes(String(data.generatorVersion))) {
     throw new Error("This Form study requires a newer version of Nuance.");
   }
-  const values = data.values as SizingConfiguration | undefined;
+  const values = data.values as SizingStudy["values"] | undefined;
   if (!values || sizingConstraint(values.maxSize, values.precision, values.steps)
     || !Array.isArray(values.points) || values.points.length !== 3
     || !Array.isArray(values.positions) || values.positions.length !== 3) {
@@ -142,9 +155,11 @@ export function readFormStudy(raw: unknown): FormStudyDocument {
       const stored = (data.resolvedTokens as Record<string, unknown>[])[index];
       return !stored || token.name !== stored.name || token.value !== stored.value;
     })) throw new Error("This Form study's token values do not match its curve.");
-  return { schemaVersion: 1, id: data.id, name: data.name.trim(), setting: "sizing", generatorVersion: SIZING_GENERATOR_VERSION,
+  const spacing = values.spacing === undefined && data.generatorVersion === SIZING_GENERATOR_VERSION ? undefined : readSpacingConfiguration(values.spacing);
+  if (spacing && resolveSpacing(spacing, resolvedTokens).missing.length) throw new Error("Size & Space mappings must use tokens in their own scale.");
+  return { schemaVersion: 1, id: data.id, name: data.name.trim(), setting: "sizing", generatorVersion: data.generatorVersion as string,
     values: { maxSize: values.maxSize, precision: values.precision, steps: values.steps,
-      points: [...values.points], positions: [...values.positions] }, resolvedTokens };
+      points: [...values.points], positions: [...values.positions], ...(spacing ? { spacing } : {}) }, resolvedTokens };
 }
 
 export function serializeFormStudy(study: FormStudyDocument): string { return JSON.stringify(readFormStudy(study)); }
