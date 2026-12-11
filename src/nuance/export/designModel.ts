@@ -1,5 +1,6 @@
 import { readDesign, type DesignDocument } from "../domain/designs";
-import { resolveDesignSystem } from "../domain/designSystem";
+import { resolveDesignSystem, scopeDesignSurface } from "../domain/designSystem";
+import { SURFACE_VARIANTS } from "../domain/surfaces";
 import { colorSpectrum } from "../domain/colorSpectrum";
 import { buttonOptions, buttonReferences, BUTTON_METRICS, isSpacingReference } from "../domain/buttons";
 import { typefaceById, type Typeface } from "../domain/typefaces";
@@ -17,7 +18,8 @@ export function createDesignExportModel(raw: unknown): DesignExportModel {
   const sizing = design.forms.find(form => form.setting === "sizing"), spacing = design.forms.find(form => form.setting === "spacing");
   const radii = design.forms.find(form => form.setting === "radii"), borders = design.forms.find(form => form.setting === "borders");
   const buttons = design.forms.find(form => form.setting === "buttons"), interactions = design.forms.find(form => form.setting === "interaction-states");
-  const system = resolveDesignSystem({ composition: design.color, colorSettings: design.colorSettings, sizing, spacing, radii, borders, buttons, interactions });
+  const surfaces = design.forms.find(form => form.setting === "surface-treatment");
+  const system = resolveDesignSystem({ composition: design.color, colorSettings: design.colorSettings, sizing, spacing, radii, borders, buttons, interactions, surfaces });
   const tokens: ExportToken[] = [], fonts: ExportFont[] = [];
   const add = (path: string, type: ExportTokenType, value: ExportToken["value"], alias?: string, description?: string) => tokens.push({ path, type, value, ...(alias ? { alias } : {}), ...(description ? { description } : {}) });
   const sizeRef = (reference?: string) => reference?.startsWith("size-") && sizing?.resolvedTokens.some(token => token.name === reference) ? `size.${reference}` : undefined;
@@ -45,6 +47,18 @@ export function createDesignExportModel(raw: unknown): DesignExportModel {
   role("hover", system.variants.primary.hover); role("active", system.variants.primary.active);
   role("secondaryHover", system.variants.secondary.hover); role("secondaryActive", system.variants.secondary.active);
   role("focus", system.interactions.focus); add("color.transparent", "color", "transparent");
+  if (surfaces) for (const variant of SURFACE_VARIANTS) {
+    const surface = system.surfaces[variant], scoped = scopeDesignSurface(system, variant);
+    for (const role of ["background", "heading", "text", "muted", "border"] as const)
+      add(`surface.${variant}.${role}`, "color", surface[role], role === "heading" ? `surface.${variant}.text` : undefined);
+    add(`surface.${variant}.focus`, "color", scoped.interactions.focus);
+    if (buttons) for (const name of ["outline", "ghost", "link"] as const) {
+      const style = scoped.variants[name];
+      add(`surface.${variant}.button.${name}.text`, "color", style.foreground);
+      add(`surface.${variant}.button.${name}.hover`, "color", style.hover);
+      add(`surface.${variant}.button.${name}.pressed`, "color", style.active);
+    }
+  }
   sizing?.resolvedTokens.forEach(token => add(`size.${token.name}`, "dimension", token.value));
   const spaces = { "gap-size-01": system.spacing.small, "gap-size-02": system.spacing.gap, "gap-size-03": system.spacing.layout,
     "padding-card": system.spacing.padding, "padding-section": system.spacing.section };

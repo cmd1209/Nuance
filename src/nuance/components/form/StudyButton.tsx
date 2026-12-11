@@ -10,8 +10,11 @@ interface ButtonEnvironment {
   onInspect?: (variant: ButtonVariant, target: HTMLElement) => void; inspectedVariant?: ButtonVariant | null;
 }
 const ButtonContext = createContext<ButtonEnvironment>({ system: resolveDesignSystem() });
+export function useStudySystem() { return useContext(ButtonContext).system; }
 export function StudyButtonProvider({ children, system, size, loading, onInspect, inspectedVariant, ...sources }: DesignSystemInputs & Partial<ButtonEnvironment> & { children: ReactNode }) {
-  return <ButtonContext.Provider value={{ system: system ?? resolveDesignSystem(sources), size, loading, onInspect, inspectedVariant }}>{children}</ButtonContext.Provider>;
+  const parent = useContext(ButtonContext);
+  return <ButtonContext.Provider value={{ system: system ?? resolveDesignSystem(sources), size: size ?? parent.size, loading: loading ?? parent.loading,
+    onInspect: onInspect ?? parent.onInspect, inspectedVariant: inspectedVariant ?? parent.inspectedVariant }}>{children}</ButtonContext.Provider>;
 }
 
 /** Example output only: saved studies never restyle Nuance's own application controls. */

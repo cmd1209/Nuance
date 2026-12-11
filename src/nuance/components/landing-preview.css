@@ -64,6 +64,15 @@
 .landing-hero-note { display: flex; align-items: center; gap: 6px; color: var(--preview-muted); font-size: var(--preview-body-size, 10px); }
 .landing-featured-project { min-width: 0; margin: 0; }
 
+/* Project artwork keeps its own palette when its enclosing section changes surface. */
+.landing-project-art,
+.landing-work-visual {
+    --preview-bg: var(--preview-art-bg);
+    --preview-ink: var(--preview-art-ink);
+    --preview-muted: var(--preview-art-muted);
+    --preview-border: var(--preview-art-border);
+}
+
 .landing-project-art {
     position: relative;
     isolation: isolate;
@@ -152,7 +161,7 @@
 .landing-section-number { color: var(--preview-muted); font-size: var(--preview-body-size, 8px); letter-spacing: 0.05em; }
 .landing-work-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--preview-layout-gap); }
 .landing-work-card { min-width: 0; }
-.landing-work-visual { position: relative; isolation: isolate; min-height: 190px; aspect-ratio: 1.08; border: var(--preview-border-card-width) var(--preview-border-style) var(--preview-border); border-radius: var(--preview-radius-card); overflow: hidden; }
+.landing-work-visual { position: relative; isolation: isolate; width: 100%; min-width: 0; min-height: 190px; aspect-ratio: 1.08; border: var(--preview-border-card-width) var(--preview-border-style) var(--preview-border); border-radius: var(--preview-radius-card); overflow: hidden; }
 .landing-forma { background: color-mix(in srgb, var(--preview-color-1) 45%, var(--preview-surface)); color: var(--preview-ink); }
 .landing-forma-wordmark { position: absolute; left: 8%; top: 5%; font-family: var(--preview-heading-family); font-size: 5cqi; letter-spacing: -0.08em; }
 .landing-object-card { position: absolute; display: flex; flex-direction: column; justify-content: space-between; inset: 18% 12% 13% 36%; padding: 9%; transform: rotate(11deg); background: var(--landing-paper); box-shadow: 0 6px 20px color-mix(in srgb, var(--preview-ink) 15%, transparent); }
@@ -233,7 +242,7 @@
 @container design-preview (max-width: 480px) {
     .landing-nav { display: none; }
     .landing-work-grid { grid-template-columns: minmax(0, 1fr); gap: var(--preview-section-gap); }
-    .landing-work-visual { aspect-ratio: 1.2; }
+    .landing-work-visual { min-height: 0; aspect-ratio: 1.2; }
     .landing-forma-wordmark { font-size: 10cqi; }
     .landing-object-card > span { font-size: 2.5cqi; }
     .landing-object-card > small { font-size: 1cqi; }

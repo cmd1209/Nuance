@@ -736,7 +736,7 @@ test("application navigation and theme remain independent of a modified Color ed
   assert.equal(application.theme, "dark");
 });
 
-test("Form discovery presents four groups and five editors with states inside buttons", () => {
+test("Form discovery presents six editors including surfaces, with states inside buttons", () => {
   const markup = renderToStaticMarkup(createElement(FormSection, { studies: emptyFormStudies, hidden: false, onViewChange: noop }));
   assert.ok(markup.includes(FOUNDATION_SECTIONS.form.descriptions.explore));
   for (const group of FORM_GROUPS) {
@@ -747,8 +747,8 @@ test("Form discovery presents four groups and five editors with states inside bu
   const buttons = markup.match(/<button[^>]*class="form-setting form-setting--tile"[\s\S]*?<\/button>/g) ?? [];
   assert.equal(buttons.length, 19);
   const available = buttons.filter(button => !button.includes('aria-disabled="true"'));
-  assert.equal(available.length, 5);
-  for (const name of ["Size &amp; Space", "Radii", "Borders", "Shadows", "Buttons"]) assert.ok(available.some(button => button.includes(name)));
+  assert.equal(available.length, 6);
+  for (const name of ["Size &amp; Space", "Radii", "Borders", "Shadows", "Buttons", "Surface treatment"]) assert.ok(available.some(button => button.includes(name)));
   assert.ok(!buttons.some(button => button.includes("Interaction states")));
   assert.ok(!markup.includes('id="form-edit-tab"'));
 });
@@ -789,7 +789,7 @@ function designsMarkup(account: Account) {
 test("Design places template controls in the heading and settings in the ingredient column", () => {
   const markup = designsMarkup(accountFixture());
   assert.match(markup, /class="design-ingredient-grid"/);
-  assert.equal((markup.match(/aria-haspopup="dialog"/g) ?? []).length, 6);
+  assert.equal((markup.match(/aria-haspopup="dialog"/g) ?? []).length, 7);
   assert.ok(!markup.includes('aria-label="Interaction states configuration"'));
   assert.ok(!markup.includes('id="design-colors-heading"'));
   assert.ok(!markup.includes('id="design-types-heading"'));

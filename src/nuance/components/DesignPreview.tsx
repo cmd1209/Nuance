@@ -1,5 +1,6 @@
 import { resolveDesignSystem } from "../domain/designSystem";
 import { StudyButton, StudyButtonProvider } from "./form/StudyButton";
+import { StudySurface } from "./form/StudySurface";
 import { type ButtonVariant, type ButtonSize } from "../domain/buttons";
 import { type InteractionState } from "../domain/interactions";
 import type { DesignColorSettings } from "../domain/designColors";
@@ -8,7 +9,7 @@ import { useEffect, useState, type ReactNode, type CSSProperties } from "react";
 import { ArrowUpRight, Layers, Check, Plus } from "lucide-react";
 import type { SavedTypeface } from "../account/typefaceRepository";
 import type { Composition } from "../domain/composition";
-import type { SizingStudy, SpacingStudy, RadiiStudy, BordersStudy, ButtonsStudy, InteractionStudy } from "../domain/formStudies";
+import type { SizingStudy, SpacingStudy, RadiiStudy, BordersStudy, ButtonsStudy, InteractionStudy, SurfacesStudy } from "../domain/formStudies";
 import { typefaceFamily } from "../domain/typefaces";
 import { interactionVariables } from "../domain/designPreview";
 import { loadSpecimenFont, type FontLoadStatus } from "../typography/fontLoading";
@@ -27,32 +28,33 @@ function PreviewAction({ interactive, disabled, children, buttons = false }: { i
 const weeks = [32, 48, 41, 66, 54, 82, 72];
 function Dashboard({ interactive = false, disabled = false, buttons = false }: { interactive?: boolean; disabled?: boolean; buttons?: boolean }) {
   return <div className="preview-dashboard">
-    <header className="preview-site-header"><span className="preview-brand"><Layers size={17} />Northstar</span><span className="preview-site-nav">Workspace</span><span className="preview-avatar">JD</span></header>
+    <StudySurface as="header" slot="header" className="preview-site-header"><span className="preview-brand"><Layers size={17} />Northstar</span><span className="preview-site-nav">Workspace</span><span className="preview-avatar">JD</span></StudySurface>
     <div className="preview-dashboard-body">
       <nav className="preview-sidebar" aria-label="Example dashboard navigation"><span className="is-current">Overview</span><span>Projects</span><span>Activity</span><span>Settings</span></nav>
       <div className="preview-dashboard-main">
         <header className="preview-dashboard-heading"><div><p className="preview-eyebrow">YOUR WORKSPACE</p><h2>Overview</h2></div><PreviewAction buttons={buttons} interactive={interactive} disabled={disabled}><Plus size={13} /> New project</PreviewAction></header>
-        <div className="preview-metrics"><div><span>Total revenue</span><strong>$24,860</strong><small>↗ 12.8% this month</small></div><div><span>Active projects</span><strong>16</strong><small>4 ready to launch</small></div><div><span>Completion</span><strong>84%</strong><small>On track this month</small></div></div>
-        <section className="preview-chart"><header><h3>Weekly activity</h3><span>This week</span></header><div className="preview-chart-bars" role="img" aria-label="Example weekly activity chart">
+        <div className="preview-metrics"><StudySurface slot="cards"><span>Total revenue</span><strong>$24,860</strong><small>↗ 12.8% this month</small></StudySurface><StudySurface slot="cards"><span>Active projects</span><strong>16</strong><small>4 ready to launch</small></StudySurface><StudySurface slot="cards"><span>Completion</span><strong>84%</strong><small>On track this month</small></StudySurface></div>
+        <StudySurface as="section" slot="cards" className="preview-chart"><header><h3>Weekly activity</h3><span>This week</span></header><div className="preview-chart-bars" role="img" aria-label="Example weekly activity chart">
           {weeks.map((height, index) => <div key={index}><span style={{ height: `${height}%` }} /><small>{['M', 'T', 'W', 'T', 'F', 'S', 'S'][index]}</small></div>)}
-        </div></section>
-        <section className="preview-projects"><header><h3>Recent projects</h3>{buttons ? <StudyButton variant="link" interactive={interactive} disabled={disabled}>View all <ArrowUpRight size={12} /></StudyButton> : <span>View all <ArrowUpRight size={12} /></span>}</header>
+        </div></StudySurface>
+        <StudySurface as="section" slot="cards" className="preview-projects"><header><h3>Recent projects</h3>{buttons ? <StudyButton variant="link" interactive={interactive} disabled={disabled}>View all <ArrowUpRight size={12} /></StudyButton> : <span>View all <ArrowUpRight size={12} /></span>}</header>
           {[['Website refresh', 'In progress'], ['Brand guidelines', 'In review'], ['Product launch', 'Complete']].map(([name, status]) => <div className="preview-project-row" key={name}><span className="preview-project-icon"><Layers size={14} /></span><span>{name}</span><small>{status === 'Complete' && <Check size={11} />}{status}</small></div>)}
-        </section>
+        </StudySurface>
       </div>
     </div>
-    <footer className="preview-site-footer"><span>Northstar / Workspace</span><span>Everything in its place.</span></footer>
+    <StudySurface as="footer" slot="footer" className="preview-site-footer"><span>Northstar / Workspace</span><span>Everything in its place.</span></StudySurface>
   </div>;
 }
 
 interface DesignSurfaceProps {
+  surfaces?: SurfacesStudy;
   colorSettings?: DesignColorSettings; typography?: DesignTypography; composition?: Composition; typeface?: SavedTypeface; headingTypeface?: SavedTypeface; sizing?: SizingStudy; spacing?: SpacingStudy; radii?: RadiiStudy; borders?: BordersStudy;
   onInspectButton?: (variant: ButtonVariant, target: HTMLElement) => void; inspectedVariant?: ButtonVariant | null;
   buttons?: ButtonsStudy; buttonSize?: ButtonSize; loading?: boolean; interactions?: InteractionStudy; state?: InteractionState; active: boolean; template: DesignTemplate;
 }
 
 /** The editor and saved thumbnails render the same snapshot with the same visual rules. */
-export function DesignPreviewSurface({ onInspectButton, inspectedVariant, buttons, buttonSize = "medium", loading = false, interactions, state = "default", colorSettings, typography, composition, typeface, headingTypeface, sizing, spacing, radii, borders, active, template, children, onFontStatus }: DesignSurfaceProps & {
+export function DesignPreviewSurface({ surfaces, onInspectButton, inspectedVariant, buttons, buttonSize = "medium", loading = false, interactions, state = "default", colorSettings, typography, composition, typeface, headingTypeface, sizing, spacing, radii, borders, active, template, children, onFontStatus }: DesignSurfaceProps & {
   children?: ReactNode; onFontStatus?: (status: FontLoadStatus) => void;
 }) {
   const [fontStatus, setFontStatus] = useState<FontLoadStatus>("idle");
@@ -68,7 +70,7 @@ export function DesignPreviewSurface({ onInspectButton, inspectedVariant, button
       .then(statuses => { if (!disposed) setFontStatus(statuses.includes("unavailable") ? "unavailable" : "loaded"); });
     return () => { disposed = true; };
   }, [active, font, weight, headingFont, headingWeight]);
-  const system = resolveDesignSystem({ composition, colorSettings, sizing, spacing, radii, borders, interactions, buttons });
+  const system = resolveDesignSystem({ composition, colorSettings, sizing, spacing, radii, borders, interactions, buttons, surfaces });
   const { colors, spacing: scale, radii: corners, borders: edges } = system;
   const bodySize = typographySize(typography?.body, sizing), headingSize = typographySize(typography?.headings, sizing);
   const style = {
@@ -79,6 +81,7 @@ export function DesignPreviewSurface({ onInspectButton, inspectedVariant, button
     '--preview-body-tracking': typography?.body?.letterSpacing === undefined ? undefined : `${typography.body.letterSpacing}em`,
     '--preview-heading-tracking': typography?.headings?.letterSpacing === undefined ? undefined : `${typography.headings.letterSpacing}em`,
     '--preview-bg': colors.background, '--preview-surface': colors.surface, '--preview-ink': colors.ink, '--preview-muted': colors.muted,
+    '--preview-art-bg': colors.background, '--preview-art-ink': colors.ink, '--preview-art-muted': colors.muted, '--preview-art-border': edges.color,
     '--preview-accent': colors.accent, '--preview-on-accent': colors.accentInk, '--preview-border': edges.color,
     '--preview-color-1': colors.colors[0], '--preview-color-2': colors.colors[1] ?? colors.accent, '--preview-color-3': colors.colors[2] ?? colors.ink,
     '--preview-border-control-width': `${edges.control}px`, '--preview-border-card-width': `${edges.card}px`, '--preview-border-panel-width': `${edges.panel}px`,
@@ -94,7 +97,7 @@ export function DesignPreviewSurface({ onInspectButton, inspectedVariant, button
   </div></StudyButtonProvider>;
 }
 
-export function DesignPreview({ inspecting = false, onInspectButton, inspectedVariant, previewSize = "medium", previewMode = "default", buttons, interactions, colorSettings, typography, composition, typeface, headingTypeface, sizing, spacing, radii, borders, sizingMessage, active, template }: DesignSurfaceProps & {
+export function DesignPreview({ surfaces, inspecting = false, onInspectButton, inspectedVariant, previewSize = "medium", previewMode = "default", buttons, interactions, colorSettings, typography, composition, typeface, headingTypeface, sizing, spacing, radii, borders, sizingMessage, active, template }: DesignSurfaceProps & {
   inspecting?: boolean;
   previewSize?: ButtonSize;
   previewMode?: InteractionState | "loading";
@@ -104,7 +107,7 @@ export function DesignPreview({ inspecting = false, onInspectButton, inspectedVa
 
   const previewState = previewMode, buttonSize = previewSize;
   return <aside className="design-preview" aria-label="Design preview">
-    <DesignPreviewSurface onInspectButton={inspecting && buttons ? onInspectButton : undefined} inspectedVariant={inspectedVariant} buttons={buttons} buttonSize={buttonSize} loading={previewState === "loading"} interactions={interactions} state={previewState === "loading" ? "default" : previewState} colorSettings={colorSettings} typography={typography} composition={composition} typeface={typeface} headingTypeface={headingTypeface} sizing={sizing} spacing={spacing} radii={radii} borders={borders} active={active} template={template} onFontStatus={setFontStatus}>
+    <DesignPreviewSurface surfaces={surfaces} onInspectButton={inspecting && buttons ? onInspectButton : undefined} inspectedVariant={inspectedVariant} buttons={buttons} buttonSize={buttonSize} loading={previewState === "loading"} interactions={interactions} state={previewState === "loading" ? "default" : previewState} colorSettings={colorSettings} typography={typography} composition={composition} typeface={typeface} headingTypeface={headingTypeface} sizing={sizing} spacing={spacing} radii={radii} borders={borders} active={active} template={template} onFontStatus={setFontStatus}>
       <div role="tabpanel" id="design-template-landing-panel" aria-labelledby="design-template-landing-tab" hidden={template !== 'landing'}><LandingPagePreview buttons={!!buttons} inspecting={inspecting} interactive={true} disabled={previewState === 'disabled'} /></div>
       <div role="tabpanel" id="design-template-dashboard-panel" aria-labelledby="design-template-dashboard-tab" hidden={template !== 'dashboard'}><Dashboard buttons={!!buttons} interactive={true} disabled={previewState === 'disabled'} /></div>
     </DesignPreviewSurface>

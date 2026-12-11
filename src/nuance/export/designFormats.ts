@@ -1,4 +1,5 @@
 import { BUTTON_SIZES, BUTTON_VARIANTS } from "../domain/buttons";
+import { SURFACE_VARIANTS } from "../domain/surfaces";
 import type { DesignExportModel, ExportToken } from "./designModel";
 
 export interface ExportFile { name: string; content: string }
@@ -31,7 +32,23 @@ export function exportTokensCss(model: DesignExportModel): string {
     ...([['size', 'font-size'], ['line-height', 'line-height'], ['tracking', 'letter-spacing']] as const)
       .flatMap(([key, property]) => has(`type.${role}.${key}`) ? [`    ${property}: ${cssReference(`type.${role}.${key}`)};`] : []),
   ].join("\n");
-  return `${header(model)}@import "./fonts.css";\n\n:root {\n${lines.join("\n")}\n}\n\n.nuance-system {\n    background: ${cssReference("color.background")};\n    color: ${cssReference("color.text")};\n${typography("body")}\n}\n\n.nuance-heading {\n${typography("headings")}\n}\n`;
+  return `${header(model)}@import "./fonts.css";\n\n:root {\n${lines.join("\n")}\n}\n\n.nuance-system {\n    background: ${cssReference("color.background")};\n    color: ${cssReference("color.text")};\n${typography("body")}\n}\n\n.nuance-heading {\n${typography("headings")}\n}\n${exportSurfacesCss(model)}`;
+}
+
+function exportSurfacesCss(model: DesignExportModel): string {
+  if (!model.tokens.some(token => token.path === "surface.base.background")) return "";
+  const classes = SURFACE_VARIANTS.map(variant => {
+    const path = `surface.${variant}`;
+    const properties = ["background", "heading", "text", "muted", "border", "focus"].map(role => `    --surface-${role}: ${cssReference(`${path}.${role}`)};`);
+    if (model.hasButtons) for (const name of ["outline", "ghost", "link"]) for (const state of ["text", "hover", "pressed"])
+      properties.push(`    --surface-button-${name}-${state}: ${cssReference(`${path}.button.${name}.${state}`)};`);
+    return `\n.nuance-surface--${variant} {\n${properties.join("\n")}\n    background: var(--surface-background);\n    color: var(--surface-text);\n    border-color: var(--surface-border);\n}\n`;
+  }).join("");
+  const selector = `:is(${SURFACE_VARIANTS.map(variant => `.nuance-surface--${variant}`).join(", ")})`;
+  const shared = `\n${selector} :is(h1, h2, h3) { color: var(--surface-heading); }\n${selector} .nuance-muted { color: var(--surface-muted); }\n`;
+  if (!model.hasButtons) return classes + shared;
+  return classes + shared + ["outline", "ghost", "link"].map(name => `\n${selector} .nuance-button--${name} {\n    --button-text: var(--surface-button-${name}-text);\n    --button-hover-text: var(--surface-button-${name}-text);\n    --button-pressed-text: var(--surface-button-${name}-text);\n    --button-hover: var(--surface-button-${name}-hover);\n    --button-pressed: var(--surface-button-${name}-pressed);\n    --button-border-color: var(--surface-border);\n}\n`).join("")
+    + `\n${selector} .nuance-button:focus-visible { outline-color: var(--surface-focus); }\n`;
 }
 
 export function exportFontsCss(model: DesignExportModel): string {

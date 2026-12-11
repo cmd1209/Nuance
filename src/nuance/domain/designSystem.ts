@@ -4,10 +4,12 @@ import { createInteractionConfiguration } from "./interactions";
 import { resolveDesignColor, type DesignColorSettings } from "./designColors";
 import { spacingForSizing, type BordersStudy, type ButtonsStudy, type InteractionStudy, type RadiiStudy, type SizingStudy, type SpacingStudy } from "./formStudies";
 import { mix, previewBorders, previewColors, previewInteractions, previewRadii, previewSizing, readableOn } from "./designPreview";
+import { createSurfacesConfiguration, resolveSurfaces, type SurfaceVariant, type SurfacesConfiguration } from "./surfaces";
 
 export interface DesignSystemInputs {
   composition?: Composition; colorSettings?: DesignColorSettings; sizing?: SizingStudy; spacing?: SpacingStudy;
   radii?: RadiiStudy; borders?: BordersStudy; buttons?: Pick<ButtonsStudy, "values">; interactions?: InteractionStudy;
+  surfaces?: { values: SurfacesConfiguration };
 }
 
 /** Resolve source documents once. The canvas, inspector, Form sample and saved thumbnails share this output. */
@@ -15,6 +17,8 @@ export function resolveDesignSystem(input: DesignSystemInputs = {}) {
   const { composition, colorSettings, sizing } = input;
   const spacingSource = spacingForSizing(sizing, input.spacing);
   const colors = previewColors(composition, colorSettings);
+  const surfaceConfiguration = input.surfaces?.values ?? createSurfacesConfiguration();
+  const surfaces = resolveSurfaces(colors, surfaceConfiguration);
   const borders = previewBorders(composition, sizing, input.borders, colorSettings);
   const radii = previewRadii(sizing, input.radii);
   const spacing = previewSizing(sizing, spacingSource);
@@ -44,6 +48,18 @@ export function resolveDesignSystem(input: DesignSystemInputs = {}) {
       borderColor: borders.color, borderStyle: borders.style,
     }];
   })) as Record<ButtonVariant, { background: string; foreground: string; hover: string; active: string; hoverInk: string; activeInk: string; borderWidth: number; borderColor: string; borderStyle: string }>;
-  return { colors, spacing, spacingSource, radii, borders, interactions, behavior, buttonSizes, buttonOptions: buttonOptions(configuration), variants, missingButtonTokens: resolvedButtons.missing };
+  return { colors, spacing, spacingSource, radii, borders, interactions, behavior, buttonSizes, buttonOptions: buttonOptions(configuration), variants, surfaces, surfaceConfiguration, missingButtonTokens: resolvedButtons.missing };
 }
 export type ResolvedDesignSystem = ReturnType<typeof resolveDesignSystem>;
+
+/** Transparent actions follow their enclosing surface without changing shared brand fills. */
+export function scopeDesignSurface(system: ResolvedDesignSystem, selected: SurfaceVariant): ResolvedDesignSystem {
+  const surface = system.surfaces[selected];
+  const variants = { ...system.variants };
+  for (const key of ["outline", "ghost", "link"] as const) {
+    const text = readableOn(surface.background, variants[key].foreground);
+    variants[key] = { ...variants[key], foreground: text, hoverInk: text, activeInk: text, borderColor: surface.border,
+      hover: mix(surface.background, text, system.behavior.hoverStrength / 100), active: mix(surface.background, text, system.behavior.activeStrength / 100) };
+  }
+  return { ...system, variants, interactions: { ...system.interactions, focus: readableOn(surface.background, system.interactions.focus) } };
+}

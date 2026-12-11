@@ -1,4 +1,5 @@
 import { BUTTONS_GENERATOR_VERSION, readButtonsConfiguration, resolveButtons, type ButtonsConfiguration } from "./buttons";
+import { SURFACES_GENERATOR_VERSION, readSurfacesConfiguration, type SurfacesConfiguration } from "./surfaces";
 import { INTERACTIONS_GENERATOR_VERSION, readInteractionConfiguration, type InteractionConfiguration } from "./interactions";
 import { FORM_SETTING_LABELS, type FormSettingId } from "./form";
 import { MIN_POINT_DISTANCE, SIZING_GENERATOR_VERSION, sizingConstraint, sizingTokens, type SizingConfiguration } from "./sizing";
@@ -26,7 +27,8 @@ export type RadiiStudy = FormStudy<RadiiConfiguration> & { setting: "radii" };
 export type BordersStudy = FormStudy<BordersConfiguration> & { setting: "borders" };
 export type InteractionStudy = FormStudy<InteractionConfiguration> & { setting: "interaction-states" };
 export type ButtonsStudy = FormStudy<ButtonsConfiguration> & { setting: "buttons" };
-export type FormStudyDocument = ButtonsStudy | SizingStudy | SpacingStudy | RadiiStudy | BordersStudy | InteractionStudy;
+export type SurfacesStudy = FormStudy<SurfacesConfiguration> & { setting: "surface-treatment" };
+export type FormStudyDocument = SurfacesStudy | ButtonsStudy | SizingStudy | SpacingStudy | RadiiStudy | BordersStudy | InteractionStudy;
 export interface SavedFormStudy { document: FormStudyDocument; updatedAt: string }
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -75,12 +77,17 @@ export function createButtonsStudy(id: string, name: string, values: ButtonsConf
     generatorVersion: BUTTONS_GENERATOR_VERSION, values, resolvedTokens: [] }) as ButtonsStudy;
 }
 
+export function createSurfacesStudy(id: string, name: string, values: SurfacesConfiguration): SurfacesStudy {
+  return readFormStudy({ schemaVersion: 1, id, setting: "surface-treatment", name: name.trim(),
+    generatorVersion: SURFACES_GENERATOR_VERSION, values, resolvedTokens: [] }) as SurfacesStudy;
+}
+
 /** A design uses one sizing scale for every selected alias scheme. */
 export function formSizingIssues(forms: readonly FormStudyDocument[]) {
   const sizing = forms.find(form => form.setting === "sizing");
   const spacing = spacingForSizing(sizing, forms.find(form => form.setting === "spacing"));
   return forms.flatMap<{ setting: FormSettingId; message: string }>(form => {
-    if (form.setting === "sizing" || form.setting === "interaction-states") return [];
+    if (form.setting === "sizing" || form.setting === "interaction-states" || form.setting === "surface-treatment") return [];
     if (form.setting === "buttons") {
       const missing = resolveButtons(form.values, sizing?.resolvedTokens ?? [], spacing?.values).missing;
       return missing.length ? [{ setting: form.setting, message: `Choose a Size & Space system containing ${missing.join(", ")} required by Buttons, or override spacing in the button editor.` }] : [];
@@ -110,6 +117,11 @@ export function readFormStudy(raw: unknown): FormStudyDocument {
     if (!Array.isArray(data.resolvedTokens) || data.resolvedTokens.length) throw new Error("Buttons store size references, not copied tokens.");
     return { schemaVersion: 1, id: data.id, name: data.name.trim(), setting: "buttons", generatorVersion: data.generatorVersion as string,
       values: readButtonsConfiguration(data.values), resolvedTokens: [] };
+  }
+  if (data.setting === "surface-treatment" && data.generatorVersion === SURFACES_GENERATOR_VERSION) {
+    if (!Array.isArray(data.resolvedTokens) || data.resolvedTokens.length) throw new Error("Surfaces store palette-relative treatments, not sizing tokens.");
+    return { schemaVersion: 1, id: data.id, name: data.name.trim(), setting: "surface-treatment", generatorVersion: SURFACES_GENERATOR_VERSION,
+      values: readSurfacesConfiguration(data.values), resolvedTokens: [] };
   }
   if (data.setting === "interaction-states" && data.generatorVersion === INTERACTIONS_GENERATOR_VERSION) {
     if (!Array.isArray(data.resolvedTokens) || data.resolvedTokens.length) throw new Error("Interaction states store behavior settings, not sizing tokens.");

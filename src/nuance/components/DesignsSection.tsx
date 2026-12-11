@@ -114,6 +114,7 @@ export function DesignsSection({ account, hidden, onSavedColors, onExploreColors
   const selectedSpacing = selectedForms.find(item => item.setting === "spacing");
   const selectedBorders = selectedForms.find(item => item.setting === "borders");
   const selectedButtons = selectedForms.find(item => item.setting === "buttons");
+  const selectedSurfaces = selectedForms.find(item => item.setting === "surface-treatment");
   const selectedInteractions = selectedForms.find(item => item.setting === "interaction-states");
   const selectedRadii = selectedForms.find(item => item.setting === "radii");
   const typographyIssue = typographySizingIssue(selection.typography, selectedSizing);
@@ -205,7 +206,7 @@ export function DesignsSection({ account, hidden, onSavedColors, onExploreColors
       onSelect: id => { if (ownerId) dispatchSelection({ type: "typeface", ownerId, id }); },
       onEdit: () => onVisit("types"), editLabel: "Edit saved typefaces", empty: "No saved typefaces yet.", loading: favorites.loading, error: favorites.error,
       onRetry: () => { void favorites.refresh(); } },
-    ...FORM_GROUPS.flatMap(group => group.settings).filter(setting => setting !== "interaction-states" && (["sizing", "spacing", "radii", "borders", "buttons"].includes(setting) || forms.some(item => item.document.setting === setting))).map(setting => ({
+    ...FORM_GROUPS.flatMap(group => group.settings).filter(setting => setting !== "interaction-states" && (["sizing", "spacing", "radii", "borders", "buttons", "surface-treatment"].includes(setting) || forms.some(item => item.document.setting === setting))).map(setting => ({
       id: setting, title: FORM_SETTING_LABELS[setting], label: `${FORM_SETTING_LABELS[setting]} configuration`, icon: <FormSettingIcon setting={setting} />, value: selection.formIds[setting] ?? null,
       savedCount: forms.filter(item => item.document.setting === setting && item.document.id !== NO_BORDERS_ID).length,
       options: forms.filter(item => item.document.setting === setting).map(item => ({ value: item.document.id, label: item.document.name,
@@ -263,7 +264,7 @@ export function DesignsSection({ account, hidden, onSavedColors, onExploreColors
         {inspecting && inspectedVariant ? <DesignButtonInspector
           key={`${ownerId}:${savedDocument?.id ?? "draft"}:${selectedColor?.id ?? "none"}:${JSON.stringify(selection.colorSettings)}`}
           variant={inspectedVariant} size={previewSize} state={previewMode} busy={busy}
-          sources={{ composition: selectedColor, colorSettings: selection.colorSettings, sizing: selectedSizing, spacing: selectedSpacing, radii: selectedRadii, borders: selectedBorders, buttons: selectedButtons, interactions: selectedInteractions }}
+          sources={{ composition: selectedColor, colorSettings: selection.colorSettings, sizing: selectedSizing, spacing: selectedSpacing, radii: selectedRadii, borders: selectedBorders, buttons: selectedButtons, interactions: selectedInteractions, surfaces: selectedSurfaces }}
           sourceNames={{ ...Object.fromEntries(ingredients.map(ingredient => [ingredient.id, ingredient.options.find(option => option.value === ingredient.value)?.label ?? ""])), color: selectedColor ? paletteAttribution(selectedColor) : "" }}
           onSizeChange={setPreviewSize} onStateChange={setPreviewMode} onClose={closeInspector} onDirtyChange={setInspectorDirty}
           onChooseSource={id => setPicker({ owner: ownerId, id })}
@@ -331,7 +332,7 @@ export function DesignsSection({ account, hidden, onSavedColors, onExploreColors
             inspectedTarget.current = target; setInspectedVariant(variant);
             if (window.matchMedia("(max-width: 1024px)").matches) changeMobileView("choose");
           }}
-          buttons={selectedButtons} interactions={selectedInteractions} active={!hidden && view === "edit"} template={template}
+          buttons={selectedButtons} interactions={selectedInteractions} surfaces={selectedSurfaces} active={!hidden && view === "edit"} template={template}
           colorSettings={selection.colorSettings} typography={selection.typography} composition={selectedColor} typeface={selectedTypeface} headingTypeface={selectedHeadingTypeface} sizing={selectedSizing} spacing={selectedSpacing} radii={selectedRadii} borders={selectedBorders} sizingMessage={[typographyIssue, ...sizingIssues.map(issue => issue.message)].filter(Boolean).join(" ")}
         />
       </div>

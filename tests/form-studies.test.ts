@@ -3,9 +3,45 @@ import assert from "node:assert/strict";
 import { createSizingConfiguration, moveSizingPoint, sizingConstraint, sizingCurve, sizingTokens, type ThreePoints, type SizingPrecision } from "../src/nuance/domain/sizing";
 import { createSizingStudy, deserializeFormStudy, readFormStudy, serializeFormStudy } from "../src/nuance/domain/formStudies";
 import { readSavedFormStudy } from "../src/nuance/account/formStudyRepository";
+import { createSurfacesStudy, formSizingIssues } from "../src/nuance/domain/formStudies";
+import { createSurfacesConfiguration, readSurfacesConfiguration, resolveSurfaces, SURFACE_VARIANTS } from "../src/nuance/domain/surfaces";
+import { previewColors, previewContrast } from "../src/nuance/domain/designPreview";
+import { resolveDesignSystem, scopeDesignSurface } from "../src/nuance/domain/designSystem";
 
 const id = "33333333-3333-4333-8333-333333333333";
 const curves: ThreePoints[] = [[0, 0, 0], [1, 1, 1], [0, 0.5, 1], [0.01, 0.99, 0.99], [0.0625, 0.25, 0.5625]];
+
+test("surface families validate palette-relative treatments and round-trip without sizing dependencies", () => {
+  const values = createSurfacesConfiguration();
+  values.assignments.hero = "accent";
+  const study = createSurfacesStudy(id, "Layered sections", values);
+  assert.deepEqual(deserializeFormStudy(serializeFormStudy(study)), study);
+  assert.deepEqual(formSizingIssues([study]), []);
+  values.assignments.hero = "inverse";
+  assert.equal(study.values.assignments.hero, "accent");
+  for (const raw of [null, {}, { ...values, extra: true }, { ...values, subtleStrength: 21 }, { ...values, raisedStrength: 1.5 },
+    { ...values, borderStrength: 0 }, { ...values, assignments: { ...values.assignments, hero: "glass" } },
+    { ...values, assignments: { ...values.assignments, unknown: "base" } }]) assert.throws(() => readSurfacesConfiguration(raw));
+  assert.throws(() => readFormStudy({ ...study, resolvedTokens: [{ name: "size-1", value: 1 }] }));
+});
+
+test("surface text and muted colors stay readable across light, dark and saturated palettes", () => {
+  const defaults = previewColors();
+  for (const colors of [defaults, { ...defaults, background: "#10151D", ink: "#F4F7FA", accent: "#7755CC", accentInk: "#FFFFFF" },
+    { ...defaults, background: "#F35D2A", ink: "#111111", accent: "#FACA21", accentInk: "#FFFFFF" }]) {
+    const before = JSON.stringify(colors);
+    const surfaces = resolveSurfaces(colors);
+    for (const variant of SURFACE_VARIANTS) {
+      assert.ok(previewContrast(surfaces[variant].text, surfaces[variant].background) >= 4.5);
+      assert.ok(previewContrast(surfaces[variant].muted, surfaces[variant].background) >= 4.5);
+    }
+    assert.equal(JSON.stringify(colors), before);
+  }
+  const system = resolveDesignSystem(), scoped = scopeDesignSurface(system, "inverse");
+  assert.equal(scoped.variants.primary, system.variants.primary, "shared brand fills stay intact");
+  assert.ok(previewContrast(scoped.variants.ghost.foreground, system.surfaces.inverse.background) >= 4.5);
+  assert.notEqual(scoped.variants.ghost.foreground, system.variants.ghost.foreground);
+});
 
 test("snapping reserves distinct positive tokens, preserves zero and fixes the exact maximum", () => {
   for (const precision of [1, 2, 4] as SizingPrecision[]) {

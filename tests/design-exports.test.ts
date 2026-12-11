@@ -16,6 +16,9 @@ import { createDesignExportModel, validateExportModel } from "../src/nuance/expo
 import { createExportFiles, exportTokensJson, exportTailwindCss, exportTokensCss, exportButtonsCss } from "../src/nuance/export/designFormats";
 import { zipTextFiles } from "../src/nuance/export/zip";
 import { prepareDesignDownload } from "../src/nuance/export/designDownload";
+import { createSurfacesStudy } from "../src/nuance/domain/formStudies";
+import { createSurfacesConfiguration, SURFACE_VARIANTS } from "../src/nuance/domain/surfaces";
+import { scopeDesignSurface } from "../src/nuance/domain/designSystem";
 
 function fixture() {
   const sizing = createSizeSpaceStudy(crypto.randomUUID(), "Rhythm", createSizingConfiguration(), createSpacingConfiguration());
@@ -29,6 +32,26 @@ function fixture() {
     colorSettings: { spectrumVersion: COLOR_SPECTRUM_VERSION, roles: { accent: { colorId: color.colors[0].id, step: "original" }, secondary: { colorId: color.colors[1].id, step: 200 }, onSecondary: { fixed: "#000000" } } },
     forms: [sizing, buttons, createNoBordersStudy(), createRadiiStudy(crypto.randomUUID(), "Pills", { ...createRadiiConfiguration(), "radius-size-01": "pill" }), createInteractionStudy(crypto.randomUUID(), "States", createInteractionConfiguration())] });
 }
+
+test("surfaces export exact paired colors, contextual buttons and saved section assignments", () => {
+  const design = fixture();
+  const values = createSurfacesConfiguration(); values.assignments.hero = "accent";
+  const surfaces = createSurfacesStudy(crypto.randomUUID(), "Sections", values);
+  design.forms.push(surfaces);
+  const model = createDesignExportModel(design);
+  const system = resolveDesignSystem({ composition: design.color, colorSettings: design.colorSettings, surfaces,
+    buttons: design.forms.find(form => form.setting === "buttons"), interactions: design.forms.find(form => form.setting === "interaction-states") });
+  const tokens = new Map(model.tokens.map(token => [token.path, token.value]));
+  for (const variant of SURFACE_VARIANTS) {
+    assert.equal(tokens.get(`surface.${variant}.background`), system.surfaces[variant].background);
+    assert.equal(tokens.get(`surface.${variant}.text`), system.surfaces[variant].text);
+    assert.equal(tokens.get(`surface.${variant}.button.ghost.hover`), scopeDesignSurface(system, variant).variants.ghost.hover);
+  }
+  const css = exportTokensCss(model);
+  for (const variant of SURFACE_VARIANTS) assert.ok(css.includes(`.nuance-surface--${variant}`));
+  assert.ok(css.includes("--surface-button-ghost-text"));
+  assert.deepEqual(readDesign(JSON.parse(createExportFiles(model, "project")[0].content)).forms.find(form => form.setting === "surface-treatment")!.values, values);
+});
 
 test("guided families export only their chosen sizes and styles across CSS and token adapters", () => {
   const design = fixture();
