@@ -1,7 +1,7 @@
 import { readDesign, type DesignDocument } from "../domain/designs";
 import { resolveDesignSystem } from "../domain/designSystem";
 import { colorSpectrum } from "../domain/colorSpectrum";
-import { buttonReferences, BUTTON_METRICS, BUTTON_SIZES, BUTTON_VARIANTS, isSpacingReference } from "../domain/buttons";
+import { buttonOptions, buttonReferences, BUTTON_METRICS, isSpacingReference } from "../domain/buttons";
 import { typefaceById, type Typeface } from "../domain/typefaces";
 import type { DesignColorReference, DesignColorRole } from "../domain/designColors";
 
@@ -79,12 +79,12 @@ export function createDesignExportModel(raw: unknown): DesignExportModel {
   }
   if (buttons) {
     const references = buttonReferences(buttons.values);
-    BUTTON_SIZES.forEach(size => BUTTON_METRICS.forEach(metric => {
+    buttonOptions(buttons.values).sizes.forEach(size => BUTTON_METRICS.forEach(metric => {
       const reference = references.sizes[size][metric.id];
       add(`button.size.${size}.${kebab(metric.id)}`, "dimension", system.buttonSizes[size][metric.id], isSpacingReference(reference) ? `space.${reference}` : sizeRef(reference));
     }));
     add("button.radius", "dimension", system.radii.control, "radius.control");
-    BUTTON_VARIANTS.forEach(variant => {
+    buttonOptions(buttons.values).variants.forEach(variant => {
       const value = system.variants[variant], path = `button.variant.${variant}`;
       const foreground = variant === "primary" ? "color.on-accent" : variant === "secondary" ? "color.on-secondary" : "color.action-text";
       add(`${path}.fill`, "color", value.background, variant === "primary" ? "color.accent" : variant === "secondary" ? "color.secondary" : "color.transparent");

@@ -33,7 +33,7 @@ const larger = domain.createSizeSpaceStudy(crypto.randomUUID(), 'Larger scale', 
 const spacingStudy = domain.createSpacingStudy(crypto.randomUUID(), 'Rhythm', domain.createSpacingConfiguration());
 const looseSpacing = domain.createSpacingStudy(crypto.randomUUID(), 'Loose rhythm', { ...domain.createSpacingConfiguration(), 'padding-card': 'size-6' });
 const interactionStudy = domain.createInteractionStudy(crypto.randomUUID(), 'Quiet states', { ...domain.createInteractionConfiguration(), focusWidth: 4, disabledOpacity: 25 });
-const buttonsStudy=domain.createButtonsStudy(crypto.randomUUID(),'Studio buttons',domain.tokenButtonConfiguration(domain.createButtonsConfiguration(),sizingStudy.resolvedTokens));
+const buttonsStudy=domain.createButtonsStudy(crypto.randomUUID(),'Studio buttons',{...domain.tokenButtonConfiguration(domain.createButtonsConfiguration(),sizingStudy.resolvedTokens),states:interactionStudy.values});
 const radiiStudy=domain.createRadiiStudy(crypto.randomUUID(),'Corners',domain.createRadiiConfiguration());
 const bordersStudy=domain.createBordersStudy(crypto.randomUUID(),'Edges',domain.createBordersConfiguration());
 let library = [sizingStudy, larger, interactionStudy, buttonsStudy, radiiStudy, bordersStudy, spacingStudy, looseSpacing].map(document => ({ id: document.id, setting: document.setting, document, updated_at: new Date().toISOString() })), colorWrites = 0, typeWrites = 0, failSave = false;
@@ -103,7 +103,7 @@ try {
   const trigger=page.getByRole('button',{name:'Export design',exact:true});
   assert.equal(await trigger.isDisabled(),true);
   await choose('Color palette'); await choose('Typeface'); await choose('Size & Space configuration');
-  await choose('Buttons configuration'); await choose('Interaction states configuration'); await choose('Radii configuration'); await choose('Borders configuration');
+  await choose('Buttons configuration'); await choose('Radii configuration'); await choose('Borders configuration');
   assert.equal(await trigger.isEnabled(),true);
   await trigger.click(); await page.keyboard.press('Escape');
   assert.equal(await trigger.evaluate(node=>node===document.activeElement),true);

@@ -5,13 +5,14 @@ import { type InteractionState } from "../domain/interactions";
 import type { DesignColorSettings } from "../domain/designColors";
 import { typographySize, type DesignTypography } from "../domain/designTypography";
 import { useEffect, useState, type ReactNode, type CSSProperties } from "react";
-import { ArrowUpRight, ArrowRight, Layers, Check, Plus } from "lucide-react";
+import { ArrowUpRight, Layers, Check, Plus } from "lucide-react";
 import type { SavedTypeface } from "../account/typefaceRepository";
 import type { Composition } from "../domain/composition";
 import type { SizingStudy, SpacingStudy, RadiiStudy, BordersStudy, ButtonsStudy, InteractionStudy } from "../domain/formStudies";
 import { typefaceFamily } from "../domain/typefaces";
 import { interactionVariables } from "../domain/designPreview";
 import { loadSpecimenFont, type FontLoadStatus } from "../typography/fontLoading";
+import { LandingPagePreview } from "./LandingPagePreview";
 import "./design-preview.css";
 import "./form/interaction-states.css";
 
@@ -21,24 +22,6 @@ function PreviewAction({ interactive, disabled, children, buttons = false }: { i
   if (buttons) return <StudyButton interactive={interactive} disabled={disabled}>{children}</StudyButton>;
   return interactive ? <button type="button" className="preview-button state-control" disabled={disabled}>{children}</button>
     : <span className="preview-button state-control">{children}</span>;
-}
-
-function LandingPage({ interactive = false, disabled = false, buttons = false }: { interactive?: boolean; disabled?: boolean; buttons?: boolean }) {
-  return <div className="preview-landing">
-    <header className="preview-site-header"><span className="preview-brand"><Layers size={17} />Northstar</span><span className="preview-site-nav">Our work {buttons ? <StudyButton variant="ghost" interactive={interactive} disabled={disabled}>About us</StudyButton> : <span>About us</span>}</span>{buttons ? <StudyButton variant="outline" interactive={interactive} disabled={disabled}>Let’s talk <ArrowUpRight size={13} /></StudyButton> : <span className="preview-mini-link">Let’s talk <ArrowUpRight size={13} /></span>}</header>
-    <div className="preview-hero">
-      <p className="preview-eyebrow">A LITTLE SPACE. A BIG IDEA.</p>
-      <h2 className="preview-hero-title">Good things<br />start with a new perspective.</h2>
-      <p className="preview-copy">We bring thoughtful ideas to life. Discover a simpler way to make something that matters.</p>
-      <div className="preview-hero-actions"><PreviewAction buttons={buttons} interactive={interactive} disabled={disabled}>Explore our work <ArrowRight size={14} /></PreviewAction>{buttons ? <StudyButton variant="secondary" interactive={interactive} disabled={disabled}>Meet the studio</StudyButton> : <span className="preview-text-link">Meet the studio</span>}</div>
-      <div className="preview-art" aria-hidden="true"><div /><div /><div /><span>Different by design.</span></div>
-    </div>
-    <section className="preview-features" aria-label="Example services">
-      <div><p className="preview-eyebrow">01 / DISCOVER</p><h3>Find your direction</h3><p className="preview-copy">A fresh perspective on what comes next.</p></div>
-      <div><p className="preview-eyebrow">02 / CREATE</p><h3>Make it meaningful</h3><p className="preview-copy">Thoughtful details. A lasting impression.</p></div>
-    </section>
-    <footer className="preview-site-footer"><span>Northstar © Studio</span><span>Made with intention.</span></footer>
-  </div>;
 }
 
 const weeks = [32, 48, 41, 66, 54, 82, 72];
@@ -106,8 +89,8 @@ export function DesignPreviewSurface({ onInspectButton, inspectedVariant, button
     fontFamily: font ? typefaceFamily(font) : 'var(--family-sans), sans-serif', fontWeight: weight,
   } as CSSProperties;
   useEffect(() => { onFontStatus?.(fontStatus); }, [fontStatus, onFontStatus]);
-  return <StudyButtonProvider system={system} size={buttonSize} loading={loading} onInspect={onInspectButton} inspectedVariant={inspectedVariant}><div className={`design-preview-surface${interactions || buttons ? " interaction-enabled" : ""}`} style={style} data-state={interactions || buttons ? state : "default"} data-buttons-id={buttons?.id} data-interaction-id={interactions?.id} data-template={template} data-body-font-id={font?.id} data-heading-font-id={headingFont?.id} data-font-status={font ? fontStatus : 'idle'} data-sizing-id={sizing?.id} data-spacing-id={spacing?.id} data-radii-id={radii?.id} data-borders-id={borders?.id}>
-    {children ?? (template === "landing" ? <LandingPage buttons={!!buttons} /> : <Dashboard buttons={!!buttons} />)}
+  return <StudyButtonProvider system={system} size={buttonSize} loading={loading} onInspect={onInspectButton} inspectedVariant={inspectedVariant}><div className="design-preview-surface interaction-enabled" style={style} data-state={state} data-buttons-id={buttons?.id} data-interaction-id={interactions?.id} data-template={template} data-body-font-id={font?.id} data-heading-font-id={headingFont?.id} data-font-status={font ? fontStatus : 'idle'} data-sizing-id={sizing?.id} data-spacing-id={spacing?.id} data-radii-id={radii?.id} data-borders-id={borders?.id}>
+    {children ?? (template === "landing" ? <LandingPagePreview buttons={!!buttons} /> : <Dashboard buttons={!!buttons} />)}
   </div></StudyButtonProvider>;
 }
 
@@ -122,8 +105,8 @@ export function DesignPreview({ inspecting = false, onInspectButton, inspectedVa
   const previewState = previewMode, buttonSize = previewSize;
   return <aside className="design-preview" aria-label="Design preview">
     <DesignPreviewSurface onInspectButton={inspecting && buttons ? onInspectButton : undefined} inspectedVariant={inspectedVariant} buttons={buttons} buttonSize={buttonSize} loading={previewState === "loading"} interactions={interactions} state={previewState === "loading" ? "default" : previewState} colorSettings={colorSettings} typography={typography} composition={composition} typeface={typeface} headingTypeface={headingTypeface} sizing={sizing} spacing={spacing} radii={radii} borders={borders} active={active} template={template} onFontStatus={setFontStatus}>
-      <div role="tabpanel" id="design-template-landing-panel" aria-labelledby="design-template-landing-tab" hidden={template !== 'landing'}><LandingPage buttons={!!buttons} interactive={!!interactions || !!buttons} disabled={previewState === 'disabled'} /></div>
-      <div role="tabpanel" id="design-template-dashboard-panel" aria-labelledby="design-template-dashboard-tab" hidden={template !== 'dashboard'}><Dashboard buttons={!!buttons} interactive={!!interactions || !!buttons} disabled={previewState === 'disabled'} /></div>
+      <div role="tabpanel" id="design-template-landing-panel" aria-labelledby="design-template-landing-tab" hidden={template !== 'landing'}><LandingPagePreview buttons={!!buttons} inspecting={inspecting} interactive={true} disabled={previewState === 'disabled'} /></div>
+      <div role="tabpanel" id="design-template-dashboard-panel" aria-labelledby="design-template-dashboard-tab" hidden={template !== 'dashboard'}><Dashboard buttons={!!buttons} interactive={true} disabled={previewState === 'disabled'} /></div>
     </DesignPreviewSurface>
     {sizingMessage && <p className="design-preview__status" role="status">{sizingMessage}</p>}
     {typeface && fontStatus === 'unavailable' && <p className="design-preview__status" role="status">Font unavailable. Showing its fallback family.</p>}

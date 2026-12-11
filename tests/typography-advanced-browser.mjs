@@ -129,7 +129,7 @@ try {
   await typeTile.click(); await picker.getByRole('button', { name: 'Advanced', exact: true }).click();
   assert.equal(await picker.getByRole('group', { name: 'Headings', exact: true }).getByLabel('Font size', { exact: true }).locator('option').count(), 1);
   await picker.getByRole('button', { name: 'Cancel', exact: true }).click();
-  await choose('Sizing configuration');
+  await choose('Size & Space configuration');
   await pair(altFont);
   await picker.getByRole('button', { name: 'Advanced', exact: true }).click();
   const head = picker.getByRole('group', { name: 'Headings', exact: true });

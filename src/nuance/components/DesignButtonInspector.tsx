@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { ArrowLeft, ChevronDown } from "lucide-react";
-import { BUTTON_METRICS, BUTTON_SIZES, buttonReferences, isSpacingReference, type ButtonSize, type ButtonVariant } from "../domain/buttons";
+import { BUTTON_METRICS, buttonReferences, isSpacingReference, type ButtonSize, type ButtonVariant } from "../domain/buttons";
 import { INTERACTION_STATES, type InteractionState } from "../domain/interactions";
 import { COLOR_SPECTRUM_VERSION, colorSpectrum } from "../domain/colorSpectrum";
 import { DESIGN_COLOR_ROLES, readDesignColorSettings, type DesignColorReference, type DesignColorRole, type DesignColorSettings } from "../domain/designColors";
@@ -72,7 +72,7 @@ export function DesignButtonInspector({ variant, size, state, sources, sourceNam
       <h3>Preview</h3>
       <label className="buttons-editor__field">Size
         <Select aria-label="Inspector button size" value={size} onChange={event => onSizeChange(event.target.value as ButtonSize)}>
-          {BUTTON_SIZES.map(item => <option key={item} value={item}>{item[0].toUpperCase() + item.slice(1)}</option>)}
+          {system.buttonOptions.sizes.map(item => <option key={item} value={item}>{item[0].toUpperCase() + item.slice(1)}</option>)}
         </Select>
       </label>
       <label className="buttons-editor__field">State
@@ -90,7 +90,7 @@ export function DesignButtonInspector({ variant, size, state, sources, sourceNam
         {variant === "outline" && picker("border", "Border", system.borders.color)}
         <details>
           <summary>State colors<ChevronDown size={14} aria-hidden="true" /></summary>
-          {hoverRole ? picker(hoverRole, "Hover", colors.hover) : <p className="design-button-inspector__hint">Hover and pressed follow the text color and States.</p>}
+          {hoverRole ? picker(hoverRole, "Hover", colors.hover) : <p className="design-button-inspector__hint">Hover and pressed follow the text color and button state settings.</p>}
           {activeRole && picker(activeRole, "Pressed", colors.active)}
           {picker("focus", "Focus ring", system.interactions.focus)}
         </details>
@@ -113,7 +113,7 @@ export function DesignButtonInspector({ variant, size, state, sources, sourceNam
     </div>
     <details className="design-button-inspector__sources">
       <summary><h3>Sources</h3><ChevronDown size={14} aria-hidden="true" /></summary>
-      {[["sizing", "Size & Space"], ["type", "Typeface"], ["radii", "Radii"], ["borders", "Borders"], ["interaction-states", "States"]].map(([key, label]) =>
+      {[["sizing", "Size & Space"], ["type", "Typeface"], ["radii", "Radii"], ["borders", "Borders"]].map(([key, label]) =>
         <div key={key}>{sourceButton(key, label)}</div>)}
     </details>
     {issue && <p role="alert">{issue}</p>}

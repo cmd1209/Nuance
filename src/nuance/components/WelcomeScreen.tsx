@@ -22,7 +22,6 @@ export function WelcomeScreen({ hidden, designReady, returning = false, onVisit 
         : "Explore color, type and form. Save something from each to unlock Design."}</p>
     </div>
     <div className="nuance-welcome__destinations">
-      <h2>{returning ? "Keep exploring your ingredients" : "Start with an ingredient"}</h2>
       <div className="nuance-welcome__grid">
         {destinations.map(({ id, title, description, action, icon }) => <div key={id} className="welcome-card">
           <Icon name={icon} size={24} />

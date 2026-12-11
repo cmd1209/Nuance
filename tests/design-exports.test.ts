@@ -30,6 +30,38 @@ function fixture() {
     forms: [sizing, buttons, createNoBordersStudy(), createRadiiStudy(crypto.randomUUID(), "Pills", { ...createRadiiConfiguration(), "radius-size-01": "pill" }), createInteractionStudy(crypto.randomUUID(), "States", createInteractionConfiguration())] });
 }
 
+test("guided families export only their chosen sizes and styles across CSS and token adapters", () => {
+  const design = fixture();
+  const buttons = design.forms.find(form => form.setting === "buttons")!;
+  buttons.values.options = { sizes: ["medium"], variants: ["primary", "ghost"], icons: ["none", "trailing"] };
+  const model = createDesignExportModel(design);
+  const css = exportButtonsCss(model);
+  assert.match(css, /\.nuance-button--medium/);
+  assert.match(css, /\.nuance-button--ghost/);
+  assert.doesNotMatch(css, /\.nuance-button--(?:small|large|outline|secondary)\s*\{/);
+  assert.ok(model.tokens.some(token => token.path === "button.size.medium.height"));
+  assert.ok(!model.tokens.some(token => /^button\.size\.(?:small|large)\./.test(token.path)));
+  assert.ok(!model.tokens.some(token => /^button\.variant\.(?:secondary|outline|link)\./.test(token.path)));
+  const tokenCss = exportTokensCss(model);
+  for (const reference of css.matchAll(/var\((--nuance-[a-z0-9-]+)\)/g)) assert.ok(tokenCss.includes(`${reference[1]}:`), `no missing CSS reference ${reference[1]}`);
+  assert.deepEqual(readDesign(JSON.parse(createExportFiles(model, "project")[0].content)).forms.find(form => form.setting === "buttons")!.values.options, buttons.values.options);
+});
+
+test("button state overrides export without a separate state ingredient and supersede legacy settings", () => {
+  const design = fixture();
+  const buttons = design.forms.find(form => form.setting === "buttons")!;
+  buttons.values.states = { ...createInteractionConfiguration(), focusWidth: 5, focusOffset: 3, disabledOpacity: 25, hoverStrength: 16 };
+  const model = createDesignExportModel(design);
+  const values = new Map(model.tokens.map(token => [token.path, token.value]));
+  assert.equal(values.get("state.focus-width"), 5);
+  assert.equal(values.get("state.focus-offset"), 3);
+  assert.equal(values.get("state.disabled-opacity"), 0.25);
+  assert.equal(values.get("state.hover-strength"), 0.16);
+  design.forms = design.forms.filter(form => form.setting !== "interaction-states");
+  assert.deepEqual(createDesignExportModel(design).tokens, model.tokens);
+  assert.deepEqual(readDesign(JSON.parse(createExportFiles(model, "project")[0].content)).forms.find(form => form.setting === "buttons")!.values.states, buttons.values.states);
+});
+
 test("all export adapters share exact resolved values and preserve semantic/token references", () => {
   const design = fixture(), before = JSON.stringify(design), model = createDesignExportModel(design);
   const sizing = design.forms.find(form => form.setting === "sizing")!;

@@ -1,5 +1,5 @@
 import type { Composition } from "./composition";
-import { BUTTON_VARIANTS, createButtonsConfiguration, resolveButtons, type ButtonVariant } from "./buttons";
+import { BUTTON_VARIANTS, buttonOptions, createButtonsConfiguration, resolveButtons, type ButtonVariant } from "./buttons";
 import { createInteractionConfiguration } from "./interactions";
 import { resolveDesignColor, type DesignColorSettings } from "./designColors";
 import { spacingForSizing, type BordersStudy, type ButtonsStudy, type InteractionStudy, type RadiiStudy, type SizingStudy, type SpacingStudy } from "./formStudies";
@@ -21,7 +21,7 @@ export function resolveDesignSystem(input: DesignSystemInputs = {}) {
   const configuration = input.buttons?.values ?? createButtonsConfiguration();
   const resolvedButtons = resolveButtons(configuration, sizing?.resolvedTokens ?? [], spacingSource?.values);
   const buttonSizes = resolvedButtons.values ?? resolveButtons(createButtonsConfiguration(), []).values!;
-  const behavior = input.interactions?.values ?? createInteractionConfiguration();
+  const behavior = input.buttons?.values.states ?? input.interactions?.values ?? createInteractionConfiguration();
   const interactions = previewInteractions(composition, colorSettings, behavior);
   const secondary = resolveDesignColor(colorSettings?.roles.secondary, composition) ?? colors.surface;
   const onSecondary = resolveDesignColor(colorSettings?.roles.onSecondary, composition) ?? colors.ink;
@@ -44,6 +44,6 @@ export function resolveDesignSystem(input: DesignSystemInputs = {}) {
       borderColor: borders.color, borderStyle: borders.style,
     }];
   })) as Record<ButtonVariant, { background: string; foreground: string; hover: string; active: string; hoverInk: string; activeInk: string; borderWidth: number; borderColor: string; borderStyle: string }>;
-  return { colors, spacing, spacingSource, radii, borders, interactions, behavior, buttonSizes, variants, missingButtonTokens: resolvedButtons.missing };
+  return { colors, spacing, spacingSource, radii, borders, interactions, behavior, buttonSizes, buttonOptions: buttonOptions(configuration), variants, missingButtonTokens: resolvedButtons.missing };
 }
 export type ResolvedDesignSystem = ReturnType<typeof resolveDesignSystem>;

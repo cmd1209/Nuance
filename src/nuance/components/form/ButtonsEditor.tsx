@@ -3,24 +3,29 @@ import { spacingForSizing } from "../../domain/formStudies";
 import { Select } from "../Select";
 import { useId, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { ArrowRight, Plus, RotateCcw, SlidersVertical } from "lucide-react";
-import { BUTTON_METRICS, BUTTON_SPACING, BUTTON_SIZES, BUTTON_VARIANTS, resolveButtons, buttonReferences, isButtonSpacingMetric, isSpacingReference, type ButtonMetric, type ButtonSize, type ButtonVariant, type ButtonsConfiguration } from "../../domain/buttons";
-import { INTERACTION_STATES, type InteractionState } from "../../domain/interactions";
-import type { InteractionStudy, SizingStudy } from "../../domain/formStudies";
+import { BUTTON_METRICS, BUTTON_SPACING, buttonOptions, resolveButtons, buttonReferences, isButtonSpacingMetric, isSpacingReference, type ButtonMetric, type ButtonSize, type ButtonVariant, type ButtonsConfiguration } from "../../domain/buttons";
+import { createInteractionConfiguration, INTERACTION_STATES, type InteractionState } from "../../domain/interactions";
+import type { SizingStudy } from "../../domain/formStudies";
+import { InteractionControls } from "./InteractionControls";
 import { previewColors } from "../../domain/designPreview";
 import { StudyButton, StudyButtonProvider } from "./StudyButton";
 import "./interaction-states.css";
 
-export function ButtonsEditor({ value, onChange, studies, sourceId, onSourceChange, onValidityChange, interactions }: {
+export function ButtonsEditor({ value, onChange, studies, sourceId, onSourceChange, onValidityChange, dimensionSize }: {
   value: ButtonsConfiguration; onChange: (value: ButtonsConfiguration) => void; studies: SizingStudy[];
   onValidityChange: (valid: boolean) => void;
-  sourceId: string; onSourceChange: (id: string) => void; interactions: InteractionStudy[];
+  sourceId: string; onSourceChange: (id: string) => void;
+  dimensionSize?: ButtonSize;
 }) {
   const id = useId();
-  const [size, setSize] = useState<ButtonSize>("medium");
-  const [variant, setVariant] = useState<ButtonVariant>("primary");
+  const options = buttonOptions(value);
+  const [selectedSize, setSize] = useState<ButtonSize>("medium");
+  const size = dimensionSize ?? (options.sizes.includes(selectedSize) ? selectedSize : options.sizes[0]);
+  const [selectedVariant, setVariant] = useState<ButtonVariant>("primary");
+  const variant = dimensionSize ? "primary" : options.variants.includes(selectedVariant) ? selectedVariant : options.variants[0];
   const [state, setState] = useState<InteractionState | "loading">("default");
-  const [icon, setIcon] = useState("trailing");
-  const [stateSource, setStateSource] = useState("");
+  const [selectedIcon, setIcon] = useState("none");
+  const icon = dimensionSize ? "none" : options.icons.find(item => item === selectedIcon) ?? "none";
   const sizing = studies.find(study => study.id === sourceId);
   const spacing = spacingForSizing(sizing);
   const resolved = resolveButtons(value, sizing?.resolvedTokens ?? [], spacing?.values);
@@ -35,7 +40,7 @@ export function ButtonsEditor({ value, onChange, studies, sourceId, onSourceChan
   const valid = Object.entries(pixelDrafts).every(([key, input]) => validPixels(key, input));
   useLayoutEffect(() => { onValidityChange(valid); }, [valid, onValidityChange]);
   function updateMetric(metric: ButtonMetric, reference: string) {
-    onChange({ sizes: { ...references.sizes, [size]: { ...references.sizes[size], [metric]: reference } } });
+    onChange({ ...references, sizes: { ...references.sizes, [size]: { ...references.sizes[size], [metric]: reference } } });
   }
   function clearDraft(key: string) {
     setPixelDrafts(previous => { const next = { ...previous }; delete next[key]; return next; });
@@ -43,18 +48,18 @@ export function ButtonsEditor({ value, onChange, studies, sourceId, onSourceChan
   const colors = previewColors();
   return <div className="interaction-editor">
     <div className="interaction-editor__controls">
-      <label className="buttons-editor__field" htmlFor={`${id}-size`}>Size
+      {!dimensionSize && <label className="buttons-editor__field" htmlFor={`${id}-size`}>Size
         <Select id={`${id}-size`} aria-label="Button size" value={size} onChange={event => setSize(event.target.value as ButtonSize)}>
-          {BUTTON_SIZES.map(item => <option key={item} value={item}>{item[0].toUpperCase() + item.slice(1)}</option>)}
+          {options.sizes.map(item => <option key={item} value={item}>{item[0].toUpperCase() + item.slice(1)}</option>)}
         </Select>
-      </label>
+      </label>}
       <label className="buttons-editor__field">Size & Space
         <Select aria-label="Button Size & Space" value={sourceId} disabled={!studies.length} onChange={event => onSourceChange(event.target.value)}>
           <option value="">Choose Size & Space</option>
           {studies.map(study => <option key={study.id} value={study.id}>{study.name}</option>)}
         </Select>
       </label>
-      {BUTTON_METRICS.map(metric => {
+      {BUTTON_METRICS.filter(metric => !dimensionSize || metric.id !== "gap").map(metric => {
         const current = references.sizes[size][metric.id];
         const key = `${size}:${metric.id}`;
         const overridden = /px$/.test(current);
@@ -99,24 +104,26 @@ export function ButtonsEditor({ value, onChange, studies, sourceId, onSourceChan
           </Select>}
         </div>;
       })}
-      <details className="buttons-editor__advanced">
+      {!dimensionSize && <details className="buttons-editor__advanced">
         <summary><SlidersVertical size={18} aria-hidden="true" />Advanced</summary>
         <div className="interaction-editor__controls">
-          <label className="buttons-editor__field">States
-            <Select aria-label="Button interaction study" value={stateSource} onChange={event => setStateSource(event.target.value)}>
-              <option value="">Default</option>{interactions.map(study => <option key={study.id} value={study.id}>{study.name}</option>)}
-            </Select>
-          </label>
-          <p className="interaction-editor__hint">Design uses its selected Size & Space and states.</p>
+          <details className="buttons-editor__states">
+            <summary>States</summary>
+            <div className="interaction-editor__controls" role="group" aria-label="Button state settings">
+              <p className="interaction-editor__hint">Hover, pressed, focus, disabled and loading work automatically. Customize the shared behavior for this button family.</p>
+              <InteractionControls value={value.states ?? createInteractionConfiguration()} onChange={states => onChange({ ...value, states })} />
+              <Button onClick={() => onChange({ ...value, states: createInteractionConfiguration() })} leadingIcon={<RotateCcw size={14} aria-hidden="true" />}>Use default states</Button>
+            </div>
+          </details>
         </div>
-      </details>
+      </details>}
       {!valid && <p id={`${id}-pixel-error`} role="alert">Use whole pixels from 0 to 4096; label size must be at least 1px.</p>}
       {!!missing.length && <p role="status">Choose Size & Space with {missing.join(", ")}, or override spacing.</p>}
     </div>
     <div className="interaction-editor__preview">
-      <label className="buttons-editor__field">Variant
+      {!dimensionSize && <><label className="buttons-editor__field">Variant
         <Select aria-label="Button variant" value={variant} onChange={event => setVariant(event.target.value as ButtonVariant)}>
-          {BUTTON_VARIANTS.map(item => <option key={item} value={item}>{item[0].toUpperCase() + item.slice(1)}</option>)}
+          {options.variants.map(item => <option key={item} value={item}>{item[0].toUpperCase() + item.slice(1)}</option>)}
         </Select>
       </label>
       <label className="buttons-editor__field">State
@@ -126,13 +133,13 @@ export function ButtonsEditor({ value, onChange, studies, sourceId, onSourceChan
       </label>
       <label className="buttons-editor__field">Icon
         <Select aria-label="Button icon" value={icon} onChange={event => setIcon(event.target.value)}>
-          <option value="none">None</option><option value="leading">Leading</option><option value="trailing">Trailing</option><option value="only">Icon only</option>
+          {options.icons.map(item => <option key={item} value={item}>{({ none: "None", leading: "Leading", trailing: "Trailing", only: "Icon only" })[item]}</option>)}
         </Select>
-      </label>
+      </label></>}
       <div className="buttons-editor__sample interaction-enabled" data-state={state} role="region" aria-label="Button sample" style={{ "--button-sample-bg": colors.background, "--button-sample-ink": colors.ink } as CSSProperties}>
-        <StudyButtonProvider buttons={{ values: value }} spacing={spacing} sizing={sizing} size={size} loading={state === "loading"} interactions={interactions.find(study => study.id === stateSource)}>
+        <StudyButtonProvider buttons={{ values: value }} spacing={spacing} sizing={sizing} size={size} loading={state === "loading"}>
           <StudyButton variant={variant} disabled={state === "disabled"} iconOnly={icon === "only"} label={icon === "only" ? "Add item" : undefined}>
-            {icon === "only" ? <Plus /> : <>{icon === "leading" && <Plus />}Continue{icon === "trailing" && <ArrowRight />}</>}
+            {icon === "only" ? <Plus /> : <>{icon === "leading" && <Plus />}{dimensionSize ? "Button" : "Continue"}{icon === "trailing" && <ArrowRight />}</>}
           </StudyButton>
         </StudyButtonProvider>
       </div>

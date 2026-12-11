@@ -102,6 +102,13 @@ async function saveButtons() {
 try {
   await page.goto(base); await enterForm();
   await page.getByRole('button',{name:'Buttons',exact:true}).click();
+  for (const name of ['Create a button', 'Continue', 'Yes, add a second size', 'Continue', 'Yes, add a third size', 'Continue']) {
+    await page.getByRole('button', { name, exact: true }).click();
+  }
+  for (const name of ['Leading icon', 'Trailing icon', 'Icon only']) await page.getByRole('checkbox', { name, exact: true }).check();
+  await page.getByRole('button', { name: 'Continue to styles', exact: true }).click();
+  for (const name of ['Secondary', 'Outline', 'Ghost', 'Link']) await page.getByRole('checkbox', { name, exact: true }).check();
+  await page.getByRole('button', { name: 'Review button family', exact: true }).click();
   const sample=page.getByRole('region',{name:'Button sample',exact:true});
   const dimension=property=>sample.getByRole('button').evaluate((node,property)=>getComputedStyle(node)[property],property);
   const height=page.getByRole('combobox',{name:'Minimum height',exact:true});

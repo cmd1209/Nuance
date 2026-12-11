@@ -1,4 +1,4 @@
-import { ButtonsEditor } from "./form/ButtonsEditor";
+import { ButtonsSetup } from "./form/ButtonsSetup";
 import { createButtonsConfiguration, resolveButtons, tokenButtonConfiguration } from "../domain/buttons";
 import { InteractionStatesEditor } from "./form/InteractionStatesEditor";
 import { createInteractionConfiguration } from "../domain/interactions";
@@ -147,7 +147,11 @@ export function FormSection({ hidden, onViewChange, account = GUEST_ACCOUNT, onS
       if (result.document.setting === "sizing") { setResetSizing(result.document.values); setResetSpacing(result.document.values.spacing ?? createSpacingConfiguration()); }
       else if (result.document.setting === "spacing") setResetSpacing(result.document.values);
       else if (result.document.setting === "radii") setResetRadii(result.document.values);
-      else if (result.document.setting === "buttons") setResetButtons(result.document.values);
+      else if (result.document.setting === "buttons") {
+        const savedButtons = result.document.values;
+        setButtons(current => JSON.stringify(current) === JSON.stringify(buttons) ? savedButtons : current);
+        setResetButtons(savedButtons);
+      }
       else if (result.document.setting === "interaction-states") setResetInteractions(result.document.values);
       else setResetBorders(result.document.values);
       setDialog(null); setNotice(selection === "sizing" ? "Size & Space saved." : `${aliasLabel} scheme saved.`);
@@ -206,7 +210,7 @@ export function FormSection({ hidden, onViewChange, account = GUEST_ACCOUNT, onS
           <header className="form-group__heading">
             <h2 id={`form-explore-${group.id}`}>{group.title}</h2>
           </header>
-          <CollectionGrid items={group.settings.map(id => ({ id }))} className="form-grid form-grid--explore" label={`${group.title} settings`}
+          <CollectionGrid items={group.settings.filter(id => id !== "interaction-states").map(id => ({ id }))} className="form-grid form-grid--explore" label={`${group.title} settings`}
             renderItem={({ id }) => {
               const available = INITIAL_FORM_SETTINGS.includes(id);
               return <button type="button" className="form-setting form-setting--tile" aria-disabled={!available || undefined}
@@ -236,8 +240,8 @@ export function FormSection({ hidden, onViewChange, account = GUEST_ACCOUNT, onS
         {selection === "buttons" ? <>
           {activeStudy && <span className="composition-source__name">{activeStudy.name}</span>}
           {studies.error && <div><p role="alert">{studies.error}</p><Button onClick={() => { void studies.refresh(); }}>Try again</Button></div>}
-          <ButtonsEditor key={`${editingId ?? "draft"}:${editorRevision}`} value={buttons} onChange={setButtons} studies={sizingStudies}
-            sourceId={buttonsSizingId} onSourceChange={setButtonsSizingId} onValidityChange={setButtonInputValid} interactions={documents.filter(item => item.setting === "interaction-states")} />
+          <ButtonsSetup key={`${editingId ?? "draft"}:${editorRevision}`} existing={!!activeStudy} value={buttons} onChange={setButtons} studies={sizingStudies}
+            sourceId={buttonsSizingId} onSourceChange={setButtonsSizingId} onValidityChange={setButtonInputValid} />
           <div className="composition-actions" role="group" aria-label="Buttons actions">
             <Button className="composition-action" aria-label="Reset buttons" title="Reset buttons" disabled={busy}
               onClick={() => { setButtons(structuredClone(resetButtons)); setEditorRevision(previous => previous + 1); setNotice(""); }} leadingIcon={<RotateCcw size={20} aria-hidden="true" />} />

@@ -32,7 +32,7 @@ const larger = domain.createSizeSpaceStudy(crypto.randomUUID(), 'Larger scale', 
 const spacingStudy = domain.createSpacingStudy(crypto.randomUUID(), 'Rhythm', domain.createSpacingConfiguration());
 const looseSpacing = domain.createSpacingStudy(crypto.randomUUID(), 'Loose rhythm', { ...domain.createSpacingConfiguration(), 'padding-card': 'size-6' });
 const interactionStudy = domain.createInteractionStudy(crypto.randomUUID(), 'Quiet states', { ...domain.createInteractionConfiguration(), focusWidth: 4, disabledOpacity: 25 });
-const buttonsStudy=domain.createButtonsStudy(crypto.randomUUID(),'Studio buttons',domain.tokenButtonConfiguration(domain.createButtonsConfiguration(),sizingStudy.resolvedTokens));
+const buttonsStudy=domain.createButtonsStudy(crypto.randomUUID(),'Studio buttons',{...domain.tokenButtonConfiguration(domain.createButtonsConfiguration(),sizingStudy.resolvedTokens),states:interactionStudy.values});
 const radiiStudy=domain.createRadiiStudy(crypto.randomUUID(),'Corners',domain.createRadiiConfiguration());
 const bordersStudy=domain.createBordersStudy(crypto.randomUUID(),'Edges',domain.createBordersConfiguration());
 let library = [sizingStudy, larger, interactionStudy, buttonsStudy, radiiStudy, bordersStudy, spacingStudy, looseSpacing].map(document => ({ id: document.id, setting: document.setting, document, updated_at: new Date().toISOString() })), colorWrites = 0, typeWrites = 0, failSave = false;
@@ -101,7 +101,7 @@ try {
   await page.goto(base);
   await page.getByRole('button',{name:'View Design',exact:true}).click();
   await choose('Color palette'); await choose('Typeface'); await choose('Size & Space configuration');
-  await choose('Buttons configuration'); await choose('Interaction states configuration'); await choose('Radii configuration'); await choose('Borders configuration');
+  await choose('Buttons configuration'); await choose('Radii configuration'); await choose('Borders configuration');
   const surface=page.locator('.designs-preview-panel .design-preview-surface');
   const secondary=()=>surface.locator('.study-button--secondary:visible');
   const primary=()=>surface.locator('.study-button--primary:visible');

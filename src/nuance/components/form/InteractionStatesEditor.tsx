@@ -1,6 +1,7 @@
 import { Select } from "../Select";
 import { useId, useState, type CSSProperties } from "react";
-import { INTERACTION_CONTROLS, INTERACTION_STATES, type InteractionConfiguration, type InteractionState } from "../../domain/interactions";
+import { INTERACTION_STATES, type InteractionConfiguration, type InteractionState } from "../../domain/interactions";
+import { InteractionControls } from "./InteractionControls";
 import { interactionVariables, previewColors, previewInteractions } from "../../domain/designPreview";
 import "./interaction-states.css";
 
@@ -12,12 +13,7 @@ export function InteractionStatesEditor({ value, onChange }: { value: Interactio
     "--interaction-sample-bg": colors.background, "--interaction-sample-accent": colors.accent, "--interaction-sample-ink": colors.accentInk } as CSSProperties;
   return <div className="interaction-editor">
     <div className="interaction-editor__controls">
-      {INTERACTION_CONTROLS.map(control => <label key={control.key} className="interaction-editor__field" htmlFor={`${id}-${control.key}`}>
-        <span>{control.label}</span>
-        <input id={`${id}-${control.key}`} aria-label={control.label} type="range" min={control.min} max={control.max} step="1" value={value[control.key]}
-          onChange={event => onChange({ ...value, [control.key]: Number(event.target.value) })} />
-        <output htmlFor={`${id}-${control.key}`}>{value[control.key]}{control.unit}</output>
-      </label>)}
+      <InteractionControls value={value} onChange={onChange} />
       <p className="interaction-editor__hint">Colors follow your design palette.</p>
     </div>
     <div className="interaction-editor__preview">

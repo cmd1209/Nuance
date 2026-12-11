@@ -736,7 +736,7 @@ test("application navigation and theme remain independent of a modified Color ed
   assert.equal(application.theme, "dark");
 });
 
-test("Form discovery presents four groups and the six available editor entry points", () => {
+test("Form discovery presents four groups and five editors with states inside buttons", () => {
   const markup = renderToStaticMarkup(createElement(FormSection, { studies: emptyFormStudies, hidden: false, onViewChange: noop }));
   assert.ok(markup.includes(FOUNDATION_SECTIONS.form.descriptions.explore));
   for (const group of FORM_GROUPS) {
@@ -745,10 +745,11 @@ test("Form discovery presents four groups and the six available editor entry poi
     assert.ok(!markup.includes(group.description));
   }
   const buttons = markup.match(/<button[^>]*class="form-setting form-setting--tile"[\s\S]*?<\/button>/g) ?? [];
-  assert.equal(buttons.length, 20);
+  assert.equal(buttons.length, 19);
   const available = buttons.filter(button => !button.includes('aria-disabled="true"'));
-  assert.equal(available.length, 6);
-  for (const name of ["Size &amp; Space", "Radii", "Borders", "Shadows", "Interaction states", "Buttons"]) assert.ok(available.some(button => button.includes(name)));
+  assert.equal(available.length, 5);
+  for (const name of ["Size &amp; Space", "Radii", "Borders", "Shadows", "Buttons"]) assert.ok(available.some(button => button.includes(name)));
+  assert.ok(!buttons.some(button => button.includes("Interaction states")));
   assert.ok(!markup.includes('id="form-edit-tab"'));
 });
 
@@ -788,7 +789,8 @@ function designsMarkup(account: Account) {
 test("Design places template controls in the heading and settings in the ingredient column", () => {
   const markup = designsMarkup(accountFixture());
   assert.match(markup, /class="design-ingredient-grid"/);
-  assert.equal((markup.match(/aria-haspopup="dialog"/g) ?? []).length, 7);
+  assert.equal((markup.match(/aria-haspopup="dialog"/g) ?? []).length, 6);
+  assert.ok(!markup.includes('aria-label="Interaction states configuration"'));
   assert.ok(!markup.includes('id="design-colors-heading"'));
   assert.ok(!markup.includes('id="design-types-heading"'));
   assert.ok(!markup.includes('id="design-form-heading"'));
@@ -1274,9 +1276,60 @@ test("interaction colors follow semantic overrides and automatic hover/pressed p
 });
 
 
-import { createButtonsConfiguration, readButtonsConfiguration, resolveButtons } from "../src/nuance/domain/buttons";
+import { buttonOptions, createButtonsConfiguration, readButtonsConfiguration, resolveButtons } from "../src/nuance/domain/buttons";
 import { createButtonsStudy } from "../src/nuance/domain/formStudies";
 import { StudyButton, StudyButtonProvider } from "../src/nuance/components/form/StudyButton";
+
+test("button families own validated state settings while legacy designs keep their saved behavior", () => {
+  const defaults = createInteractionConfiguration();
+  const legacy = createInteractionStudy(crypto.randomUUID(), "Legacy", { ...defaults, focusWidth: 6, disabledOpacity: 20 });
+  const values = { ...createButtonsConfiguration(), states: { ...defaults, focusWidth: 4, focusOffset: 3, disabledOpacity: 30, hoverStrength: 20 } };
+  const buttons = createButtonsStudy(crypto.randomUUID(), "Custom states", values);
+  assert.deepEqual(readFormStudy(JSON.parse(JSON.stringify(buttons))), buttons);
+  assert.deepEqual(buttonReferences(buttons.values).states, values.states);
+  const system = resolveDesignSystem({ buttons, interactions: legacy });
+  assert.equal(system.interactions.focusWidth, 4);
+  assert.equal(system.interactions.focusOffset, 3);
+  assert.equal(system.interactions.disabledOpacity, 0.3);
+  assert.equal(system.behavior.hoverStrength, 20);
+  assert.equal(resolveDesignSystem({ buttons: { values: createButtonsConfiguration() }, interactions: legacy }).interactions.focusWidth, 6);
+  assert.equal(resolveDesignSystem({ buttons: { values: createButtonsConfiguration() } }).interactions.focusWidth, 2);
+  assert.deepEqual(readDesign({ schemaVersion: 1, id: crypto.randomUUID(), name: "Custom", template: "landing", color: fixture(),
+    typeface: selectTypeface("google-fonts:inter"), forms: [buttons, legacy] }).forms, [buttons, legacy]);
+  for (const states of [null, {}, { ...defaults, focusWidth: 0 }, { ...defaults, disabledOpacity: 99 }, { ...defaults, hoverStrength: 1.5 }])
+    assert.throws(() => readButtonsConfiguration({ ...values, states }));
+  values.states.focusWidth = 8;
+  assert.equal(buttons.values.states!.focusWidth, 4, "saved families own a copy of their states");
+});
+
+test("guided button choices survive saving, metric edits and legacy reference expansion", () => {
+  const values = createButtonsConfiguration();
+  values.options = { sizes: ["medium"], variants: ["primary", "ghost"], icons: ["none", "trailing"] };
+  const study = createButtonsStudy(crypto.randomUUID(), "One size", values);
+  assert.deepEqual(readFormStudy(JSON.parse(JSON.stringify(study))), study);
+  const expanded = buttonReferences({ ...study.values, spacing: true });
+  assert.deepEqual(expanded.options, values.options);
+  expanded.sizes.medium.height = "48px";
+  assert.deepEqual(readButtonsConfiguration(expanded).options, values.options);
+  assert.notEqual(expanded.options, study.values.options, "editing owns a separate snapshot");
+  assert.equal(buttonOptions(createButtonsConfiguration()).sizes.length, 3, "legacy families keep all sizes");
+  const unusedReference = structuredClone(study.values);
+  unusedReference.sizes.large.height = "size-12";
+  assert.deepEqual(resolveButtons(unusedReference, []).missing, [], "unused sizes do not require extra tokens");
+  assert.equal(resolveButtons(unusedReference, []).values!.large.height, 44, "unsupported preview sizes use the medium button");
+  unusedReference.options!.sizes.push("large");
+  assert.deepEqual(resolveButtons(unusedReference, []).missing, ["size-12"]);
+  const fallback = renderToStaticMarkup(createElement(StudyButtonProvider, { buttons: study,
+    children: createElement(StudyButton, { variant: "outline", children: "Continue" }) }));
+  assert.match(fallback, /study-button--primary/);
+  assert.doesNotMatch(fallback, /study-button--outline/);
+  for (const options of [
+    { ...values.options, sizes: [] }, { ...values.options, sizes: ["small"] },
+    { ...values.options, sizes: ["medium", "medium"] }, { ...values.options, sizes: ["huge"] },
+    { ...values.options, variants: ["ghost"] }, { ...values.options, icons: ["trailing"] },
+    { ...values.options, icons: ["none", "invalid"] }, { ...values.options, extra: true },
+  ]) assert.throws(() => readButtonsConfiguration({ ...values, options }));
+});
 
 test("button families preserve independent sizes, exact sizing references and saved design snapshots", () => {
   const values = createButtonsConfiguration();

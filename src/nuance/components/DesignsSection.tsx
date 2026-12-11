@@ -1,7 +1,7 @@
 import { Select } from "./Select";
 import { DesignExportDialog } from "./DesignExportDialog";
 import { DesignButtonInspector } from "./DesignButtonInspector";
-import { BUTTON_SIZES, type ButtonSize, type ButtonVariant } from "../domain/buttons";
+import { buttonOptions, type ButtonSize, type ButtonVariant } from "../domain/buttons";
 import { INTERACTION_STATES, type InteractionState } from "../domain/interactions";
 import { createSpacingConfiguration } from "../domain/spacing";
 import { createNoBordersStudy, NO_BORDERS_ID } from "../domain/designDefaults";
@@ -205,8 +205,8 @@ export function DesignsSection({ account, hidden, onSavedColors, onExploreColors
       onSelect: id => { if (ownerId) dispatchSelection({ type: "typeface", ownerId, id }); },
       onEdit: () => onVisit("types"), editLabel: "Edit saved typefaces", empty: "No saved typefaces yet.", loading: favorites.loading, error: favorites.error,
       onRetry: () => { void favorites.refresh(); } },
-    ...FORM_GROUPS.flatMap(group => group.settings).filter(setting => ["sizing", "spacing", "radii", "borders", "interaction-states", "buttons"].includes(setting) || forms.some(item => item.document.setting === setting)).map(setting => ({
-      id: setting, title: setting === "interaction-states" ? "States" : FORM_SETTING_LABELS[setting], label: `${FORM_SETTING_LABELS[setting]} configuration`, icon: <FormSettingIcon setting={setting} />, value: selection.formIds[setting] ?? null,
+    ...FORM_GROUPS.flatMap(group => group.settings).filter(setting => setting !== "interaction-states" && (["sizing", "spacing", "radii", "borders", "buttons"].includes(setting) || forms.some(item => item.document.setting === setting))).map(setting => ({
+      id: setting, title: FORM_SETTING_LABELS[setting], label: `${FORM_SETTING_LABELS[setting]} configuration`, icon: <FormSettingIcon setting={setting} />, value: selection.formIds[setting] ?? null,
       savedCount: forms.filter(item => item.document.setting === setting && item.document.id !== NO_BORDERS_ID).length,
       options: forms.filter(item => item.document.setting === setting).map(item => ({ value: item.document.id, label: item.document.name,
         content: <IngredientCard icon={<FormSettingIcon setting={setting} />} name={item.document.name} /> })),
@@ -250,7 +250,7 @@ export function DesignsSection({ account, hidden, onSavedColors, onExploreColors
     {activeIngredient && !hidden && view === "edit" && (activeIngredient.id === "type"
       ? <DesignTypefaceDialog ingredient={activeIngredient} fonts={typefaces} body={selectedTypeface} heading={selectedHeadingTypeface} pairing={!!selection.pairing} typography={selection.typography} sizing={selectedSizing}
           onApply={(bodyId, headingId, typography) => { if (ownerId) dispatchSelection({ type: "typography", ownerId, bodyId, headingId, typography }); }} onClose={() => setPicker(null)} />
-      : activeIngredient.id === "color" ? <DesignColorDialog buttons={!!selectedButtons} interactions={selectedInteractions} ingredient={activeIngredient} palettes={colors.map(item => item.composition)} selected={selectedColor} settings={selection.colorSettings}
+      : activeIngredient.id === "color" ? <DesignColorDialog buttons={!!selectedButtons} buttonConfiguration={selectedButtons?.values} interactions={selectedInteractions} ingredient={activeIngredient} palettes={colors.map(item => item.composition)} selected={selectedColor} settings={selection.colorSettings}
           onApply={(id, settings) => { if (ownerId) dispatchSelection({ type: "colors", ownerId, id, settings }); }} onClose={() => setPicker(null)} />
       : <DesignIngredientDialog key={activeIngredient.id} ingredient={activeIngredient} onClose={() => setPicker(null)} />)}
     <section id="designs-edit-panel" tabIndex={-1} role="tabpanel" aria-labelledby="designs-edit-tab" hidden={view !== "edit"}>
@@ -293,7 +293,7 @@ export function DesignsSection({ account, hidden, onSavedColors, onExploreColors
           </label>}
           {!inspectedVariant && selectedButtons && <label className="design-preview__state">Size
             <Select aria-label="Button preview size" value={previewSize} onChange={event => setPreviewSize(event.target.value as ButtonSize)}>
-              {BUTTON_SIZES.map(size => <option key={size} value={size}>{size[0].toUpperCase() + size.slice(1)}</option>)}
+              {buttonOptions(selectedButtons.values).sizes.map(size => <option key={size} value={size}>{size[0].toUpperCase() + size.slice(1)}</option>)}
             </Select>
           </label>}
           <div className="designs-settings__actions">

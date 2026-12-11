@@ -1,5 +1,6 @@
 import { resolveDesignSystem } from "../domain/designSystem";
 import type { InteractionStudy } from "../domain/formStudies";
+import type { ButtonsConfiguration } from "../domain/buttons";
 import { Check, RotateCcw } from "lucide-react";
 import { DesignColorRolePicker } from "./DesignColorRolePicker";
 import { useId, useState } from "react";
@@ -12,8 +13,8 @@ import { Button } from "./Button";
 import "./design-colors.css";
 
 /** Palette and role choices stay local until the user applies them together. */
-export function DesignColorDialog({ ingredient, palettes, selected, settings, interactions, buttons = false, onApply, onClose }: {
-  buttons?: boolean; interactions?: InteractionStudy; ingredient: DesignIngredient; palettes: readonly Composition[]; selected?: Composition; settings?: DesignColorSettings;
+export function DesignColorDialog({ ingredient, palettes, selected, settings, interactions, buttons = false, buttonConfiguration, onApply, onClose }: {
+  buttons?: boolean; buttonConfiguration?: ButtonsConfiguration; interactions?: InteractionStudy; ingredient: DesignIngredient; palettes: readonly Composition[]; selected?: Composition; settings?: DesignColorSettings;
   onApply: (paletteId: string, settings?: DesignColorSettings) => void; onClose: () => void;
 }) {
   const [paletteId, setPaletteId] = useState(selected?.id ?? "");
@@ -27,7 +28,7 @@ export function DesignColorDialog({ ingredient, palettes, selected, settings, in
   let validated: DesignColorSettings | undefined, issue = "";
   try { if (palette) validated = readDesignColorSettings(draft, palette); }
   catch { issue = "Some mappings are unavailable. Choose available shades or reset the mappings."; }
-  const system = resolveDesignSystem({ composition: palette, colorSettings: draft, interactions });
+  const system = resolveDesignSystem({ composition: palette, colorSettings: draft, interactions, buttons: buttonConfiguration ? { values: buttonConfiguration } : undefined });
   const colors = system.colors, stateColors = system.interactions;
   const hasStates = buttons || !!interactions || DESIGN_INTERACTION_COLOR_ROLES.some(role => !!draft.roles[role.id]);
   const roleHex = { actionText: system.variants.ghost.foreground, secondary: system.variants.secondary.background, onSecondary: system.variants.secondary.foreground, secondaryHover: system.variants.secondary.hover, secondaryActive: system.variants.secondary.active, hover: stateColors.hover, active: stateColors.active, focus: stateColors.focus, background: colors.background, surface: colors.surface, text: colors.ink, muted: colors.muted, border: colors.border, accent: colors.accent, onAccent: colors.accentInk };

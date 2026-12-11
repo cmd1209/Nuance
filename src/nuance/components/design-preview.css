@@ -16,6 +16,11 @@
     min-width: 0;
 }
 
+/* A full landing page follows document scrolling, including its section links. */
+.designs-preview-panel:has(.design-preview-surface[data-template="landing"]) {
+    position: static;
+}
+
 .design-preview {
     display: flex;
     flex-direction: column;
@@ -159,59 +164,6 @@
     background: var(--preview-accent);
     color: var(--preview-on-accent);
     font-size: var(--preview-body-size, 10px);
-}
-
-.preview-art {
-    position: relative;
-    display: grid;
-    grid-template-columns: 1.15fr 1fr 0.7fr;
-    width: 100%;
-    height: 110px;
-    margin-top: var(--preview-gap);
-    border: var(--preview-border-panel-width) var(--preview-border-style) var(--preview-border);
-    border-radius: var(--preview-radius-panel);
-    overflow: hidden;
-}
-
-.preview-art > div:nth-child(1) {
-    background: var(--preview-color-1);
-}
-
-.preview-art > div:nth-child(2) {
-    background: var(--preview-color-2);
-}
-
-.preview-art > div:nth-child(3) {
-    background: var(--preview-color-3);
-}
-
-.preview-art > span {
-    position: absolute;
-    bottom: 10px;
-    left: 10px;
-    padding: 3px 8px;
-    border-radius: var(--preview-radius-control);
-    background: var(--preview-bg);
-    color: var(--preview-ink);
-    font-size: var(--preview-body-size, 9px);
-}
-
-.preview-features {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--preview-layout-gap);
-    padding: var(--preview-section-gap) var(--preview-padding);
-    border-top: var(--preview-border-panel-width) var(--preview-border-style) var(--preview-border);
-    background: var(--preview-surface);
-}
-
-.preview-features > div {
-    border-radius: var(--preview-radius-card);
-    border: var(--preview-border-feature-width) var(--preview-border-style) var(--preview-border);
-    padding: var(--preview-feature-padding);
-    display: flex;
-    flex-direction: column;
-    gap: var(--preview-small-gap);
 }
 
 .preview-site-footer {

@@ -166,3 +166,153 @@
 .buttons-editor__pixel-input input:focus-visible {
     outline: none;
 }
+
+.buttons-setup {
+    display: flex;
+    flex-direction: column;
+    gap: var(--gap-xl);
+    width: 100%;
+    max-width: var(--app-reading-width);
+    text-align: start;
+}
+
+.buttons-setup__progress {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--gap-lg);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    color: var(--color-text-secondary);
+    font-size: var(--caption-font-size);
+}
+
+.buttons-setup__progress li {
+    display: flex;
+    align-items: center;
+    gap: var(--gap-sm);
+}
+
+.buttons-setup__progress [aria-current="step"] {
+    color: var(--color-text-primary);
+}
+
+.buttons-setup__step-number {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border: 1px solid var(--color-border-default);
+    border-radius: 50%;
+}
+
+.buttons-setup__progress [aria-current="step"] .buttons-setup__step-number {
+    background: var(--color-text-primary);
+    color: var(--color-bg-surface);
+}
+
+.nuance-app .buttons-setup__heading h3 {
+    margin: 0 0 var(--gap-sm);
+    font-size: clamp(22px, 3vw, 32px);
+    font-weight: 400;
+    line-height: 1.25;
+}
+
+.buttons-setup__heading p {
+    margin: 0;
+    max-width: 60ch;
+    color: var(--color-text-secondary);
+}
+
+.buttons-setup__canvas {
+    display: grid;
+    place-items: center;
+    min-height: 240px;
+    padding: var(--padding-xl);
+    border-radius: var(--radius-card);
+    background: var(--button-sample-bg);
+    color: var(--button-sample-ink);
+}
+
+.buttons-setup__size-preview,
+.buttons-setup__actions,
+.buttons-setup__summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--gap-lg);
+}
+
+.buttons-setup__size-preview {
+    justify-content: center;
+}
+
+.buttons-setup__size-preview > div {
+    display: grid;
+    justify-items: center;
+    gap: var(--gap-sm);
+    font-size: 12px;
+}
+
+.buttons-setup__choices {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+    gap: var(--gap-md);
+    width: 100%;
+}
+
+.buttons-setup__choice {
+    display: grid;
+    grid-template-rows: 1fr auto;
+    gap: var(--gap-lg);
+    min-width: 0;
+    padding: var(--padding-lg);
+    border: 1px solid currentColor;
+    border-radius: var(--radius-control);
+    cursor: pointer;
+}
+
+.buttons-setup__choice[data-selected] {
+    outline: 2px solid currentColor;
+    outline-offset: -3px;
+}
+
+.buttons-setup__choice-preview {
+    display: grid;
+    place-items: center;
+    min-height: 88px;
+    pointer-events: none;
+}
+
+.buttons-setup__choice-label {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--gap-sm);
+    font-size: 14px;
+}
+
+.buttons-setup__choice input {
+    width: 18px;
+    height: 18px;
+    accent-color: currentColor;
+}
+
+.buttons-setup__included {
+    margin-inline-start: auto;
+    font-size: 12px;
+}
+
+@media (max-width: 700px) {
+    .buttons-setup__progress {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: var(--gap-sm);
+    }
+    .buttons-setup__progress li {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+    .buttons-setup__canvas { padding: var(--padding-md); }
+    .buttons-setup__actions > .nuance-button { flex: 1 1 auto; }
+}

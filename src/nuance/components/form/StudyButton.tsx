@@ -19,6 +19,7 @@ export function StudyButton({ children, variant = "primary", interactive = true,
   children: ReactNode; variant?: ButtonVariant; interactive?: boolean; disabled?: boolean; iconOnly?: boolean; label?: string;
 }) {
   const { system, size = "medium", loading = false, onInspect, inspectedVariant } = useContext(ButtonContext);
+  if (!system.buttonOptions.variants.includes(variant)) variant = "primary";
   const metrics = system.buttonSizes[size], colors = system.variants[variant];
   const style = {
     ...interactionVariables(system.interactions),
