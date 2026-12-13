@@ -153,7 +153,7 @@
 .landing-capabilities > span { color: var(--preview-muted); font-size: var(--preview-body-size, 8px); letter-spacing: 0.06em; }
 .landing-capabilities > div { display: flex; flex-wrap: wrap; align-items: center; gap: var(--preview-gap); font-size: var(--preview-body-size, 12px); }
 .landing-capabilities > div > span + span::before { content: "/"; margin-inline-end: var(--preview-gap); color: var(--preview-muted); }
-.landing-section { padding: calc(var(--preview-section-gap) * 1.75) var(--landing-page-gutter); scroll-margin-top: calc(var(--design-heading-height, 80px) + 32px); }
+.landing-section { padding: calc(var(--preview-section-gap) * 1.75) var(--landing-page-gutter); scroll-margin-top: calc(var(--design-heading-height, 80px) + var(--design-editing-height, 0px) + 32px); }
 .landing-section-heading { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--preview-gap); margin-bottom: var(--preview-padding); }
 .landing-section-heading > div { display: grid; gap: var(--preview-small-gap); }
 .nuance-app .design-preview-surface .landing-section-heading h3,
@@ -202,7 +202,7 @@
 .preview-landing .landing-services .preview-copy { font-size: var(--preview-body-size, 11px); }
 .preview-landing .landing-services .preview-eyebrow { font-size: var(--preview-body-size, 8px); }
 
-.landing-footer { scroll-margin-top: calc(var(--design-heading-height, 80px) + 32px); }
+.landing-footer { scroll-margin-top: calc(var(--design-heading-height, 80px) + var(--design-editing-height, 0px) + 32px); }
 .landing-contact { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.7fr); align-items: end; gap: var(--preview-layout-gap); padding: calc(var(--preview-section-gap) * 2) var(--landing-page-gutter); }
 .landing-contact > div:first-child { display: grid; gap: var(--preview-gap); }
 .nuance-app .design-preview-surface .landing-contact h3 { font-size: var(--preview-heading-size, clamp(26px, 4.6cqi, 48px)); line-height: var(--preview-heading-height, 1.1); letter-spacing: var(--preview-heading-tracking, -0.05em); }

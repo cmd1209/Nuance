@@ -786,7 +786,7 @@ function designsMarkup(account: Account) {
     onExploreColors: noop, onVisit: noop, onSignIn: noop }));
 }
 
-test("Design places template controls in the heading and settings in the ingredient column", () => {
+test("Design preserves desktop editing columns and independent template controls", () => {
   const markup = designsMarkup(accountFixture());
   assert.match(markup, /class="design-ingredient-grid"/);
   assert.equal((markup.match(/aria-haspopup="dialog"/g) ?? []).length, 7);
@@ -805,7 +805,9 @@ test("Design places template controls in the heading and settings in the ingredi
   assert.ok(markup.indexOf('aria-label="Design settings"') < markup.indexOf('class="designs-preview-panel"'));
   assert.ok(!markup.includes('design-preview__toolbar'));
   assert.match(markup, /aria-label="Design actions"/);
-  assert.match(markup, /aria-label="Design workspace"/);
+  assert.match(markup, /aria-label="Design ingredients"/);
+  assert.ok(!markup.includes("design-workspace-choose-tab"));
+  assert.ok(!markup.includes("data-mobile-view"));
   assert.match(markup, /aria-label="Preview template"/);
   assert.ok(!markup.includes('palette-card'));
   assert.ok(!markup.includes('<select'));

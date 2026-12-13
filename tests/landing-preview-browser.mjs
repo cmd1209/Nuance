@@ -126,7 +126,6 @@ try {
 
   for (const width of [1440, 1280, 900, 390, 320]) {
     await page.setViewportSize({ width, height: 1000 });
-    if (width <= 1024) await page.getByRole('tab', { name: 'Preview', exact: true }).click();
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, `page fits ${width}px`);
     assert.equal(await landing.evaluate(node => node.scrollWidth > node.clientWidth), false, `landing fits its container at ${width}px`);
     await surface.screenshot({ path: `${artifacts}/landing-${width}.png` });

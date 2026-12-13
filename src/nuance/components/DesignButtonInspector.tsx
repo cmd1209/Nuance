@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { ArrowLeft, ChevronDown } from "lucide-react";
+import { ArrowLeft, X, ChevronDown } from "lucide-react";
 import { BUTTON_METRICS, buttonReferences, isSpacingReference, type ButtonSize, type ButtonVariant } from "../domain/buttons";
 import { INTERACTION_STATES, type InteractionState } from "../domain/interactions";
 import { COLOR_SPECTRUM_VERSION, colorSpectrum } from "../domain/colorSpectrum";
@@ -11,7 +11,8 @@ import { Button } from "./Button";
 import { Select } from "./Select";
 import "./design-inspector.css";
 
-export function DesignButtonInspector({ variant, size, state, sources, sourceNames, busy, onSizeChange, onStateChange, onChooseSource, onApply, onClose, onDirtyChange }: {
+export function DesignButtonInspector({ floating = false, variant, size, state, sources, sourceNames, busy, onSizeChange, onStateChange, onChooseSource, onApply, onClose, onDirtyChange }: {
+  floating?: boolean;
   variant: ButtonVariant; size: ButtonSize; state: InteractionState | "loading"; sources: DesignSystemInputs;
   sourceNames: Record<string, string>; busy: boolean;
   onSizeChange: (size: ButtonSize) => void; onStateChange: (state: InteractionState | "loading") => void;
@@ -64,7 +65,8 @@ export function DesignButtonInspector({ variant, size, state, sources, sourceNam
     if (event.key === "Escape" && !openRole) { event.preventDefault(); event.stopPropagation(); onClose(); }
   }}>
     <header className="design-button-inspector__heading">
-      <Button className="composition-action" aria-label="Back to ingredients" title="Back to ingredients" onClick={onClose} leadingIcon={<ArrowLeft size={20} aria-hidden="true" />} />
+      <Button className="composition-action" aria-label={floating ? "Close inspector" : "Back to ingredients"} title={floating ? "Close inspector" : "Back to ingredients"} onClick={onClose}
+        leadingIcon={floating ? <X size={20} aria-hidden="true" /> : <ArrowLeft size={20} aria-hidden="true" />} />
       <h2 tabIndex={-1} ref={heading}>{variant[0].toUpperCase() + variant.slice(1)} button</h2>
     </header>
     <p className="design-button-inspector__hint" title={`Changes apply to all ${variant} buttons.`}>Shared button style</p>

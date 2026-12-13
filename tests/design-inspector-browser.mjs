@@ -97,6 +97,7 @@ page.on('dialog', dialog => dialog.accept());
 
 
 const rgb=hex=>`rgb(${[1,3,5].map(index=>parseInt(hex.slice(index,index+2),16)).join(', ')})`;
+const closeInspector = () => page.getByRole('button', { name: page.viewportSize().width <= 1024 ? 'Close inspector' : 'Back to ingredients', exact: true }).click();
 try {
   await page.goto(base);
   await page.getByRole('button',{name:'View Design',exact:true}).click();
@@ -152,7 +153,7 @@ try {
   await page.getByRole('button',{name:'No borders',exact:true}).click();
   assert.equal(await surface.locator('.study-button--outline:visible').evaluate(node=>getComputedStyle(node).borderTopWidth),'0px');
   await page.screenshot({path:`${artifacts}/inspector-desktop.png`,fullPage:true});
-  await inspector().getByRole('button',{name:'Back to ingredients',exact:true}).click();
+  await closeInspector();
   assert.equal(await primary().evaluate(node=>node===document.activeElement),true);
   await page.getByRole('button',{name:'Inspect buttons',exact:true}).click();
   const native=surface.getByRole('button',{name:'Explore our work',exact:true});
@@ -164,24 +165,24 @@ try {
   await page.getByRole('button',{name:'Inspect buttons',exact:true}).click();
   for(const width of [390,320]) {
     await page.setViewportSize({width,height:1000});
-    await page.getByRole('tab',{name:'Preview',exact:true}).click();
     await surface.getByRole('button',{name:'Inspect primary button',exact:true}).click();
     await inspector().getByRole('heading',{name:'Primary button',exact:true}).waitFor();
     await page.waitForFunction(()=>document.querySelector('[aria-label="Button inspector"] h2').getBoundingClientRect().top>=document.querySelector('#designs-heading').parentElement.getBoundingClientRect().bottom);
-    assert.equal(await page.getByRole('tab',{name:'Inspect',exact:true}).getAttribute('aria-selected'),'true');
+    assert.equal(await surface.isVisible(), true);
+    assert.equal(await page.getByRole('region', {name:'Design editing tools',exact:true}).isVisible(), true);
     await page.screenshot({path:`${artifacts}/inspector-${width}-viewport.png`});
     await map('Fill','White');
     await inspector().getByRole('button',{name:'Cancel',exact:true}).click();
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
     await page.screenshot({path:`${artifacts}/inspector-${width}.png`,fullPage:true});
-    await inspector().getByRole('button',{name:'Back to ingredients',exact:true}).click();
-    assert.equal(await page.getByRole('tab',{name:'Preview',exact:true}).getAttribute('aria-selected'),'true');
+    await closeInspector();
+    assert.equal(await surface.isVisible(), true);
   }
   await page.setViewportSize({width:1280,height:1000});
   await page.getByRole('tab',{name:'Dashboard',exact:true}).click();
   await surface.getByRole('button',{name:'Inspect primary button',exact:true}).click();
   await inspector().getByRole('heading',{name:'Primary button',exact:true}).waitFor();
-  await inspector().getByRole('button',{name:'Back to ingredients',exact:true}).click();
+  await closeInspector();
   await page.getByRole('button',{name:'Save design',exact:true}).click();
   const dialog=page.getByRole('dialog',{name:'Save design',exact:true});
   await dialog.getByLabel('Name',{exact:true}).fill('Studio design');

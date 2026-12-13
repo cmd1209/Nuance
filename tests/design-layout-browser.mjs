@@ -10,8 +10,8 @@ import { build } from 'esbuild';
 const temporary = await mkdtemp(join(tmpdir(), 'nuance-buttons-fixtures-'));
 await build({ stdin: { contents: `export * from './src/nuance/domain/composition'; export * from './src/nuance/domain/wada'; export * from './src/nuance/domain/typefaces'; export * from './src/nuance/domain/formStudies'; export * from './src/nuance/domain/sizing'; export * from './src/nuance/domain/interactions'; export * from './src/nuance/domain/buttons'; export * from './src/nuance/domain/spacing'; export * from './src/nuance/domain/radii'; export * from './src/nuance/domain/borders'; export * from './src/nuance/domain/designs'; export * from './src/nuance/domain/colorSpectrum';`, resolveDir: process.cwd() }, bundle: true, platform: 'node', format: 'esm', outfile: join(temporary, 'fixtures.mjs') });
 const domain = await import(pathToFileURL(join(temporary, 'fixtures.mjs')).href);
-const base = process.env.NUANCE_BASE_URL || 'http://127.0.0.1:5178';
-const artifacts = '/private/tmp/nuance-studio-review';
+const base = process.env.NUANCE_BASE_URL || 'http://localhost:5173';
+const artifacts = '/private/tmp/nuance-editing-bar-review';
 await mkdir(artifacts, { recursive: true });
 const env = await readFile('.env.local', 'utf8');
 const project = new URL(env.match(/^VITE_SUPABASE_URL\s*=\s*["']?([^\s"']+)/m)[1]).hostname.split('.')[0];
@@ -25,7 +25,7 @@ page.setDefaultTimeout(10000);
 const errors = [];
 page.on('pageerror', error => errors.push(error.message));
 const composition = domain.editorComposition(domain.historicalComposition(domain.WADA_PALETTES[0]));
-const font = domain.TYPEFACES[0];
+const font = domain.TYPEFACES.find(font => font.id === 'google-fonts:inter');
 let designs = [];
 const sizingStudy = domain.createSizeSpaceStudy(crypto.randomUUID(), 'Size & Space', domain.createSizingConfiguration(), domain.createSpacingConfiguration());
 const larger = domain.createSizeSpaceStudy(crypto.randomUUID(), 'Larger scale', { ...domain.createSizingConfiguration(), maxSize: 256 }, domain.createSpacingConfiguration());
@@ -64,7 +64,7 @@ await context.route('**/*', async route => {
     if (request.method() === 'POST') {
       assert.equal(body.owner_id, user.id);
       if (library.filter(item => item.setting === body.setting).length >= 2) return reply({ message: 'Both slots are in use.' }, 400);
-      const row = { ...body, updated_at: new Date().toISOString() }; library.unshift(row); return reply(row);
+      const row = { ...body, id: body.id ?? url.searchParams.get('id')?.slice(3), updated_at: new Date().toISOString() }; library.unshift(row); return reply(row);
     }
     assert.equal(request.method(), 'PATCH');
     const row = library.find(row => row.id === id);
@@ -74,7 +74,7 @@ await context.route('**/*', async route => {
   if (url.pathname.endsWith('/designs')) {
     if (request.method() === 'GET') return reply(designs);
     const body = request.postDataJSON();
-    const row = { ...body, updated_at: new Date().toISOString() };
+    const row = { ...body, id: body.id ?? url.searchParams.get('id')?.slice(3), updated_at: new Date().toISOString() };
     designs = [row]; return reply(row);
   }
   return reply({ statusCode: '404', message: 'Not found' }, 404);
@@ -96,44 +96,106 @@ page.on('dialog', dialog => dialog.accept());
 
 
 
+const click = name => page.getByRole('button', { name, exact: true }).click();
+const bar = page.getByRole('region', { name: 'Design editing tools', exact: true });
+const preview = page.locator('.designs-preview-panel');
+const surface = preview.locator('.design-preview-surface');
+const inspector = page.getByRole('region', { name: 'Button inspector', exact: true });
+async function settings() {
+  const button = bar.getByRole('button', { name: 'Preview settings', exact: true });
+  if (await button.getAttribute('aria-expanded') !== 'true') await button.click();
+}
 try {
   await page.goto(base);
-  await page.getByRole('button',{name:'View Design',exact:true}).click();
-  await choose('Color palette'); await choose('Typeface'); await choose('Size & Space configuration');
-  await choose('Buttons configuration');
-  const settings=page.getByRole('group',{name:'Design settings',exact:true});
-  const sidebar=page.getByRole('tabpanel',{name:'Choose',exact:true});
-  assert.equal(await sidebar.getByRole('group',{name:'Design settings',exact:true}).count(),1);
-  assert.equal(await settings.getByRole('button',{name:'Export design',exact:true}).count(),1);
-  const templates=page.getByRole('tablist',{name:'Preview template',exact:true});
-  const views=page.getByRole('tablist',{name:'Design views',exact:true});
-  const templateBox=await templates.boundingBox(), viewBox=await views.boundingBox();
-  assert.ok(Math.abs((templateBox.y+templateBox.height/2)-(viewBox.y+viewBox.height/2))<2,'template switch aligns with main tabs');
-  const preview=page.locator('.designs-preview-panel');
-  await page.screenshot({path:join(artifacts,'design-layout-align.png')});
-  assert.ok(Math.abs(templateBox.x-(await preview.boundingBox()).x)<2,'template switch aligns with preview column');
-  await settings.getByLabel('Interaction preview state',{exact:true}).selectOption('hover');
-  await settings.getByLabel('Button preview size',{exact:true}).selectOption('large');
-  assert.equal(await preview.locator('.design-preview-surface').getAttribute('data-state'),'hover');
-  await page.getByRole('tab',{name:'Dashboard',exact:true}).click();
-  assert.equal(await preview.locator('.design-preview-surface').getAttribute('data-template'),'dashboard');
-  await page.getByRole('tab',{name:'Landing page',exact:true}).click();
-  await page.locator('#designs-heading').scrollIntoViewIfNeeded();
-  await page.screenshot({path:join(artifacts,'design-layout-desktop.png')});
-  for(const width of [390,320]) {
-    await page.setViewportSize({width,height:900});
-    assert.equal(await settings.isVisible(),true);
-    await settings.getByLabel('Button preview size',{exact:true}).selectOption('small');
-    await page.getByRole('tab',{name:'Preview',exact:true}).click();
-    await page.getByRole('tab',{name:'Dashboard',exact:true}).click();
-    assert.equal(await preview.locator('.design-preview-surface').getAttribute('data-template'),'dashboard');
-    assert.equal(await templates.isVisible(),true);
-    await page.getByRole('tab',{name:'Choose',exact:true}).click();
-    assert.equal(await settings.getByLabel('Button preview size',{exact:true}).inputValue(),'small');
-    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
-    await page.locator('#designs-heading').scrollIntoViewIfNeeded();
-    await page.screenshot({path:join(artifacts,`design-layout-${width}.png`)});
+  await click('View Design');
+  assert.equal(await page.getByRole('tab', { name: 'Choose', exact: true }).count(), 0);
+  assert.equal(await page.getByRole('tab', { name: 'Preview', exact: true }).count(), 0);
+  await choose('Color palette'); await choose('Typeface'); await choose('Size & Space configuration'); await choose('Buttons configuration');
+  assert.equal(await preview.isVisible(), true);
+  assert.equal(await page.locator('.designs-ingredients').getByRole('button', { name: 'Color palette', exact: true }).count(), 1);
+  assert.equal(await bar.count(), 0, 'desktop retains its editing column');
+  const desktopColumns = await page.locator('.designs-workspace').evaluate(node => ({ sidebar: node.querySelector('.designs-ingredients').getBoundingClientRect().right, preview: node.querySelector('.designs-preview-panel').getBoundingClientRect().left }));
+  assert.ok(desktopColumns.preview > desktopColumns.sidebar, 'desktop preview stays beside the editing column');
+  await page.screenshot({ path: `${artifacts}/desktop-unchanged.png` });
+  await page.getByLabel('Interaction preview state', { exact: true }).selectOption('hover');
+  await page.getByLabel('Button preview size', { exact: true }).selectOption('large');
+  assert.equal(await surface.getAttribute('data-state'), 'hover');
+  await page.getByRole('tab', { name: 'Dashboard', exact: true }).click();
+  assert.equal(await surface.getAttribute('data-template'), 'dashboard');
+  await page.getByRole('tab', { name: 'Landing page', exact: true }).click();
+  for (const width of [900, 390, 320]) {
+    await page.setViewportSize({ width, height: 900 });
+    await bar.waitFor({ state: 'visible' });
+    await page.evaluate(() => window.scrollTo({ top: 700, behavior: 'instant' }));
+    const geometry = await bar.evaluate(node => {
+      const rect = node.getBoundingClientRect();
+      const header = document.querySelector('.designs-section .section-layout__heading').getBoundingClientRect();
+      const preview = document.querySelector('.designs-preview-panel').getBoundingClientRect();
+      return { top: rect.top, bottom: rect.bottom, height: rect.height, headerBottom: header.bottom, previewWidth: preview.width, barWidth: rect.width, viewport: innerHeight };
+    });
+    assert.ok(Math.abs(geometry.top - geometry.headerBottom) < 2, `bar sticks directly below the heading at ${width}px`);
+    assert.ok(geometry.height < 130, 'bar stays compact');
+    assert.ok(geometry.bottom < geometry.viewport / 2, 'preview has visible room below the editing bar');
+    assert.ok(Math.abs(geometry.previewWidth - geometry.barWidth) < 2, 'preview fills the workspace width');
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+    await page.screenshot({ path: `${artifacts}/sticky-${width}.png` });
+    await settings();
+    assert.equal(await preview.isVisible(), true);
+    assert.equal(await page.getByLabel('Button preview size', { exact: true }).inputValue(), 'large');
+    const options = await page.getByRole('group', { name: 'Preview settings', exact: true }).boundingBox();
+    assert.ok(options.x >= 0 && options.x + options.width <= width, 'settings menu fits the viewport');
+    await page.keyboard.press('Escape');
+    await choose('Typeface');
+    assert.equal(await preview.isVisible(), true);
+    assert.equal(await page.getByRole('tab', { name: 'Choose', exact: true }).count(), 0);
+    await surface.getByRole('button', { name: 'Inspect primary button', exact: true }).click();
+    await inspector.getByRole('heading', { name: 'Primary button', exact: true }).waitFor();
+    assert.equal(await preview.isVisible(), true, 'inspection never replaces the preview');
+    assert.equal(await bar.isVisible(), true);
+    if (width <= 700) assert.ok((await page.locator('.designs-ingredients.is-inspecting').boundingBox()).y - (await bar.boundingBox()).y - (await bar.boundingBox()).height >= 100, 'mobile inspection leaves a visible area of preview above it');
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+    await page.screenshot({ path: `${artifacts}/inspector-${width}.png` });
+    await click('Close inspector');
+    assert.equal(await inspector.count(), 0);
   }
-  assert.deepEqual(errors,[]);
-  console.log('PASS: desktop column/header alignment, sidebar controls, live preview settings, mobile tabs and no horizontal overflow.');
-} finally { await browser.close(); await rm(temporary,{recursive:true,force:true}); }
+  await page.setViewportSize({ width: 390, height: 900 });
+  await surface.getByRole('button', { name: 'Inspect primary button', exact: true }).click();
+  const originalFill = await surface.locator('.study-button--primary:visible').evaluate(node => getComputedStyle(node).backgroundColor);
+  await inspector.getByRole('button', { name: 'Fill', exact: true }).click();
+  await inspector.getByRole('group', { name: 'Fill color options', exact: true }).getByRole('button', { name: 'White', exact: true }).click();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await bar.waitFor({ state: 'detached' });
+  assert.equal(await inspector.getByRole('button', { name: 'Cancel', exact: true }).isVisible(), true, 'staged inspector edits survive the breakpoint');
+  assert.equal(await surface.locator('.study-button--primary:visible').evaluate(node => getComputedStyle(node).backgroundColor), originalFill);
+  await inspector.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await click('Back to ingredients');
+  assert.equal(await page.locator('.design-ingredient-grid').isVisible(), true);
+  await page.setViewportSize({ width: 390, height: 900 });
+  await bar.waitFor({ state: 'visible' });
+  await click('Save design');
+  const save = page.getByRole('dialog', { name: 'Save design', exact: true });
+  await save.getByLabel('Name', { exact: true }).fill('Editing bar design');
+  await save.getByRole('button', { name: 'Save design', exact: true }).click();
+  await save.waitFor({ state: 'detached' });
+  await click('More design actions');
+  assert.equal(await page.getByRole('button', { name: 'Rename design', exact: true }).isVisible(), true);
+  await page.getByRole('button', { name: 'Rename design', exact: true }).click();
+  const rename = page.getByRole('dialog', { name: 'Rename design', exact: true });
+  await rename.getByLabel('Name', { exact: true }).fill('Renamed editing bar');
+  await rename.getByRole('button', { name: 'Rename design', exact: true }).click();
+  await rename.waitFor({ state: 'detached' });
+  assert.equal(designs[0].document.name, 'Renamed editing bar');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await bar.waitFor({ state: 'detached' });
+  assert.equal(await page.getByRole('button', { name: 'Rename design', exact: true }).isVisible(), true, 'desktop keeps its direct actions');
+  assert.equal(await page.getByRole('button', { name: 'Delete design', exact: true }).isVisible(), true);
+  await page.setViewportSize({ width: 320, height: 900 });
+  assert.ok((await bar.boundingBox()).height < 130, 'saved-design actions also fit the compact mobile bar');
+  await click('More design actions');
+  assert.equal(await page.getByRole('button', { name: 'Delete design', exact: true }).isVisible(), true);
+  await page.keyboard.press('Escape');
+  await bar.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: `${artifacts}/saved-mobile.png` });
+  assert.deepEqual(errors, []); assert.equal(colorWrites, 0); assert.equal(typeWrites, 0);
+  console.log('PASS: unchanged desktop columns/actions, mobile sticky editing bar and persistent preview, independent template switch, settings, floating inspector, resize-safe drafts and saved actions.');
+} finally { await browser.close(); await rm(temporary, { recursive: true, force: true }); }

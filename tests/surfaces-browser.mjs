@@ -146,7 +146,6 @@ try {
   await click('Back to ingredients');
   for (const width of [1440, 900, 390, 320]) {
     await page.setViewportSize({ width, height: 1000 });
-    if (width <= 1024) await page.getByRole('tab', { name: 'Preview', exact: true }).click();
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
     await surface.screenshot({ path: `${artifacts}/landing-${width}.png` });
     assert.equal(await landing.evaluate(node => node.scrollWidth > node.clientWidth), false);
