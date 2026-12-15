@@ -23,8 +23,8 @@
 .landing-nav { display: flex; flex-wrap: wrap; align-items: center; gap: var(--preview-small-gap); }
 .landing-action { display: inline-flex; min-width: 0; max-width: 100%; }
 .landing-action > .study-button { max-width: 100%; }
-.landing-action .preview-button { gap: var(--preview-small-gap); }
-.landing-nav .preview-button { padding-inline: var(--preview-small-gap); font-size: var(--preview-body-size, 11px); }
+.landing-action .preview-button { gap: var(--preview-button-padding-y); }
+.landing-nav .preview-button { padding-inline: var(--preview-button-padding-y); font-size: var(--preview-body-size, 11px); }
 
 .preview-landing .landing-button--outline {
     background: transparent;

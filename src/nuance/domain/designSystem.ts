@@ -1,3 +1,4 @@
+import { densitySpacing, type DesignDensity } from "./density";
 import type { Composition } from "./composition";
 import { BUTTON_VARIANTS, buttonOptions, createButtonsConfiguration, resolveButtons, type ButtonVariant } from "./buttons";
 import { createInteractionConfiguration } from "./interactions";
@@ -7,6 +8,7 @@ import { mix, previewBorders, previewColors, previewInteractions, previewRadii, 
 import { createSurfacesConfiguration, resolveSurfaces, type SurfaceVariant, type SurfacesConfiguration } from "./surfaces";
 
 export interface DesignSystemInputs {
+  density?: DesignDensity;
   composition?: Composition; colorSettings?: DesignColorSettings; sizing?: SizingStudy; spacing?: SpacingStudy;
   radii?: RadiiStudy; borders?: BordersStudy; buttons?: Pick<ButtonsStudy, "values">; interactions?: InteractionStudy;
   surfaces?: { values: SurfacesConfiguration };
@@ -21,7 +23,9 @@ export function resolveDesignSystem(input: DesignSystemInputs = {}) {
   const surfaces = resolveSurfaces(colors, surfaceConfiguration);
   const borders = previewBorders(composition, sizing, input.borders, colorSettings);
   const radii = previewRadii(sizing, input.radii);
-  const spacing = previewSizing(sizing, spacingSource);
+  const controlSpacing = previewSizing(sizing, spacingSource);
+  const layout = densitySpacing(input.density ?? "comfortable", controlSpacing, sizing?.resolvedTokens, spacingSource?.values);
+  const spacing = layout.values;
   const configuration = input.buttons?.values ?? createButtonsConfiguration();
   const resolvedButtons = resolveButtons(configuration, sizing?.resolvedTokens ?? [], spacingSource?.values);
   const buttonSizes = resolvedButtons.values ?? resolveButtons(createButtonsConfiguration(), []).values!;
@@ -48,7 +52,7 @@ export function resolveDesignSystem(input: DesignSystemInputs = {}) {
       borderColor: borders.color, borderStyle: borders.style,
     }];
   })) as Record<ButtonVariant, { background: string; foreground: string; hover: string; active: string; hoverInk: string; activeInk: string; borderWidth: number; borderColor: string; borderStyle: string }>;
-  return { colors, spacing, spacingSource, radii, borders, interactions, behavior, buttonSizes, buttonOptions: buttonOptions(configuration), variants, surfaces, surfaceConfiguration, missingButtonTokens: resolvedButtons.missing };
+  return { colors, spacing, controlSpacing, spacingSource, layoutSpacingReferences: layout.references, radii, borders, interactions, behavior, buttonSizes, buttonOptions: buttonOptions(configuration), variants, surfaces, surfaceConfiguration, missingButtonTokens: resolvedButtons.missing };
 }
 export type ResolvedDesignSystem = ReturnType<typeof resolveDesignSystem>;
 

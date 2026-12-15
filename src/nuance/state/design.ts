@@ -26,6 +26,7 @@ export type DesignSelectionAction =
   | { type: "colors"; ownerId: string; id: string; settings?: DesignColorSettings }
   | { type: "typeface"; ownerId: string; id: string }
   | { type: "typography"; ownerId: string; bodyId: string; headingId: string | null; typography?: DesignTypography }
+  | { type: "remove-form"; ownerId: string; setting: FormSettingId }
   | { type: "form"; ownerId: string; id: string; setting: FormSettingId };
 
 export const createDesignSelection = (ownerId: string | null): DesignSelection => ({ ownerId, colorId: null, typefaceId: null, formIds: {} });
@@ -46,6 +47,11 @@ export function designSelectionReducer(state: DesignSelection, action: DesignSel
   if (action.type === "reset") return createDesignSelection(action.ownerId);
   if (action.type === "sync") return reconcileDesignSelection(state, action.ownerId, action.libraries);
   const current = state.ownerId === action.ownerId ? state : createDesignSelection(action.ownerId);
+  if (action.type === "remove-form") {
+    const formIds = { ...current.formIds };
+    delete formIds[action.setting];
+    return { ...current, formIds };
+  }
   if (action.type === "typography") {
     const { pairing: _pairing, headingTypefaceId: _heading, typography: _typography, ...base } = current;
     return { ...base, typefaceId: action.bodyId, ...(action.typography ? { typography: action.typography } : {}), ...(action.headingId ? { pairing: true, headingTypefaceId: action.headingId } : {}) };

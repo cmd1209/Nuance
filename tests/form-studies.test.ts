@@ -1,3 +1,5 @@
+import { createDensityStudy } from "../src/nuance/domain/formStudies";
+import { readDensityConfiguration } from "../src/nuance/domain/density";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createSizingConfiguration, moveSizingPoint, sizingConstraint, sizingCurve, sizingTokens, type ThreePoints, type SizingPrecision } from "../src/nuance/domain/sizing";
@@ -240,4 +242,17 @@ test("borders preserve fixed widths, sizing references, line styles and palette 
   }
   assert.throws(() => readFormStudy({ ...borders, generatorVersion: "future" }), /newer/);
   assert.throws(() => readFormStudy({ ...borders, resolvedTokens: [{ name: "border-size-01", value: 1 }] }), /copied/);
+});
+
+
+test("density schemes round-trip as presets without copying or requiring a sizing scale", () => {
+  const values = { preset: "compact" as const };
+  const study = createDensityStudy(id, "Tight layouts", values);
+  assert.deepEqual(deserializeFormStudy(serializeFormStudy(study)), study);
+  assert.deepEqual(formSizingIssues([study]), []);
+  assert.deepEqual(study.resolvedTokens, []);
+  assert.deepEqual(readSavedFormStudy({ id, setting: "density", document: study, updated_at: "2026-12-15T12:00:00Z" }).document, study);
+  for (const raw of [null, {}, { preset: "tiny" }, { preset: undefined }, []]) assert.throws(() => readDensityConfiguration(raw));
+  assert.throws(() => readFormStudy({ ...study, resolvedTokens: [{ name: "size-1", value: 4 }] }));
+  assert.throws(() => readFormStudy({ ...study, generatorVersion: "future-version" }));
 });

@@ -1,3 +1,4 @@
+import { DENSITY_OPTIONS, type DesignDensity } from "../domain/density";
 import { Select } from "./Select";
 import { DesignExportDialog } from "./DesignExportDialog";
 import { DesignButtonInspector } from "./DesignButtonInspector";
@@ -84,6 +85,7 @@ export function DesignsSection({ account, hidden, onSavedColors, onExploreColors
     return () => media.removeEventListener("change", update);
   }, []);
   const [editing, setEditing] = useState<{ owner: string; id: string } | null>(null);
+  const [densityOverride, setDensityOverride] = useState<DesignDensity>("comfortable");
   const [template, setTemplate] = useState<DesignTemplate>("landing");
   const [picker, setPicker] = useState<{ owner: string | null; id: string } | null>(null);
   const [exportDocument, setExportDocument] = useState<DesignDocument | null>(null);
@@ -114,6 +116,11 @@ export function DesignsSection({ account, hidden, onSavedColors, onExploreColors
   const selectedHeadingTypeface = selection.pairing ? headingSnapshot?.id === selection.headingTypefaceId ? headingSnapshot : typefaces.find(item => item.id === selection.headingTypefaceId) : undefined;
   const typeProblem = selection.pairing && (!selectedTypeface || !selectedHeadingTypeface) ? "Choose both a heading font and a body font in Type to complete the pairing." : "";
   const selectedForms = forms.filter(item => selection.formIds[item.document.setting] === item.document.id).map(item => item.document);
+  const density = selectedForms.find(item => item.setting === "density")?.values.preset ?? densityOverride;
+  function setDensity(value: DesignDensity) {
+    setDensityOverride(value);
+    if (ownerId) dispatchSelection({ type: "remove-form", ownerId, setting: "density" });
+  }
   const selectedSizing = selectedForms.find(item => item.setting === "sizing");
   const selectedSpacing = selectedForms.find(item => item.setting === "spacing");
   const selectedBorders = selectedForms.find(item => item.setting === "borders");
@@ -125,9 +132,9 @@ export function DesignsSection({ account, hidden, onSavedColors, onExploreColors
   const sizingIssues = formSizingIssues(selectedForms);
   const colorIssue = designColorSettingsIssue(selection.colorSettings, selectedColor);
   const complete = !!(selectedColor && selectedTypeface && selectedForms.length && !sizingIssues.length && !typeProblem && !typographyIssue && !colorIssue);
-  const content = complete ? { color: selectedColor!, ...(selection.colorSettings ? { colorSettings: selection.colorSettings } : {}), typeface: selectedTypeface!.selection, ...(selection.pairing && selectedHeadingTypeface ? { headingTypeface: selectedHeadingTypeface.selection } : {}), ...(selection.typography ? { typography: selection.typography } : {}), forms: selectedForms, template } : undefined;
-  const dirty = inspectorDirty || (savedDocument ? JSON.stringify(content) !== JSON.stringify({ color: savedDocument.color, ...(savedDocument.colorSettings ? { colorSettings: savedDocument.colorSettings } : {}), typeface: savedDocument.typeface, ...(savedDocument.headingTypeface ? { headingTypeface: savedDocument.headingTypeface } : {}), ...(savedDocument.typography ? { typography: savedDocument.typography } : {}), forms: savedDocument.forms, template: savedDocument.template })
-    : !!(selection.colorId || selection.typefaceId || selection.pairing || Object.keys(selection.formIds).length || template !== "landing"));
+  const content = complete ? { color: selectedColor!, ...(selection.colorSettings ? { colorSettings: selection.colorSettings } : {}), typeface: selectedTypeface!.selection, ...(selection.pairing && selectedHeadingTypeface ? { headingTypeface: selectedHeadingTypeface.selection } : {}), ...(selection.typography ? { typography: selection.typography } : {}), forms: selectedForms, template, ...(density !== "comfortable" ? { density } : {}) } : undefined;
+  const dirty = inspectorDirty || (savedDocument ? JSON.stringify(content) !== JSON.stringify({ color: savedDocument.color, ...(savedDocument.colorSettings ? { colorSettings: savedDocument.colorSettings } : {}), typeface: savedDocument.typeface, ...(savedDocument.headingTypeface ? { headingTypeface: savedDocument.headingTypeface } : {}), ...(savedDocument.typography ? { typography: savedDocument.typography } : {}), forms: savedDocument.forms, template: savedDocument.template, ...(savedDocument.density && savedDocument.density !== "comfortable" ? { density: savedDocument.density } : {}) })
+    : !!(selection.colorId || selection.typefaceId || selection.pairing || Object.keys(selection.formIds).length || template !== "landing" || density !== "comfortable"));
   useEffect(() => {
     dispatchSelection({ type: "sync", ownerId, libraries });
   }, [ownerId, account.saved, favorites.saved, studies.saved, savedDocument]);
@@ -135,7 +142,7 @@ export function DesignsSection({ account, hidden, onSavedColors, onExploreColors
     if (previousOwner.current !== ownerId) {
       setInspectedVariant(null); setInspectorDirty(false); setInspecting(true); setPreviewMode("default"); setPreviewSize("medium");
       setExportDocument(null);
-      operation.current = null; setPicker(null); setBusy(false); setView("edit"); setHasDraft(true); setEditing(null); setTemplate("landing"); setDialog(null); setError(""); setNotice("");
+      operation.current = null; setPicker(null); setBusy(false); setView("edit"); setHasDraft(true); setEditing(null); setTemplate("landing"); setDensity("comfortable"); setDialog(null); setError(""); setNotice("");
     }
     previousOwner.current = ownerId;
   }, [ownerId]);
@@ -165,13 +172,13 @@ export function DesignsSection({ account, hidden, onSavedColors, onExploreColors
   function startNew(nextTemplate: DesignTemplate = "landing") {
     if (dirty && !window.confirm("Start a new design and discard your unsaved changes?")) return;
     setInspectedVariant(null); setInspectorDirty(false); setInspecting(true); setPreviewMode("default"); setPreviewSize("medium");
-    setEditing(null); setTemplate(nextTemplate); dispatchSelection({ type: "reset", ownerId }); setHasDraft(true); focusEditor.current = true; changeView("edit");
+    setEditing(null); setTemplate(nextTemplate); setDensity("comfortable"); dispatchSelection({ type: "reset", ownerId }); setHasDraft(true); focusEditor.current = true; changeView("edit");
   }
   function openDesign(item: SavedDesign) {
     if (!ownerId || busy || dirty && !window.confirm("Open this design and discard your unsaved changes?")) return;
     const document = item.document;
     setInspectedVariant(null); setInspectorDirty(false); setInspecting(true); setPreviewMode("default"); setPreviewSize("medium");
-    setEditing({ owner: ownerId, id: document.id }); setTemplate(document.template); setHasDraft(true); focusEditor.current = true; changeView("edit");
+    setEditing({ owner: ownerId, id: document.id }); setTemplate(document.template); setDensity(document.density ?? "comfortable"); setHasDraft(true); focusEditor.current = true; changeView("edit");
     dispatchSelection({ type: "restore", selection: { ownerId, colorId: document.color.id, ...(document.colorSettings ? { colorSettings: document.colorSettings } : {}), typefaceId: document.typeface.fontId, ...(document.headingTypeface ? { pairing: true, headingTypefaceId: document.headingTypeface.fontId } : {}),
       ...(document.typography ? { typography: document.typography } : {}), formIds: Object.fromEntries(document.forms.map(form => [form.setting, form.id])) } });
     setNotice("");
@@ -196,7 +203,7 @@ export function DesignsSection({ account, hidden, onSavedColors, onExploreColors
     try {
       await designs.remove(item.document.id);
       if (currentOwner.current !== owner || operation.current !== marker) return;
-      if (item.document.id === savedDocument?.id) { setEditing(null); setTemplate("landing"); setHasDraft(false); dispatchSelection({ type: "reset", ownerId }); changeView("saved"); }
+      if (item.document.id === savedDocument?.id) { setEditing(null); setTemplate("landing"); setDensity("comfortable"); setHasDraft(false); dispatchSelection({ type: "reset", ownerId }); changeView("saved"); }
       setNotice("Design deleted.");
     } catch (failure) { if (currentOwner.current === owner && operation.current === marker) setNotice(accountError(failure)); }
     finally { if (operation.current === marker) { operation.current = null; setPicker(null); setBusy(false); } }
@@ -214,7 +221,7 @@ export function DesignsSection({ account, hidden, onSavedColors, onExploreColors
       onSelect: id => { if (ownerId) dispatchSelection({ type: "typeface", ownerId, id }); },
       onEdit: () => onVisit("types"), editLabel: "Edit saved typefaces", empty: "No saved typefaces yet.", loading: favorites.loading, error: favorites.error,
       onRetry: () => { void favorites.refresh(); } },
-    ...FORM_GROUPS.flatMap(group => group.settings).filter(setting => setting !== "interaction-states" && (["sizing", "spacing", "radii", "borders", "buttons", "surface-treatment"].includes(setting) || forms.some(item => item.document.setting === setting))).map(setting => ({
+    ...FORM_GROUPS.flatMap(group => group.settings).filter(setting => setting !== "interaction-states" && (["sizing", "spacing", "density", "radii", "borders", "buttons", "surface-treatment"].includes(setting) || forms.some(item => item.document.setting === setting))).map(setting => ({
       id: setting, title: FORM_SETTING_LABELS[setting], label: `${FORM_SETTING_LABELS[setting]} configuration`, icon: <FormSettingIcon setting={setting} />, value: selection.formIds[setting] ?? null,
       savedCount: forms.filter(item => item.document.setting === setting && item.document.id !== NO_BORDERS_ID).length,
       options: forms.filter(item => item.document.setting === setting).map(item => ({ value: item.document.id, label: item.document.name,
@@ -245,6 +252,11 @@ export function DesignsSection({ account, hidden, onSavedColors, onExploreColors
     edit: "",
   };
   const editingSettings = <div className="designs-settings" role="group" aria-label="Design settings">
+          {!mobile && <label className="design-preview__state">Density
+            <Select aria-label="Layout density" value={density} onChange={event => setDensity(event.target.value as DesignDensity)}>
+              {DENSITY_OPTIONS.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
+            </Select>
+          </label>}
           {!mobile && !inspectedVariant && (selectedInteractions || selectedButtons) && <label className="design-preview__state">State
             <Select aria-label="Interaction preview state" value={previewMode} onChange={event => setPreviewMode(event.target.value as InteractionState | "loading")}>
               {INTERACTION_STATES.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}{selectedButtons && <option value="loading">Loading</option>}
@@ -256,7 +268,7 @@ export function DesignsSection({ account, hidden, onSavedColors, onExploreColors
             </Select>
           </label>}
           <div className="designs-settings__actions">
-            {mobile && !inspectedVariant && (selectedInteractions || selectedButtons) && <DesignPreviewControls state={previewMode} size={previewSize}
+            {mobile && <DesignPreviewControls density={density} onDensityChange={setDensity} state={previewMode} size={previewSize}
               sizes={selectedButtons ? buttonOptions(selectedButtons.values).sizes : []} loading={!!selectedButtons}
               onStateChange={setPreviewMode} onSizeChange={setPreviewSize} />}
             <Button className="composition-action design-preview__inspect-toggle" aria-label="Inspect buttons" title={selectedButtons ? "Select a preview button to inspect its style" : "Choose a button family to inspect"}
@@ -342,7 +354,7 @@ export function DesignsSection({ account, hidden, onSavedColors, onExploreColors
       </div>
       {mobile && feedback}
       <div className="designs-preview-panel">
-        <DesignPreview inspecting={inspecting} inspectedVariant={inspectedVariant} previewSize={previewSize} previewMode={previewMode}
+        <DesignPreview density={density} inspecting={inspecting} inspectedVariant={inspectedVariant} previewSize={previewSize} previewMode={previewMode}
           onInspectButton={(variant, target) => {
             inspectedTarget.current = target; setInspectedVariant(variant);
           }}

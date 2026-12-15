@@ -1,3 +1,6 @@
+import { DensityEditor } from "./form/DensityEditor";
+import { createDensityConfiguration } from "../domain/density";
+import { createDensityStudy } from "../domain/formStudies";
 import { ButtonsSetup } from "./form/ButtonsSetup";
 import { SurfacesEditor } from "./form/SurfacesEditor";
 import { createSurfacesConfiguration } from "../domain/surfaces";
@@ -38,6 +41,9 @@ export function FormSection({ hidden, onViewChange, account = GUEST_ACCOUNT, onS
 }) {
   const [view, setView] = useState<CreativeView>("explore");
   const [selection, setSelection] = useState<FormSettingId | null>(null);
+  const [density, setDensity] = useState(createDensityConfiguration);
+  const [resetDensity, setResetDensity] = useState(createDensityConfiguration);
+  const [densitySizingId, setDensitySizingId] = useState("");
   const [surfaces, setSurfaces] = useState(createSurfacesConfiguration);
   const [resetSurfaces, setResetSurfaces] = useState(createSurfacesConfiguration);
   const [sizing, setSizing] = useState(createSizingConfiguration);
@@ -80,7 +86,7 @@ export function FormSection({ hidden, onViewChange, account = GUEST_ACCOUNT, onS
   const buttonsSpacing = spacingForSizing(buttonsSource);
   const buttonsValid = buttonInputValid && !resolveButtons(buttons, buttonsSource?.resolvedTokens ?? [], buttonsSpacing?.values).missing.length;
   const aliasValid = selection === "buttons" ? buttonsValid : selection === "interaction-states" ? true : selection === "borders" ? bordersValid : selection === "radii" ? radiiValid : true;
-  const aliasLabel = selection === "surface-treatment" ? "Surface treatment" : selection === "buttons" ? "Buttons" : selection === "interaction-states" ? "Interaction states" : selection === "borders" ? "Borders" : selection === "radii" ? "Radii" : "Spacing";
+  const aliasLabel = selection === "density" ? "Density" : selection === "surface-treatment" ? "Surface treatment" : selection === "buttons" ? "Buttons" : selection === "interaction-states" ? "Interaction states" : selection === "borders" ? "Borders" : selection === "radii" ? "Radii" : "Spacing";
   const focusSaved = useRef(false);
   const focusEditor = useRef(false);
   useLayoutEffect(() => {
@@ -89,6 +95,7 @@ export function FormSection({ hidden, onViewChange, account = GUEST_ACCOUNT, onS
   }, [savedViewRequest]);
   useEffect(() => {
     if (previousOwner.current && previousOwner.current !== account.user?.id) {
+      setDensity(createDensityConfiguration()); setResetDensity(createDensityConfiguration()); setDensitySizingId("");
       setSurfaces(createSurfacesConfiguration()); setResetSurfaces(createSurfacesConfiguration());
       setButtons(createButtonsConfiguration()); setResetButtons(createButtonsConfiguration()); setButtonsSizingId("");
       setInteractions(createInteractionConfiguration()); setResetInteractions(createInteractionConfiguration());
@@ -108,11 +115,13 @@ export function FormSection({ hidden, onViewChange, account = GUEST_ACCOUNT, onS
   }, [studies.saved, busy, hidden, view]);
 
   function openStudy(item: FormStudyDocument) {
-    const dirty = item.setting === "surface-treatment" ? JSON.stringify(surfaces) !== JSON.stringify(resetSurfaces) : item.setting === "buttons" ? JSON.stringify(buttons) !== JSON.stringify(resetButtons) : item.setting === "interaction-states" ? JSON.stringify(interactions) !== JSON.stringify(resetInteractions) : item.setting === "borders" ? JSON.stringify(borders) !== JSON.stringify(resetBorders) : item.setting === "radii" ? JSON.stringify(radii) !== JSON.stringify(resetRadii) : item.setting === "spacing" ? JSON.stringify(spacing) !== JSON.stringify(resetSpacing) : JSON.stringify(sizing) !== JSON.stringify(resetSizing);
+    const dirty = item.setting === "density" ? JSON.stringify(density) !== JSON.stringify(resetDensity) : item.setting === "surface-treatment" ? JSON.stringify(surfaces) !== JSON.stringify(resetSurfaces) : item.setting === "buttons" ? JSON.stringify(buttons) !== JSON.stringify(resetButtons) : item.setting === "interaction-states" ? JSON.stringify(interactions) !== JSON.stringify(resetInteractions) : item.setting === "borders" ? JSON.stringify(borders) !== JSON.stringify(resetBorders) : item.setting === "radii" ? JSON.stringify(radii) !== JSON.stringify(resetRadii) : item.setting === "spacing" ? JSON.stringify(spacing) !== JSON.stringify(resetSpacing) : JSON.stringify(sizing) !== JSON.stringify(resetSizing);
     if (dirty && !window.confirm("Open this study and discard your unsaved Form changes?")) return;
     if (item.setting === "sizing") {
       setSizing(item.values); setResetSizing(item.values);
       setSpacing(item.values.spacing ?? createSpacingConfiguration()); setResetSpacing(item.values.spacing ?? createSpacingConfiguration());
+    } else if (item.setting === "density") {
+      setDensity(item.values); setResetDensity(item.values);
     } else if (item.setting === "surface-treatment") {
       setSurfaces(item.values); setResetSurfaces(item.values);
     } else if (item.setting === "buttons") {
@@ -146,13 +155,14 @@ export function FormSection({ hidden, onViewChange, account = GUEST_ACCOUNT, onS
     const operationOwner = owner.current;
     mutating.current = true; setBusy(true); setDialogError("");
     try {
-      if (selection !== "surface-treatment" && selection !== "sizing" && selection !== "radii" && selection !== "borders" && selection !== "interaction-states" && selection !== "buttons") throw new Error("Choose a Form component first.");
+      if (selection !== "density" && selection !== "surface-treatment" && selection !== "sizing" && selection !== "radii" && selection !== "borders" && selection !== "interaction-states" && selection !== "buttons") throw new Error("Choose a Form component first.");
       if (selection !== "sizing" && !aliasValid) throw new Error("Choose a Size & Space system containing every mapped token.");
-      const document = selection === "surface-treatment" ? createSurfacesStudy(targetId ?? newId(), name, surfaces) : selection === "buttons" ? createButtonsStudy(targetId ?? newId(), name, buttons) : selection === "interaction-states" ? createInteractionStudy(targetId ?? newId(), name, interactions) : selection === "borders" ? createBordersStudy(targetId ?? newId(), name, borders) : selection === "radii" ? createRadiiStudy(targetId ?? newId(), name, radii) : createSizeSpaceStudy(targetId ?? newId(), name, sizing, spacing);
+      const document = selection === "density" ? createDensityStudy(targetId ?? newId(), name, density) : selection === "surface-treatment" ? createSurfacesStudy(targetId ?? newId(), name, surfaces) : selection === "buttons" ? createButtonsStudy(targetId ?? newId(), name, buttons) : selection === "interaction-states" ? createInteractionStudy(targetId ?? newId(), name, interactions) : selection === "borders" ? createBordersStudy(targetId ?? newId(), name, borders) : selection === "radii" ? createRadiiStudy(targetId ?? newId(), name, radii) : createSizeSpaceStudy(targetId ?? newId(), name, sizing, spacing);
       const result = await studies.save(document);
       if (owner.current !== operationOwner) return;
       setEditingId(result.document.id, result.document.setting);
-      if (result.document.setting === "surface-treatment") setResetSurfaces(result.document.values);
+      if (result.document.setting === "density") setResetDensity(result.document.values);
+      else if (result.document.setting === "surface-treatment") setResetSurfaces(result.document.values);
       else if (result.document.setting === "sizing") { setResetSizing(result.document.values); setResetSpacing(result.document.values.spacing ?? createSpacingConfiguration()); }
       else if (result.document.setting === "spacing") setResetSpacing(result.document.values);
       else if (result.document.setting === "radii") setResetRadii(result.document.values);
@@ -193,6 +203,7 @@ export function FormSection({ hidden, onViewChange, account = GUEST_ACCOUNT, onS
   }, [hidden]);
   function changeView(next: CreativeView) { setView(next); setNotice(""); onViewChange(); }
   function select(setting: FormSettingId, existing = false) {
+    if (setting === "density" && !densitySizingId) setDensitySizingId(sizingStudies[0]?.id ?? "");
     if (setting === "radii" && !radiiSizingId) setRadiiSizingId(sizingStudies[0]?.id ?? "");
     if (setting === "buttons" && !existing && !editingIds.buttons && !buttonsSizingId && sizeSpaceSystems.length) {
       const scheme = sizeSpaceSystems[0];
@@ -246,7 +257,16 @@ export function FormSection({ hidden, onViewChange, account = GUEST_ACCOUNT, onS
     {selection && <section id="form-edit-panel" role="tabpanel" aria-labelledby="form-edit-tab" hidden={view !== "edit"}>
       <div className="nuance-stage form-editor-shell">
         <h2 id="form-editor-heading" className="form-setting__identity" tabIndex={-1}><FormSettingIcon setting={selection} />{FORM_SETTING_LABELS[selection]}</h2>
-        {selection === "surface-treatment" ? <>
+        {selection === "density" ? <>
+          {activeStudy && <span className="composition-source__name">{activeStudy.name}</span>}
+          <DensityEditor value={density} onChange={setDensity} studies={sizingStudies} sourceId={densitySizingId} onSourceChange={setDensitySizingId} />
+          <div className="composition-actions" role="group" aria-label="Density actions">
+            <Button className="composition-action" aria-label="Reset density" title="Reset density" disabled={busy}
+              onClick={() => { setDensity({ ...resetDensity }); setNotice(""); }} leadingIcon={<RotateCcw size={20} aria-hidden="true" />} />
+            <Button className="composition-action" aria-label="Save density" title="Save density"
+              disabled={busy || account.authLoading || !!account.user && (studies.loading || !!studies.error)} onClick={openSave} leadingIcon={<HeartPlus size={20} aria-hidden="true" />} />
+          </div>
+        </> : selection === "surface-treatment" ? <>
           {activeStudy && <span className="composition-source__name">{activeStudy.name}</span>}
           <SurfacesEditor value={surfaces} onChange={setSurfaces} />
           <div className="composition-actions" role="group" aria-label="Surface treatment actions">
@@ -308,7 +328,7 @@ export function FormSection({ hidden, onViewChange, account = GUEST_ACCOUNT, onS
       </div>
     </section>}
     {dialog && !hidden && <FormStudyDialog key={dialog.study?.id ?? "new"} study={dialog.study}
-      setting={selection === "surface-treatment" ? "surface-treatment" : selection === "buttons" ? "buttons" : selection === "interaction-states" ? "interaction-states" : selection === "borders" ? "borders" : selection === "radii" ? "radii" : "sizing"} saved={documents.filter(item => item.setting === selection)} busy={busy} error={dialogError} onCancel={() => { if (!busy) setDialog(null); }}
+      setting={selection === "density" ? "density" : selection === "surface-treatment" ? "surface-treatment" : selection === "buttons" ? "buttons" : selection === "interaction-states" ? "interaction-states" : selection === "borders" ? "borders" : selection === "radii" ? "radii" : "sizing"} saved={documents.filter(item => item.setting === selection)} busy={busy} error={dialogError} onCancel={() => { if (!busy) setDialog(null); }}
       onSave={(name, targetId) => { void saveStudy(name, targetId); }} />}
   </SectionLayout>;
 }

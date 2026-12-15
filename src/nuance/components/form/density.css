@@ -1,0 +1,21 @@
+.density-editor { display: grid; gap: var(--gap-lg); min-width: 0; text-align: start; }
+.form-editor-shell .density-editor > p { max-width: 65ch; margin: 0; }
+.density-editor__options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gap-md); }
+.density-editor__options > button { display: grid; gap: var(--gap-sm); padding: var(--padding-lg); border: 1px solid var(--color-border-subtle); border-radius: var(--radius-card); background: transparent; color: inherit; text-align: start; font: inherit; cursor: pointer; }
+.density-editor__options > button[aria-pressed="true"] { background: var(--color-bg-surface-hover); border-color: currentColor; }
+.density-editor__options span { font-size: var(--body-sm-font-size); }
+.density-editor__content { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: var(--gap-lg); align-items: start; }
+.density-editor__tokens { display: grid; gap: var(--gap-md); margin: 0; }
+.density-editor__tokens > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--gap-sm); }
+.density-editor__tokens dd { margin: 0; }
+.density-editor__sample { display: grid; gap: var(--preview-layout-gap); padding: var(--preview-section-gap); }
+.density-editor__sample header, .density-editor__cards article { display: grid; gap: var(--preview-small-gap); }
+.density-editor__cards { display: grid; gap: var(--preview-gap); }
+.density-editor__cards article { padding: var(--preview-padding); border: 1px solid var(--preview-border); border-radius: var(--preview-radius-card); background: var(--preview-surface); }
+.density-editor__cards article > span { font-size: 11px; color: var(--preview-muted); }
+@media (max-width: 640px) {
+  .density-editor__options, .density-editor__content { grid-template-columns: minmax(0, 1fr); }
+}
+.density-editor .design-preview-surface { text-align: start; }
+.density-editor .density-editor__sample h3 { color: var(--preview-ink); font-weight: 600; }
+.density-editor .density-editor__sample p { color: var(--preview-muted); }

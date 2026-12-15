@@ -1,3 +1,4 @@
+import type { DesignDensity } from "../domain/density";
 import { resolveDesignSystem } from "../domain/designSystem";
 import { StudyButton, StudyButtonProvider } from "./form/StudyButton";
 import { StudySurface } from "./form/StudySurface";
@@ -47,6 +48,7 @@ function Dashboard({ interactive = false, disabled = false, buttons = false }: {
 }
 
 interface DesignSurfaceProps {
+  density?: DesignDensity;
   surfaces?: SurfacesStudy;
   colorSettings?: DesignColorSettings; typography?: DesignTypography; composition?: Composition; typeface?: SavedTypeface; headingTypeface?: SavedTypeface; sizing?: SizingStudy; spacing?: SpacingStudy; radii?: RadiiStudy; borders?: BordersStudy;
   onInspectButton?: (variant: ButtonVariant, target: HTMLElement) => void; inspectedVariant?: ButtonVariant | null;
@@ -54,7 +56,7 @@ interface DesignSurfaceProps {
 }
 
 /** The editor and saved thumbnails render the same snapshot with the same visual rules. */
-export function DesignPreviewSurface({ surfaces, onInspectButton, inspectedVariant, buttons, buttonSize = "medium", loading = false, interactions, state = "default", colorSettings, typography, composition, typeface, headingTypeface, sizing, spacing, radii, borders, active, template, children, onFontStatus }: DesignSurfaceProps & {
+export function DesignPreviewSurface({ density, surfaces, onInspectButton, inspectedVariant, buttons, buttonSize = "medium", loading = false, interactions, state = "default", colorSettings, typography, composition, typeface, headingTypeface, sizing, spacing, radii, borders, active, template, children, onFontStatus }: DesignSurfaceProps & {
   children?: ReactNode; onFontStatus?: (status: FontLoadStatus) => void;
 }) {
   const [fontStatus, setFontStatus] = useState<FontLoadStatus>("idle");
@@ -70,7 +72,7 @@ export function DesignPreviewSurface({ surfaces, onInspectButton, inspectedVaria
       .then(statuses => { if (!disposed) setFontStatus(statuses.includes("unavailable") ? "unavailable" : "loaded"); });
     return () => { disposed = true; };
   }, [active, font, weight, headingFont, headingWeight]);
-  const system = resolveDesignSystem({ composition, colorSettings, sizing, spacing, radii, borders, interactions, buttons, surfaces });
+  const system = resolveDesignSystem({ density, composition, colorSettings, sizing, spacing, radii, borders, interactions, buttons, surfaces });
   const { colors, spacing: scale, radii: corners, borders: edges } = system;
   const bodySize = typographySize(typography?.body, sizing), headingSize = typographySize(typography?.headings, sizing);
   const style = {
@@ -87,17 +89,18 @@ export function DesignPreviewSurface({ surfaces, onInspectButton, inspectedVaria
     '--preview-border-control-width': `${edges.control}px`, '--preview-border-card-width': `${edges.card}px`, '--preview-border-panel-width': `${edges.panel}px`,
     '--preview-border-feature-width': `${edges.feature}px`, '--preview-feature-padding': `${edges.feature ? scale.padding : 0}px`, '--preview-border-style': edges.style,
     '--preview-radius-control': `${corners.control}px`, '--preview-radius-card': `${corners.card}px`, '--preview-radius-panel': `${corners.panel}px`,
+    '--preview-button-padding-x': `${system.controlSpacing.gap}px`, '--preview-button-padding-y': `${system.controlSpacing.small}px`,
     '--preview-small-gap': `${scale.small}px`, '--preview-layout-gap': `${scale.layout}px`, '--preview-gap': `${scale.gap}px`, '--preview-padding': `${scale.padding}px`, '--preview-section-gap': `${scale.section}px`, '--preview-control-height': `${scale.control}px`,
     '--preview-heading-family': headingFont ? typefaceFamily(headingFont) : 'var(--family-sans), sans-serif', '--preview-heading-weight': headingWeight,
     fontFamily: font ? typefaceFamily(font) : 'var(--family-sans), sans-serif', fontWeight: weight,
   } as CSSProperties;
   useEffect(() => { onFontStatus?.(fontStatus); }, [fontStatus, onFontStatus]);
-  return <StudyButtonProvider system={system} size={buttonSize} loading={loading} onInspect={onInspectButton} inspectedVariant={inspectedVariant}><div className="design-preview-surface interaction-enabled" style={style} data-state={state} data-buttons-id={buttons?.id} data-interaction-id={interactions?.id} data-template={template} data-body-font-id={font?.id} data-heading-font-id={headingFont?.id} data-font-status={font ? fontStatus : 'idle'} data-sizing-id={sizing?.id} data-spacing-id={spacing?.id} data-radii-id={radii?.id} data-borders-id={borders?.id}>
+  return <StudyButtonProvider system={system} size={buttonSize} loading={loading} onInspect={onInspectButton} inspectedVariant={inspectedVariant}><div className="design-preview-surface interaction-enabled" style={style} data-density={density ?? "comfortable"} data-state={state} data-buttons-id={buttons?.id} data-interaction-id={interactions?.id} data-template={template} data-body-font-id={font?.id} data-heading-font-id={headingFont?.id} data-font-status={font ? fontStatus : 'idle'} data-sizing-id={sizing?.id} data-spacing-id={spacing?.id} data-radii-id={radii?.id} data-borders-id={borders?.id}>
     {children ?? (template === "landing" ? <LandingPagePreview buttons={!!buttons} /> : <Dashboard buttons={!!buttons} />)}
   </div></StudyButtonProvider>;
 }
 
-export function DesignPreview({ surfaces, inspecting = false, onInspectButton, inspectedVariant, previewSize = "medium", previewMode = "default", buttons, interactions, colorSettings, typography, composition, typeface, headingTypeface, sizing, spacing, radii, borders, sizingMessage, active, template }: DesignSurfaceProps & {
+export function DesignPreview({ density, surfaces, inspecting = false, onInspectButton, inspectedVariant, previewSize = "medium", previewMode = "default", buttons, interactions, colorSettings, typography, composition, typeface, headingTypeface, sizing, spacing, radii, borders, sizingMessage, active, template }: DesignSurfaceProps & {
   inspecting?: boolean;
   previewSize?: ButtonSize;
   previewMode?: InteractionState | "loading";
@@ -107,7 +110,7 @@ export function DesignPreview({ surfaces, inspecting = false, onInspectButton, i
 
   const previewState = previewMode, buttonSize = previewSize;
   return <aside className="design-preview" aria-label="Design preview">
-    <DesignPreviewSurface surfaces={surfaces} onInspectButton={inspecting && buttons ? onInspectButton : undefined} inspectedVariant={inspectedVariant} buttons={buttons} buttonSize={buttonSize} loading={previewState === "loading"} interactions={interactions} state={previewState === "loading" ? "default" : previewState} colorSettings={colorSettings} typography={typography} composition={composition} typeface={typeface} headingTypeface={headingTypeface} sizing={sizing} spacing={spacing} radii={radii} borders={borders} active={active} template={template} onFontStatus={setFontStatus}>
+    <DesignPreviewSurface density={density} surfaces={surfaces} onInspectButton={inspecting && buttons ? onInspectButton : undefined} inspectedVariant={inspectedVariant} buttons={buttons} buttonSize={buttonSize} loading={previewState === "loading"} interactions={interactions} state={previewState === "loading" ? "default" : previewState} colorSettings={colorSettings} typography={typography} composition={composition} typeface={typeface} headingTypeface={headingTypeface} sizing={sizing} spacing={spacing} radii={radii} borders={borders} active={active} template={template} onFontStatus={setFontStatus}>
       <div role="tabpanel" id="design-template-landing-panel" aria-labelledby="design-template-landing-tab" hidden={template !== 'landing'}><LandingPagePreview buttons={!!buttons} inspecting={inspecting} interactive={true} disabled={previewState === 'disabled'} /></div>
       <div role="tabpanel" id="design-template-dashboard-panel" aria-labelledby="design-template-dashboard-tab" hidden={template !== 'dashboard'}><Dashboard buttons={!!buttons} interactive={true} disabled={previewState === 'disabled'} /></div>
     </DesignPreviewSurface>

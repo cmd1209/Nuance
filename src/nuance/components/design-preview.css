@@ -155,7 +155,7 @@
     border: var(--preview-border-control-width) var(--preview-border-style) var(--preview-border);
     justify-content: center;
     min-height: var(--preview-control-height);
-    padding: var(--preview-small-gap) var(--preview-gap);
+    padding: var(--preview-button-padding-y) var(--preview-button-padding-x);
     border-radius: var(--preview-radius-control);
     background: var(--preview-accent);
     color: var(--preview-on-accent);

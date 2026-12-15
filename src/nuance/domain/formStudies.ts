@@ -1,3 +1,4 @@
+import { DENSITY_GENERATOR_VERSION, readDensityConfiguration, type DensityConfiguration } from "./density";
 import { BUTTONS_GENERATOR_VERSION, readButtonsConfiguration, resolveButtons, type ButtonsConfiguration } from "./buttons";
 import { SURFACES_GENERATOR_VERSION, readSurfacesConfiguration, type SurfacesConfiguration } from "./surfaces";
 import { INTERACTIONS_GENERATOR_VERSION, readInteractionConfiguration, type InteractionConfiguration } from "./interactions";
@@ -28,7 +29,8 @@ export type BordersStudy = FormStudy<BordersConfiguration> & { setting: "borders
 export type InteractionStudy = FormStudy<InteractionConfiguration> & { setting: "interaction-states" };
 export type ButtonsStudy = FormStudy<ButtonsConfiguration> & { setting: "buttons" };
 export type SurfacesStudy = FormStudy<SurfacesConfiguration> & { setting: "surface-treatment" };
-export type FormStudyDocument = SurfacesStudy | ButtonsStudy | SizingStudy | SpacingStudy | RadiiStudy | BordersStudy | InteractionStudy;
+export type DensityStudy = FormStudy<DensityConfiguration> & { setting: "density" };
+export type FormStudyDocument = DensityStudy | SurfacesStudy | ButtonsStudy | SizingStudy | SpacingStudy | RadiiStudy | BordersStudy | InteractionStudy;
 export interface SavedFormStudy { document: FormStudyDocument; updatedAt: string }
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -82,12 +84,17 @@ export function createSurfacesStudy(id: string, name: string, values: SurfacesCo
     generatorVersion: SURFACES_GENERATOR_VERSION, values, resolvedTokens: [] }) as SurfacesStudy;
 }
 
+export function createDensityStudy(id: string, name: string, values: DensityConfiguration): DensityStudy {
+  return readFormStudy({ schemaVersion: 1, id, setting: "density", name: name.trim(),
+    generatorVersion: DENSITY_GENERATOR_VERSION, values, resolvedTokens: [] }) as DensityStudy;
+}
+
 /** A design uses one sizing scale for every selected alias scheme. */
 export function formSizingIssues(forms: readonly FormStudyDocument[]) {
   const sizing = forms.find(form => form.setting === "sizing");
   const spacing = spacingForSizing(sizing, forms.find(form => form.setting === "spacing"));
   return forms.flatMap<{ setting: FormSettingId; message: string }>(form => {
-    if (form.setting === "sizing" || form.setting === "interaction-states" || form.setting === "surface-treatment") return [];
+    if (form.setting === "density" || form.setting === "sizing" || form.setting === "interaction-states" || form.setting === "surface-treatment") return [];
     if (form.setting === "buttons") {
       const missing = resolveButtons(form.values, sizing?.resolvedTokens ?? [], spacing?.values).missing;
       return missing.length ? [{ setting: form.setting, message: `Choose a Size & Space system containing ${missing.join(", ")} required by Buttons, or override spacing in the button editor.` }] : [];
@@ -112,6 +119,11 @@ export function readFormStudy(raw: unknown): FormStudyDocument {
     || typeof data.name !== "string" || !validStudyName(data.name)
     || typeof data.setting !== "string" || !(data.setting in FORM_SETTING_LABELS)) {
     throw new Error("This Form study has an unsupported format.");
+  }
+  if (data.setting === "density" && data.generatorVersion === DENSITY_GENERATOR_VERSION) {
+    if (!Array.isArray(data.resolvedTokens) || data.resolvedTokens.length) throw new Error("Density stores a preset, not copied tokens.");
+    return { schemaVersion: 1, id: data.id, name: data.name.trim(), setting: "density", generatorVersion: DENSITY_GENERATOR_VERSION,
+      values: readDensityConfiguration(data.values), resolvedTokens: [] };
   }
   if (data.setting === "buttons" && [BUTTONS_GENERATOR_VERSION, "buttons-v1"].includes(String(data.generatorVersion))) {
     if (!Array.isArray(data.resolvedTokens) || data.resolvedTokens.length) throw new Error("Buttons store size references, not copied tokens.");

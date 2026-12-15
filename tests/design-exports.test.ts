@@ -1,3 +1,4 @@
+import { createDensityStudy } from "../src/nuance/domain/formStudies";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { editorComposition, historicalComposition, WADA_PALETTES } from "../src/nuance/domain/wada";
@@ -167,4 +168,64 @@ test("download names are safe, JSON stays portable and ZIP packages are determin
   assert.throws(() => prepareDesignDownload(design, "unknown" as never));
   const escaped = exportTokensCss(createDesignExportModel({ ...design, name: "*/ body { color: red } /*" }));
   assert.ok(escaped.startsWith("/* * / body"), "names cannot break out of a generated CSS comment");
+});
+
+
+test("density persists, preserves legacy spacing and rejects unsupported settings", () => {
+  const design = fixture();
+  assert.equal(readDesign(design).density, undefined);
+  for (const density of ["compact", "comfortable", "spacious"] as const) {
+    const saved = readDesign({ ...design, density });
+    assert.equal(readDesign(JSON.parse(JSON.stringify(saved))).density, density);
+  }
+  for (const density of ["tiny", null, 2, {}]) assert.throws(() => readDesign({ ...design, density }), /density/);
+});
+
+test("density shifts layout aliases on the chosen scale while preserving buttons and source studies", () => {
+  const design = fixture(), before = JSON.stringify(design.forms);
+  const sizing = design.forms.find(form => form.setting === "sizing")!;
+  const buttons = design.forms.find(form => form.setting === "buttons")!;
+  const normal = resolveDesignSystem({ sizing, buttons });
+  for (const density of ["compact", "comfortable", "spacious"] as const) {
+    const system = resolveDesignSystem({ sizing, buttons, density });
+    assert.deepEqual(system.buttonSizes, normal.buttonSizes);
+    assert.equal(system.spacing.control, normal.spacing.control);
+    for (const key of ["gap", "layout", "padding", "section"] as const) {
+      assert.ok(sizing.resolvedTokens.some(token => token.value === system.spacing[key]));
+      assert.equal(Math.sign(system.spacing[key] - normal.spacing[key]), density === "compact" ? -1 : density === "spacious" ? 1 : 0);
+    }
+    assert.ok(system.spacing.small > 0, "compact keeps nonzero small gaps");
+    const model = createDesignExportModel({ ...design, density });
+    validateExportModel(model);
+    assert.equal(model.tokens.find(token => token.path === "space.padding-card")!.value, system.spacing.padding);
+    assert.ok(exportTokensCss(model).includes("--nuance-space-padding-card: var(--nuance-size-size-"));
+  }
+  assert.equal(JSON.stringify(design.forms), before);
+});
+
+test("density exports keep button spacing aliases independent of layout density", () => {
+  const design = fixture();
+  const buttons = design.forms.find(form => form.setting === "buttons")!;
+  buttons.values.sizes.medium.paddingX = "padding-card";
+  const comfortable = createDesignExportModel(design);
+  const spacious = createDesignExportModel({ ...design, density: "spacious" });
+  const value = (model: typeof comfortable, path: string) => model.tokens.find(token => token.path === path)!;
+  assert.equal(value(spacious, "button.size.medium.padding-x").value, value(comfortable, "button.size.medium.padding-x").value);
+  assert.notEqual(value(spacious, "space.padding-card").value, value(comfortable, "space.padding-card").value);
+  validateExportModel(spacious);
+});
+
+
+test("saved density ingredients drive the same saved design and export spacing", () => {
+  const source = fixture();
+  source.forms.push(createDensityStudy(crypto.randomUUID(), "Airy", { preset: "spacious" }));
+  const saved = readDesign(source);
+  assert.equal(saved.density, "spacious");
+  assert.equal(readDesign(JSON.parse(JSON.stringify(saved))).density, "spacious");
+  const model = createDesignExportModel(saved);
+  assert.equal(model.design.forms.find(form => form.setting === "density")?.values.preset, "spacious");
+  const sizing = saved.forms.find(form => form.setting === "sizing");
+  assert.equal(model.tokens.find(token => token.path === "space.padding-card")!.value,
+    resolveDesignSystem({ sizing, density: "spacious" }).spacing.padding);
+  validateExportModel(model);
 });

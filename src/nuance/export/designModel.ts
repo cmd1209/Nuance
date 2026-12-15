@@ -19,7 +19,7 @@ export function createDesignExportModel(raw: unknown): DesignExportModel {
   const radii = design.forms.find(form => form.setting === "radii"), borders = design.forms.find(form => form.setting === "borders");
   const buttons = design.forms.find(form => form.setting === "buttons"), interactions = design.forms.find(form => form.setting === "interaction-states");
   const surfaces = design.forms.find(form => form.setting === "surface-treatment");
-  const system = resolveDesignSystem({ composition: design.color, colorSettings: design.colorSettings, sizing, spacing, radii, borders, buttons, interactions, surfaces });
+  const system = resolveDesignSystem({ density: design.density, composition: design.color, colorSettings: design.colorSettings, sizing, spacing, radii, borders, buttons, interactions, surfaces });
   const tokens: ExportToken[] = [], fonts: ExportFont[] = [];
   const add = (path: string, type: ExportTokenType, value: ExportToken["value"], alias?: string, description?: string) => tokens.push({ path, type, value, ...(alias ? { alias } : {}), ...(description ? { description } : {}) });
   const sizeRef = (reference?: string) => reference?.startsWith("size-") && sizing?.resolvedTokens.some(token => token.name === reference) ? `size.${reference}` : undefined;
@@ -62,7 +62,7 @@ export function createDesignExportModel(raw: unknown): DesignExportModel {
   sizing?.resolvedTokens.forEach(token => add(`size.${token.name}`, "dimension", token.value));
   const spaces = { "gap-size-01": system.spacing.small, "gap-size-02": system.spacing.gap, "gap-size-03": system.spacing.layout,
     "padding-card": system.spacing.padding, "padding-section": system.spacing.section };
-  Object.entries(spaces).forEach(([name, value]) => add(`space.${name}`, "dimension", value, sizeRef(system.spacingSource?.values[name as keyof typeof spaces])));
+  Object.entries(spaces).forEach(([name, value]) => add(`space.${name}`, "dimension", value, sizeRef(system.layoutSpacingReferences?.[name as keyof typeof spaces])));
   add("space.control-height", "dimension", system.spacing.control);
   (["control", "card", "panel"] as const).forEach((name, index) => {
     add(`radius.${name}`, "dimension", system.radii[name], sizeRef(radii?.values[`radius-size-0${index + 1}` as keyof typeof radii.values]));
@@ -95,7 +95,11 @@ export function createDesignExportModel(raw: unknown): DesignExportModel {
     const references = buttonReferences(buttons.values);
     buttonOptions(buttons.values).sizes.forEach(size => BUTTON_METRICS.forEach(metric => {
       const reference = references.sizes[size][metric.id];
-      add(`button.size.${size}.${kebab(metric.id)}`, "dimension", system.buttonSizes[size][metric.id], isSpacingReference(reference) ? `space.${reference}` : sizeRef(reference));
+      // Button aliases retain their source dimensions when layout spacing changes.
+      const alias = isSpacingReference(reference)
+        ? design.density && design.density !== "comfortable" ? sizeRef(system.spacingSource?.values[reference]) : `space.${reference}`
+        : sizeRef(reference);
+      add(`button.size.${size}.${kebab(metric.id)}`, "dimension", system.buttonSizes[size][metric.id], alias);
     }));
     add("button.radius", "dimension", system.radii.control, "radius.control");
     buttonOptions(buttons.values).variants.forEach(variant => {

@@ -1,3 +1,4 @@
+import { readDesignDensity, type DesignDensity } from "./density";
 import { readDesignColorSettings, type DesignColorSettings } from "./designColors";
 import { deserializeComposition } from "./serialization";
 import type { Composition } from "./composition";
@@ -13,6 +14,7 @@ export interface DesignDocument {
   id: string;
   name: string;
   template: DesignTemplate;
+  density?: DesignDensity;
   color: Composition;
   colorSettings?: DesignColorSettings;
   typeface: TypefaceSelection;
@@ -48,11 +50,13 @@ export function readDesign(raw: unknown): DesignDocument {
     || !object(raw.typeface) || typeof raw.typeface.fontId !== "string" || !Array.isArray(raw.forms) || raw.forms.length < 1 || raw.forms.length > 20) {
     throw new Error("This saved design has an unsupported format.");
   }
+  const density = readDesignDensity(raw.density);
   const color = deserializeComposition(JSON.stringify(raw.color));
   const colorSettings = readDesignColorSettings(raw.colorSettings, color);
   const typeface = readDesignTypeface(raw.typeface);
   const headingTypeface = raw.headingTypeface === undefined ? undefined : readDesignTypeface(raw.headingTypeface);
   const forms = raw.forms.map(readFormStudy);
+  const effectiveDensity = forms.find(form => form.setting === "density")?.values.preset ?? density;
   const typography = readDesignTypography(raw.typography, typeface, headingTypeface);
   const typographyIssue = typographySizingIssue(typography, forms.find(form => form.setting === "sizing"));
   if (typographyIssue) throw new Error(typographyIssue);
@@ -61,5 +65,5 @@ export function readDesign(raw: unknown): DesignDocument {
     throw new Error("Choose a Size & Space system containing every token used by the selected Form schemes.");
   }
   return { schemaVersion: 1, id: raw.id, name: raw.name.trim(), template: raw.template as DesignTemplate,
-    color, ...(colorSettings ? { colorSettings } : {}), typeface, ...(headingTypeface ? { headingTypeface } : {}), ...(typography ? { typography } : {}), forms };
+    ...(effectiveDensity ? { density: effectiveDensity } : {}), color, ...(colorSettings ? { colorSettings } : {}), typeface, ...(headingTypeface ? { headingTypeface } : {}), ...(typography ? { typography } : {}), forms };
 }
