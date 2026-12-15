@@ -254,3 +254,12 @@
     .landing-capabilities { align-items: flex-start; }
     .landing-footer-bottom > span:nth-child(2) { flex-basis: 100%; order: 2; }
 }
+
+.design-preview-surface[data-containers] .preview-landing { --landing-page-gutter: min(var(--preview-container-padding), 10%); }
+.design-preview-surface[data-grids] .landing-work-grid { grid-template-columns: repeat(var(--preview-grid-columns), minmax(0, 1fr)); gap: var(--preview-grid-gap); }
+@container design-preview (max-width: 800px) {
+    .design-preview-surface[data-grids] .landing-work-grid { grid-template-columns: repeat(var(--preview-grid-tablet-columns), minmax(0, 1fr)); }
+}
+@container design-preview (max-width: 480px) {
+    .design-preview-surface[data-grids] .landing-work-grid { grid-template-columns: repeat(var(--preview-grid-mobile-columns), minmax(0, 1fr)); }
+}

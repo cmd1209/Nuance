@@ -1,3 +1,5 @@
+import { createGridsStudy, createContainersStudy } from "../src/nuance/domain/formStudies";
+import { createGridsConfiguration, createContainersConfiguration } from "../src/nuance/domain/layoutSchemes";
 import { createDensityStudy } from "../src/nuance/domain/formStudies";
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -228,4 +230,28 @@ test("saved density ingredients drive the same saved design and export spacing",
   assert.equal(model.tokens.find(token => token.path === "space.padding-card")!.value,
     resolveDesignSystem({ sizing, density: "spacious" }).spacing.padding);
   validateExportModel(model);
+});
+
+
+test("grids and containers export exact spacing aliases, responsive columns, portable CSS and saved snapshots", () => {
+  const design = fixture();
+  design.forms.push(createGridsStudy(crypto.randomUUID(), "Cards", { ...createGridsConfiguration(), columns: 4 }));
+  design.forms.push(createContainersStudy(crypto.randomUUID(), "Frame", { ...createContainersConfiguration(), maxWidth: 640, padding: "size-4", alignment: "start" }));
+  design.density = "spacious";
+  const snapshot = readDesign(JSON.parse(JSON.stringify(design)));
+  const model = createDesignExportModel(snapshot);
+  validateExportModel(model);
+  const token = (path: string) => model.tokens.find(item => item.path === path)!;
+  assert.equal(token("grid.columns").value, 4);
+  assert.equal(token("grid.gutter").alias, "space.gap-size-03");
+  assert.equal(token("grid.tablet-columns").value, 2);
+  assert.equal(token("grid.mobile-columns").value, 1);
+  assert.equal(token("container.max-width").value, 640);
+  assert.equal(token("container.padding").alias, "size.size-4");
+  const css = exportTokensCss(model);
+  for (const content of [".nuance-container", ".nuance-grid-frame", ".nuance-grid", "@container nuance-layout (max-width: 800px)", "@container nuance-layout (max-width: 480px)", "margin-inline: 0 auto"])
+    assert.ok(css.includes(content));
+  assert.deepEqual(readDesign(model.design), snapshot);
+  const fluid = createDesignExportModel({ ...design, forms: design.forms.map(form => form.setting === "containers" ? { ...form, values: { ...form.values, mode: "fluid" } } : form) });
+  assert.ok(exportTokensCss(fluid).includes("max-width: none"));
 });

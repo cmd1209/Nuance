@@ -736,7 +736,7 @@ test("application navigation and theme remain independent of a modified Color ed
   assert.equal(application.theme, "dark");
 });
 
-test("Form discovery presents six editors including surfaces, with states inside buttons", () => {
+test("Form discovery enables layout foundations including grids, containers and density, with states inside buttons", () => {
   const markup = renderToStaticMarkup(createElement(FormSection, { studies: emptyFormStudies, hidden: false, onViewChange: noop }));
   assert.ok(markup.includes(FOUNDATION_SECTIONS.form.descriptions.explore));
   for (const group of FORM_GROUPS) {
@@ -747,8 +747,8 @@ test("Form discovery presents six editors including surfaces, with states inside
   const buttons = markup.match(/<button[^>]*class="form-setting form-setting--tile"[\s\S]*?<\/button>/g) ?? [];
   assert.equal(buttons.length, 19);
   const available = buttons.filter(button => !button.includes('aria-disabled="true"'));
-  assert.equal(available.length, 6);
-  for (const name of ["Size &amp; Space", "Radii", "Borders", "Shadows", "Buttons", "Surface treatment"]) assert.ok(available.some(button => button.includes(name)));
+  assert.equal(available.length, 9);
+  for (const name of ["Size &amp; Space", "Grids", "Containers", "Density", "Radii", "Borders", "Shadows", "Buttons", "Surface treatment"]) assert.ok(available.some(button => button.includes(name)));
   assert.ok(!buttons.some(button => button.includes("Interaction states")));
   assert.ok(!markup.includes('id="form-edit-tab"'));
 });
@@ -789,7 +789,8 @@ function designsMarkup(account: Account) {
 test("Design preserves desktop editing columns and independent template controls", () => {
   const markup = designsMarkup(accountFixture());
   assert.match(markup, /class="design-ingredient-grid"/);
-  assert.equal((markup.match(/aria-haspopup="dialog"/g) ?? []).length, 7);
+  assert.equal((markup.match(/aria-haspopup="dialog"/g) ?? []).length, 10);
+  for (const label of ["Grids configuration", "Containers configuration", "Density configuration"]) assert.ok(markup.includes(`aria-label="${label}"`));
   assert.ok(!markup.includes('aria-label="Interaction states configuration"'));
   assert.ok(!markup.includes('id="design-colors-heading"'));
   assert.ok(!markup.includes('id="design-types-heading"'));
@@ -810,7 +811,8 @@ test("Design preserves desktop editing columns and independent template controls
   assert.ok(!markup.includes("data-mobile-view"));
   assert.match(markup, /aria-label="Preview template"/);
   assert.ok(!markup.includes('palette-card'));
-  assert.ok(!markup.includes('<select'));
+  assert.match(markup, /aria-label="Layout density"/);
+  assert.ok(!markup.includes('aria-label="Button preview size"'));
   assert.match(markup, /aria-label="Export design"/);
 });
 

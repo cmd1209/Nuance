@@ -32,7 +32,16 @@ export function exportTokensCss(model: DesignExportModel): string {
     ...([['size', 'font-size'], ['line-height', 'line-height'], ['tracking', 'letter-spacing']] as const)
       .flatMap(([key, property]) => has(`type.${role}.${key}`) ? [`    ${property}: ${cssReference(`type.${role}.${key}`)};`] : []),
   ].join("\n");
-  return `${header(model)}@import "./fonts.css";\n\n:root {\n${lines.join("\n")}\n}\n\n.nuance-system {\n    background: ${cssReference("color.background")};\n    color: ${cssReference("color.text")};\n${typography("body")}\n}\n\n.nuance-heading {\n${typography("headings")}\n}\n${exportSurfacesCss(model)}`;
+  return `${header(model)}@import "./fonts.css";\n\n:root {\n${lines.join("\n")}\n}\n\n.nuance-system {\n    background: ${cssReference("color.background")};\n    color: ${cssReference("color.text")};\n${typography("body")}\n}\n\n.nuance-heading {\n${typography("headings")}\n}\n${exportSurfacesCss(model)}${exportLayoutCss(model)}`;
+}
+
+function exportLayoutCss(model: DesignExportModel): string {
+  const grid = model.design.forms.find(form => form.setting === "grids");
+  const container = model.design.forms.find(form => form.setting === "containers");
+  let css = "";
+  if (container) css += `\n.nuance-container {\n    box-sizing: border-box;\n    width: 100%;\n    max-width: ${container.values.mode === "fluid" ? "none" : cssReference("container.max-width")};\n    margin-inline: ${container.values.alignment === "start" ? "0 auto" : "auto"};\n    padding-inline: min(${cssReference("container.padding")}, 10%);\n    container: nuance-layout / inline-size;\n}\n`;
+  if (grid) css += `\n.nuance-grid-frame { container: nuance-layout / inline-size; }\n.nuance-grid {\n    display: grid;\n    grid-template-columns: repeat(${cssReference("grid.columns")}, minmax(0, 1fr));\n    gap: ${cssReference("grid.gutter")};\n}\n.nuance-grid > * { min-width: 0; }\n@container nuance-layout (max-width: 800px) {\n    .nuance-grid { grid-template-columns: repeat(${cssReference("grid.tablet-columns")}, minmax(0, 1fr)); }\n}\n@container nuance-layout (max-width: 480px) {\n    .nuance-grid { grid-template-columns: repeat(${cssReference("grid.mobile-columns")}, minmax(0, 1fr)); }\n}\n`;
+  return css;
 }
 
 function exportSurfacesCss(model: DesignExportModel): string {
@@ -108,6 +117,8 @@ export function exportReadme(model: DesignExportModel, format: "css" | "tailwind
     (format === "css" ? 'Import `system.css` into your application stylesheet. Apply `nuance-system` to a wrapper and `nuance-heading` to headings where wanted.\n'
       : 'Use `tailwind.css` as your Tailwind v4 CSS entry point. Install Tailwind through your framework’s official v4 integration. This is a theme adapter, not a compiled Tailwind stylesheet or a v3 configuration.\n\nExample utilities: `bg-nuance-background text-nuance-text font-nuance-body p-nuance-padding-card rounded-nuance-control`.\n') +
     '\n`tokens.css` contains namespaced custom properties and imports `fonts.css`. There are no global body or heading resets. Typography sizes, line heights and tracking are exported only when assigned in Design; local landing/dashboard template sizes are not system tokens.\n' +
+    (model.design.forms.some(form => form.setting === "grids" || form.setting === "containers")
+      ? '\n## Layout\n\nUse `nuance-container` on a content wrapper when a Containers scheme is selected. It supplies contained/fluid width, alignment and side padding, capped at 10% on narrow screens.\n\nFor a Grids scheme, place `nuance-grid` inside `nuance-grid-frame` (or inside `nuance-container`). Columns respond to the wrapper width: medium at 800px and below, narrow at 480px and below. Spacing aliases retain the chosen density; exact sizing references retain their scale values.\n\n```html\n<div class="nuance-container nuance-grid-frame">\n  <div class="nuance-grid"><article>First card</article><article>Second card</article></div>\n</div>\n```\n' : '') +
     (model.hasButtons ? '\n## Buttons\n\nUse `nuance-button` with a variant (`nuance-button--primary`, `--secondary`, `--outline`, `--ghost`, `--link`) and a size (`nuance-button--small`, `--medium`, `--large`). Medium is the default.\n\n```html\n<button type="button" class="nuance-button nuance-button--primary nuance-button--medium"><span class="nuance-button__content">Continue</span></button>\n```\n\nUse native `disabled`, or `aria-disabled="true"` with your own activation guard. Wrap content in `nuance-button__content` to preserve its width and accessible name during loading. Loading uses `aria-busy="true"`; disable activation and supply an accessible label (e.g. `aria-label="Saving"`). Icon-only buttons use `nuance-button--icon` and require an accessible name.\n'
       : '\nNo Buttons family was selected. This export contains system tokens; select a Buttons family in Design to export button classes.\n') +
     '\n## Fonts\n\nFont binaries are not bundled. `fonts.css` references the selected versioned WOFF2 assets on the upstream CDN. Download and self-host those files if required, update the URLs and retain their license notices.\n\n' +

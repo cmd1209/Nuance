@@ -1,3 +1,5 @@
+import { createGridsStudy, createContainersStudy } from "../src/nuance/domain/formStudies";
+import { createGridsConfiguration, createContainersConfiguration, readGridsConfiguration, readContainersConfiguration } from "../src/nuance/domain/layoutSchemes";
 import { createDensityStudy } from "../src/nuance/domain/formStudies";
 import { readDensityConfiguration } from "../src/nuance/domain/density";
 import { test } from "node:test";
@@ -255,4 +257,36 @@ test("density schemes round-trip as presets without copying or requiring a sizin
   for (const raw of [null, {}, { preset: "tiny" }, { preset: undefined }, []]) assert.throws(() => readDensityConfiguration(raw));
   assert.throws(() => readFormStudy({ ...study, resolvedTokens: [{ name: "size-1", value: 4 }] }));
   assert.throws(() => readFormStudy({ ...study, generatorVersion: "future-version" }));
+});
+
+
+test("grid and container schemes validate responsive rules and persist references without copying scale values", () => {
+  const grids = createGridsStudy(id, "Editorial", createGridsConfiguration());
+  const containers = createContainersStudy("44444444-4444-4444-8444-444444444444", "Content frame", createContainersConfiguration());
+  for (const study of [grids, containers]) {
+    assert.deepEqual(deserializeFormStudy(serializeFormStudy(study)), study);
+    assert.deepEqual(study.resolvedTokens, []);
+    assert.deepEqual(formSizingIssues([study]), [], "spacing aliases work with the initial design spacing");
+    assert.throws(() => readFormStudy({ ...study, resolvedTokens: [{ name: "size-1", value: 4 }] }));
+    assert.throws(() => readFormStudy({ ...study, generatorVersion: "future-version" }));
+  }
+  for (const patch of [{ columns: 0 }, { columns: 5 }, { columns: 1.5 }, { columns: 1 }, { tabletColumns: 4 }, { mobileColumns: 3 }, { gutter: "2px" }, { gutter: "size-13" }])
+    assert.throws(() => readGridsConfiguration({ ...grids.values, ...patch }));
+  for (const patch of [{ mode: "fixed" }, { maxWidth: 0 }, { maxWidth: 1000 }, { alignment: "right" }, { padding: "20px" }, { padding: "size-13" }])
+    assert.throws(() => readContainersConfiguration({ ...containers.values, ...patch }));
+});
+
+test("grid and container sizing references require the selected scale while spacing roles follow density", () => {
+  const sizing = createSizingStudy(id, "Scale", createSizingConfiguration());
+  const grids = createGridsStudy("44444444-4444-4444-8444-444444444444", "Gutters", { ...createGridsConfiguration(), gutter: "size-6" });
+  const containers = createContainersStudy("55555555-5555-4555-8555-555555555555", "Frame", { ...createContainersConfiguration(), padding: "size-12" });
+  assert.equal(formSizingIssues([grids]).length, 1);
+  assert.equal(formSizingIssues([sizing, grids]).length, 0);
+  assert.equal(formSizingIssues([sizing, grids, containers]).length, 1);
+  const roleGrid = { values: createGridsConfiguration() }, roleContainer = { values: createContainersConfiguration() };
+  const regular = resolveDesignSystem({ sizing, grids: roleGrid, containers: roleContainer });
+  const spacious = resolveDesignSystem({ sizing, grids: roleGrid, containers: roleContainer, density: "spacious" });
+  assert.ok(spacious.grid!.gap > regular.grid!.gap);
+  assert.ok(spacious.container!.inset > regular.container!.inset);
+  assert.equal(resolveDesignSystem({ sizing, grids, density: "spacious" }).grid!.gap, sizing.resolvedTokens.find(token => token.name === "size-6")!.value);
 });

@@ -121,6 +121,8 @@ export function DesignsSection({ account, hidden, onSavedColors, onExploreColors
     setDensityOverride(value);
     if (ownerId) dispatchSelection({ type: "remove-form", ownerId, setting: "density" });
   }
+  const selectedGrids = selectedForms.find(item => item.setting === "grids");
+  const selectedContainers = selectedForms.find(item => item.setting === "containers");
   const selectedSizing = selectedForms.find(item => item.setting === "sizing");
   const selectedSpacing = selectedForms.find(item => item.setting === "spacing");
   const selectedBorders = selectedForms.find(item => item.setting === "borders");
@@ -221,7 +223,7 @@ export function DesignsSection({ account, hidden, onSavedColors, onExploreColors
       onSelect: id => { if (ownerId) dispatchSelection({ type: "typeface", ownerId, id }); },
       onEdit: () => onVisit("types"), editLabel: "Edit saved typefaces", empty: "No saved typefaces yet.", loading: favorites.loading, error: favorites.error,
       onRetry: () => { void favorites.refresh(); } },
-    ...FORM_GROUPS.flatMap(group => group.settings).filter(setting => setting !== "interaction-states" && (["sizing", "spacing", "density", "radii", "borders", "buttons", "surface-treatment"].includes(setting) || forms.some(item => item.document.setting === setting))).map(setting => ({
+    ...FORM_GROUPS.flatMap(group => group.settings).filter(setting => setting !== "interaction-states" && (["sizing", "spacing", "density", "grids", "containers", "radii", "borders", "buttons", "surface-treatment"].includes(setting) || forms.some(item => item.document.setting === setting))).map(setting => ({
       id: setting, title: FORM_SETTING_LABELS[setting], label: `${FORM_SETTING_LABELS[setting]} configuration`, icon: <FormSettingIcon setting={setting} />, value: selection.formIds[setting] ?? null,
       savedCount: forms.filter(item => item.document.setting === setting && item.document.id !== NO_BORDERS_ID).length,
       options: forms.filter(item => item.document.setting === setting).map(item => ({ value: item.document.id, label: item.document.name,
@@ -354,7 +356,7 @@ export function DesignsSection({ account, hidden, onSavedColors, onExploreColors
       </div>
       {mobile && feedback}
       <div className="designs-preview-panel">
-        <DesignPreview density={density} inspecting={inspecting} inspectedVariant={inspectedVariant} previewSize={previewSize} previewMode={previewMode}
+        <DesignPreview grids={selectedGrids} containers={selectedContainers} density={density} inspecting={inspecting} inspectedVariant={inspectedVariant} previewSize={previewSize} previewMode={previewMode}
           onInspectButton={(variant, target) => {
             inspectedTarget.current = target; setInspectedVariant(variant);
           }}

@@ -19,7 +19,8 @@ export function createDesignExportModel(raw: unknown): DesignExportModel {
   const radii = design.forms.find(form => form.setting === "radii"), borders = design.forms.find(form => form.setting === "borders");
   const buttons = design.forms.find(form => form.setting === "buttons"), interactions = design.forms.find(form => form.setting === "interaction-states");
   const surfaces = design.forms.find(form => form.setting === "surface-treatment");
-  const system = resolveDesignSystem({ density: design.density, composition: design.color, colorSettings: design.colorSettings, sizing, spacing, radii, borders, buttons, interactions, surfaces });
+  const grids = design.forms.find(form => form.setting === "grids"), containers = design.forms.find(form => form.setting === "containers");
+  const system = resolveDesignSystem({ grids, containers, density: design.density, composition: design.color, colorSettings: design.colorSettings, sizing, spacing, radii, borders, buttons, interactions, surfaces });
   const tokens: ExportToken[] = [], fonts: ExportFont[] = [];
   const add = (path: string, type: ExportTokenType, value: ExportToken["value"], alias?: string, description?: string) => tokens.push({ path, type, value, ...(alias ? { alias } : {}), ...(description ? { description } : {}) });
   const sizeRef = (reference?: string) => reference?.startsWith("size-") && sizing?.resolvedTokens.some(token => token.name === reference) ? `size.${reference}` : undefined;
@@ -63,6 +64,16 @@ export function createDesignExportModel(raw: unknown): DesignExportModel {
   const spaces = { "gap-size-01": system.spacing.small, "gap-size-02": system.spacing.gap, "gap-size-03": system.spacing.layout,
     "padding-card": system.spacing.padding, "padding-section": system.spacing.section };
   Object.entries(spaces).forEach(([name, value]) => add(`space.${name}`, "dimension", value, sizeRef(system.layoutSpacingReferences?.[name as keyof typeof spaces])));
+  const layoutAlias = (reference: string) => reference.startsWith("size-") ? sizeRef(reference) : `space.${reference}`;
+  if (system.grid && grids) {
+    add("grid.columns", "number", system.grid.columns); add("grid.tablet-columns", "number", system.grid.tabletColumns); add("grid.mobile-columns", "number", system.grid.mobileColumns);
+    add("grid.gutter", "dimension", system.grid.gap, layoutAlias(grids.values.gutter));
+    add("grid.tablet-breakpoint", "dimension", 800); add("grid.mobile-breakpoint", "dimension", 480);
+  }
+  if (system.container && containers) {
+    add("container.max-width", "dimension", system.container.maxWidth);
+    add("container.padding", "dimension", system.container.inset, layoutAlias(containers.values.padding));
+  }
   add("space.control-height", "dimension", system.spacing.control);
   (["control", "card", "panel"] as const).forEach((name, index) => {
     add(`radius.${name}`, "dimension", system.radii[name], sizeRef(radii?.values[`radius-size-0${index + 1}` as keyof typeof radii.values]));
