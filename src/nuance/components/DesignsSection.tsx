@@ -1,3 +1,4 @@
+import type { FormEditRequest } from "./FormSection";
 import { DENSITY_OPTIONS, type DesignDensity } from "../domain/density";
 import { Select } from "./Select";
 import { DesignExportDialog } from "./DesignExportDialog";
@@ -46,8 +47,9 @@ import { DesignTypefaceCard } from "./types/DesignTypefaceCard";
 import { FormSettingIcon } from "./form/FormSettingIcon";
 
 /** Layout foundation, using the same account-owned ingredients as their editors. */
-export function DesignsSection({ account, hidden, onSavedColors, onExploreColors, onVisit, onSignIn, favorites, studies, designs }: {
+export function DesignsSection({ account, hidden, onSavedColors, onExploreColors, onVisit, onEditForm, openedFormSource, onSignIn, favorites, studies, designs }: {
   designs: SavedDesigns; favorites: Pick<TypefaceFavorites, "saved" | "loading" | "error" | "refresh">; studies: Pick<FormStudies, "saved" | "loading" | "error" | "refresh">; account: Account; hidden: boolean;
+  onEditForm?: (id: string, select?: boolean) => void; openedFormSource?: FormEditRequest | null;
   onSavedColors: () => void; onExploreColors: () => void; onVisit: (section: FoundationSectionId) => void; onSignIn: () => void;
 }) {
   const ownerId = account.user?.id ?? null;
@@ -84,6 +86,7 @@ export function DesignsSection({ account, hidden, onSavedColors, onExploreColors
     media.addEventListener("change", update);
     return () => media.removeEventListener("change", update);
   }, []);
+  const [editedSources, setEditedSources] = useState<{ owner: string | null; ids: string[] }>({ owner: ownerId, ids: [] });
   const [editing, setEditing] = useState<{ owner: string; id: string } | null>(null);
   const [densityOverride, setDensityOverride] = useState<DesignDensity>("comfortable");
   const [template, setTemplate] = useState<DesignTemplate>("landing");
@@ -93,6 +96,13 @@ export function DesignsSection({ account, hidden, onSavedColors, onExploreColors
   const [busy, setBusy] = useState(false), [error, setError] = useState(""), [notice, setNotice] = useState("");
   const operation = useRef<symbol | null>(null), currentOwner = useRef(ownerId), previousOwner = useRef(ownerId);
   currentOwner.current = ownerId;
+  useEffect(() => {
+    if (!openedFormSource || openedFormSource.ownerId !== ownerId) return;
+    const source = studies.saved.find(item => item.document.id === openedFormSource.id)?.document;
+    if (!source) return;
+    setEditedSources(previous => ({ owner: ownerId, ids: [...new Set([...(previous.owner === ownerId ? previous.ids : []), source.id])] }));
+    if (openedFormSource.select && ownerId) dispatchSelection({ type: "form", ownerId, setting: source.setting, id: source.id });
+  }, [openedFormSource, ownerId]);
   const activeDesign = editing?.owner === ownerId ? designs.saved.find(item => item.document.id === editing.id) : undefined;
   const savedDocument = activeDesign?.document;
   function withSnapshot<T>(items: readonly T[], snapshot: T | undefined, id: (item: T) => string): readonly T[] {
@@ -104,9 +114,11 @@ export function DesignsSection({ account, hidden, onSavedColors, onExploreColors
   }
   const bodySnapshot = snapshotTypeface(savedDocument?.typeface), headingSnapshot = snapshotTypeface(savedDocument?.headingTypeface);
   const typefaces = withSnapshot(withSnapshot(favorites.saved, headingSnapshot, item => item.id), bodySnapshot, item => item.id);
-  const savedForms = savedDocument ? [...studies.saved.filter(item => !savedDocument.forms.some(form => form.id === item.document.id)), ...savedDocument.forms.map(document => ({ document, updatedAt: activeDesign!.updatedAt }))] : studies.saved;
+  const editedIds = editedSources.owner === ownerId ? editedSources.ids : [];
+  const snapshots = savedDocument?.forms.filter(form => !editedIds.includes(form.id) || !studies.saved.some(item => item.document.id === form.id)) ?? [];
+  const savedForms = savedDocument ? [...studies.saved.filter(item => !snapshots.some(form => form.id === item.document.id)), ...snapshots.map(document => ({ document, updatedAt: activeDesign!.updatedAt }))] : studies.saved;
   const sourceForms = savedForms.map(item => item.document.setting === "sizing" && !item.document.values.spacing
-    && !savedDocument?.forms.some(snapshot => snapshot.id === item.document.id)
+    && !snapshots.some(snapshot => snapshot.id === item.document.id)
     ? { ...item, document: createSizeSpaceStudy(item.document.id, item.document.name, item.document.values, createSpacingConfiguration()) } : item);
   const forms = [...sourceForms.filter(item => item.document.id !== NO_BORDERS_ID), { document: createNoBordersStudy(), updatedAt: "" }];
   const libraries = { colors, typefaces, forms: forms.map(item => ({ id: item.document.id, setting: item.document.setting })) };
@@ -127,6 +139,8 @@ export function DesignsSection({ account, hidden, onSavedColors, onExploreColors
   const selectedSpacing = selectedForms.find(item => item.setting === "spacing");
   const selectedBorders = selectedForms.find(item => item.setting === "borders");
   const selectedButtons = selectedForms.find(item => item.setting === "buttons");
+  const selectedAlignment = selectedForms.find(item => item.setting === "alignment");
+  const selectedGradients = selectedForms.find(item => item.setting === "gradients");
   const selectedSurfaces = selectedForms.find(item => item.setting === "surface-treatment");
   const selectedInteractions = selectedForms.find(item => item.setting === "interaction-states");
   const selectedRadii = selectedForms.find(item => item.setting === "radii");
@@ -174,12 +188,14 @@ export function DesignsSection({ account, hidden, onSavedColors, onExploreColors
   function startNew(nextTemplate: DesignTemplate = "landing") {
     if (dirty && !window.confirm("Start a new design and discard your unsaved changes?")) return;
     setInspectedVariant(null); setInspectorDirty(false); setInspecting(true); setPreviewMode("default"); setPreviewSize("medium");
+    setEditedSources({ owner: ownerId, ids: [] });
     setEditing(null); setTemplate(nextTemplate); setDensity("comfortable"); dispatchSelection({ type: "reset", ownerId }); setHasDraft(true); focusEditor.current = true; changeView("edit");
   }
   function openDesign(item: SavedDesign) {
     if (!ownerId || busy || dirty && !window.confirm("Open this design and discard your unsaved changes?")) return;
     const document = item.document;
     setInspectedVariant(null); setInspectorDirty(false); setInspecting(true); setPreviewMode("default"); setPreviewSize("medium");
+    setEditedSources({ owner: ownerId, ids: [] });
     setEditing({ owner: ownerId, id: document.id }); setTemplate(document.template); setDensity(document.density ?? "comfortable"); setHasDraft(true); focusEditor.current = true; changeView("edit");
     dispatchSelection({ type: "restore", selection: { ownerId, colorId: document.color.id, ...(document.colorSettings ? { colorSettings: document.colorSettings } : {}), typefaceId: document.typeface.fontId, ...(document.headingTypeface ? { pairing: true, headingTypefaceId: document.headingTypeface.fontId } : {}),
       ...(document.typography ? { typography: document.typography } : {}), formIds: Object.fromEntries(document.forms.map(form => [form.setting, form.id])) } });
@@ -210,6 +226,11 @@ export function DesignsSection({ account, hidden, onSavedColors, onExploreColors
     } catch (failure) { if (currentOwner.current === owner && operation.current === marker) setNotice(accountError(failure)); }
     finally { if (operation.current === marker) { operation.current = null; setPicker(null); setBusy(false); } }
   }
+  function editFormSource(id: string, select = false) {
+    if (!onEditForm) return;
+    if (inspectorDirty && !window.confirm("Edit this component and discard your unapplied inspector changes?")) return;
+    onEditForm(id, select);
+  }
   const ingredients: DesignIngredient[] = [
     { id: "color", title: "Color", label: "Color palette", icon: <Icon name="color" size={20} />, value: selection.colorId,
       options: colors.map(item => ({ value: item.id, label: `${paletteAttribution(item.composition)}: ${item.composition.colors.map(color => color.hex).join(", ")}`,
@@ -223,16 +244,27 @@ export function DesignsSection({ account, hidden, onSavedColors, onExploreColors
       onSelect: id => { if (ownerId) dispatchSelection({ type: "typeface", ownerId, id }); },
       onEdit: () => onVisit("types"), editLabel: "Edit saved typefaces", empty: "No saved typefaces yet.", loading: favorites.loading, error: favorites.error,
       onRetry: () => { void favorites.refresh(); } },
-    ...FORM_GROUPS.flatMap(group => group.settings).filter(setting => setting !== "interaction-states" && (["sizing", "spacing", "density", "grids", "containers", "radii", "borders", "buttons", "surface-treatment"].includes(setting) || forms.some(item => item.document.setting === setting))).map(setting => ({
+    ...FORM_GROUPS.flatMap(group => group.settings).filter(setting => setting !== "interaction-states" && (["sizing", "spacing", "density", "grids", "containers", "radii", "borders", "buttons", "surface-treatment", "gradients", "alignment"].includes(setting) || forms.some(item => item.document.setting === setting))).map(setting => ({
       id: setting, title: FORM_SETTING_LABELS[setting], label: `${FORM_SETTING_LABELS[setting]} configuration`, icon: <FormSettingIcon setting={setting} />, value: selection.formIds[setting] ?? null,
       savedCount: forms.filter(item => item.document.setting === setting && item.document.id !== NO_BORDERS_ID).length,
       options: forms.filter(item => item.document.setting === setting).map(item => ({ value: item.document.id, label: item.document.name,
-        content: <IngredientCard icon={<FormSettingIcon setting={setting} />} name={item.document.name} /> })),
+        content: <IngredientCard icon={<FormSettingIcon setting={setting} />} name={item.document.name} />,
+        onEdit: onEditForm && item.document.id !== NO_BORDERS_ID && studies.saved.some(source => source.document.id === item.document.id) ? () => editFormSource(item.document.id) : undefined })),
       onSelect: (id: string) => { if (ownerId) dispatchSelection({ type: "form", ownerId, setting, id }); },
       onEdit: () => onVisit("form"), editLabel: "Edit saved Form components", empty: `No saved ${FORM_SETTING_LABELS[setting].toLowerCase()} configurations yet.`, loading: studies.loading, error: studies.error,
       onRetry: () => { void studies.refresh(); },
     })),
   ];
+  function chooseIngredient(id: string) {
+    const ingredient = ingredients.find(item => item.id === id);
+    if (!ingredient || busy) return;
+    const only = ingredient.options.length === 1 ? ingredient.options[0] : undefined;
+    if (!ingredient.loading && !ingredient.error && only?.onEdit) {
+      editFormSource(only.value, true);
+      return;
+    }
+    setPicker({ owner: ownerId, id });
+  }
   const editingItems = ingredients.map(ingredient => {
     const selected = ingredient.id === "type" && typeProblem ? undefined : ingredient.options.find(option => option.value === ingredient.value);
     const summary = ingredient.id === "type" && selection.pairing
@@ -303,10 +335,10 @@ export function DesignsSection({ account, hidden, onSavedColors, onExploreColors
   const buttonInspector = inspecting && inspectedVariant ? <DesignButtonInspector floating={mobile}
           key={`${ownerId}:${savedDocument?.id ?? "draft"}:${selectedColor?.id ?? "none"}:${JSON.stringify(selection.colorSettings)}`}
           variant={inspectedVariant} size={previewSize} state={previewMode} busy={busy}
-          sources={{ composition: selectedColor, colorSettings: selection.colorSettings, sizing: selectedSizing, spacing: selectedSpacing, radii: selectedRadii, borders: selectedBorders, buttons: selectedButtons, interactions: selectedInteractions, surfaces: selectedSurfaces }}
+          sources={{ composition: selectedColor, colorSettings: selection.colorSettings, sizing: selectedSizing, spacing: selectedSpacing, radii: selectedRadii, borders: selectedBorders, buttons: selectedButtons, interactions: selectedInteractions, surfaces: selectedSurfaces, gradients: selectedGradients, alignment: selectedAlignment }}
           sourceNames={{ ...Object.fromEntries(ingredients.map(ingredient => [ingredient.id, ingredient.options.find(option => option.value === ingredient.value)?.label ?? ""])), color: selectedColor ? paletteAttribution(selectedColor) : "" }}
           onSizeChange={setPreviewSize} onStateChange={setPreviewMode} onClose={closeInspector} onDirtyChange={setInspectorDirty}
-          onChooseSource={id => setPicker({ owner: ownerId, id })}
+          onChooseSource={chooseIngredient}
           onApply={settings => { if (ownerId && selectedColor) dispatchSelection({ type: "colors", ownerId, id: selectedColor.id, settings }); }} /> : null;
   const feedback = <div className="designs-feedback">
         {inspecting && selectedButtons && !inspectedVariant && <p className="design-preview__status">Select a button to inspect.</p>}
@@ -345,12 +377,12 @@ export function DesignsSection({ account, hidden, onSavedColors, onExploreColors
       : <DesignIngredientDialog key={activeIngredient.id} ingredient={activeIngredient} onClose={() => setPicker(null)} />)}
     <section id="designs-edit-panel" tabIndex={-1} role="tabpanel" aria-labelledby="designs-edit-tab" hidden={view !== "edit"}>
     <div ref={workspace} className="designs-workspace">
-      {mobile && <DesignEditingBar ref={editingBar} items={editingItems} busy={busy} onChoose={id => setPicker({ owner: ownerId, id })}>
+      {mobile && <DesignEditingBar ref={editingBar} items={editingItems} busy={busy} onChoose={chooseIngredient}>
         {editingSettings}
       </DesignEditingBar>}
       <div className={`designs-ingredients${buttonInspector ? " is-inspecting" : ""}`} hidden={mobile && !buttonInspector}>
         {buttonInspector}
-        {!mobile && !buttonInspector && <DesignIngredientControls items={editingItems} busy={busy} onChoose={id => setPicker({ owner: ownerId, id })} />}
+        {!mobile && !buttonInspector && <DesignIngredientControls items={editingItems} busy={busy} onChoose={chooseIngredient} />}
         {!mobile && editingSettings}
         {!mobile && feedback}
       </div>
@@ -360,7 +392,7 @@ export function DesignsSection({ account, hidden, onSavedColors, onExploreColors
           onInspectButton={(variant, target) => {
             inspectedTarget.current = target; setInspectedVariant(variant);
           }}
-          buttons={selectedButtons} interactions={selectedInteractions} surfaces={selectedSurfaces} active={!hidden && view === "edit"} template={template}
+          buttons={selectedButtons} interactions={selectedInteractions} surfaces={selectedSurfaces} gradients={selectedGradients} alignment={selectedAlignment} active={!hidden && view === "edit"} template={template}
           colorSettings={selection.colorSettings} typography={selection.typography} composition={selectedColor} typeface={selectedTypeface} headingTypeface={selectedHeadingTypeface} sizing={selectedSizing} spacing={selectedSpacing} radii={selectedRadii} borders={selectedBorders} sizingMessage={[typographyIssue, ...sizingIssues.map(issue => issue.message)].filter(Boolean).join(" ")}
         />
         {mobile && <div className="designs-template-controls designs-template-controls--bottom">

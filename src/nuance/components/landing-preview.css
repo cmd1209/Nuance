@@ -263,3 +263,16 @@
 @container design-preview (max-width: 480px) {
     .design-preview-surface[data-grids] .landing-work-grid { grid-template-columns: repeat(var(--preview-grid-mobile-columns), minmax(0, 1fr)); }
 }
+
+/* Alignment positions content stacks inside the established page layout. */
+.design-preview-surface[data-alignment] :is(.landing-hero, .landing-studio, .landing-contact) { align-items: var(--preview-alignment-vertical); }
+.design-preview-surface[data-alignment] :is(.landing-hero-copy, .landing-studio-intro, .landing-contact-details) {
+    align-items: var(--preview-alignment-items); text-align: var(--preview-alignment-text);
+}
+.design-preview-surface[data-alignment] .landing-contact > div:first-child {
+    display: flex; flex-direction: column; align-items: var(--preview-alignment-items); text-align: var(--preview-alignment-text);
+}
+.design-preview-surface[data-alignment] .landing-project-description > div {
+    flex: 1 1 0; min-width: 0; justify-items: var(--preview-alignment-horizontal); text-align: var(--preview-alignment-text);
+}
+.design-preview-surface[data-alignment] .landing-project-tags { justify-content: var(--preview-alignment-items); }

@@ -1,3 +1,5 @@
+import { ALIGNMENT_GENERATOR_VERSION, readAlignmentConfiguration, type AlignmentConfiguration } from "./alignment";
+import { GRADIENTS_GENERATOR_VERSION, readGradientsConfiguration, type GradientsConfiguration } from "./gradients";
 import { GRIDS_GENERATOR_VERSION, CONTAINERS_GENERATOR_VERSION, readGridsConfiguration, readContainersConfiguration, missingLayoutTokens, type GridsConfiguration, type ContainersConfiguration } from "./layoutSchemes";
 import { DENSITY_GENERATOR_VERSION, readDensityConfiguration, type DensityConfiguration } from "./density";
 import { BUTTONS_GENERATOR_VERSION, readButtonsConfiguration, resolveButtons, type ButtonsConfiguration } from "./buttons";
@@ -33,7 +35,9 @@ export type SurfacesStudy = FormStudy<SurfacesConfiguration> & { setting: "surfa
 export type DensityStudy = FormStudy<DensityConfiguration> & { setting: "density" };
 export type GridsStudy = FormStudy<GridsConfiguration> & { setting: "grids" };
 export type ContainersStudy = FormStudy<ContainersConfiguration> & { setting: "containers" };
-export type FormStudyDocument = GridsStudy | ContainersStudy | DensityStudy | SurfacesStudy | ButtonsStudy | SizingStudy | SpacingStudy | RadiiStudy | BordersStudy | InteractionStudy;
+export type GradientsStudy = FormStudy<GradientsConfiguration> & { setting: "gradients" };
+export type AlignmentStudy = FormStudy<AlignmentConfiguration> & { setting: "alignment" };
+export type FormStudyDocument = AlignmentStudy | GradientsStudy | GridsStudy | ContainersStudy | DensityStudy | SurfacesStudy | ButtonsStudy | SizingStudy | SpacingStudy | RadiiStudy | BordersStudy | InteractionStudy;
 export interface SavedFormStudy { document: FormStudyDocument; updatedAt: string }
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -99,6 +103,14 @@ export function createContainersStudy(id: string, name: string, values: Containe
   return readFormStudy({ schemaVersion: 1, id, setting: "containers", name, generatorVersion: CONTAINERS_GENERATOR_VERSION, values, resolvedTokens: [] }) as ContainersStudy;
 }
 
+export function createGradientsStudy(id: string, name: string, values: GradientsConfiguration): GradientsStudy {
+  return readFormStudy({ schemaVersion: 1, id, setting: "gradients", name, generatorVersion: GRADIENTS_GENERATOR_VERSION, values, resolvedTokens: [] }) as GradientsStudy;
+}
+
+export function createAlignmentStudy(id: string, name: string, values: AlignmentConfiguration): AlignmentStudy {
+  return readFormStudy({ schemaVersion: 1, id, setting: "alignment", name, generatorVersion: ALIGNMENT_GENERATOR_VERSION, values, resolvedTokens: [] }) as AlignmentStudy;
+}
+
 /** A design uses one sizing scale for every selected alias scheme. */
 export function formSizingIssues(forms: readonly FormStudyDocument[]) {
   const sizing = forms.find(form => form.setting === "sizing");
@@ -108,7 +120,7 @@ export function formSizingIssues(forms: readonly FormStudyDocument[]) {
       const missing = missingLayoutTokens(form.setting === "grids" ? form.values.gutter : form.values.padding, sizing?.resolvedTokens ?? []);
       return missing.length ? [{ setting: form.setting, message: `Choose a Size & Space system containing ${missing.join(", ")} required by ${FORM_SETTING_LABELS[form.setting]}.` }] : [];
     }
-    if (form.setting === "density" || form.setting === "sizing" || form.setting === "interaction-states" || form.setting === "surface-treatment") return [];
+    if (form.setting === "alignment" || form.setting === "gradients" || form.setting === "density" || form.setting === "sizing" || form.setting === "interaction-states" || form.setting === "surface-treatment") return [];
     if (form.setting === "buttons") {
       const missing = resolveButtons(form.values, sizing?.resolvedTokens ?? [], spacing?.values).missing;
       return missing.length ? [{ setting: form.setting, message: `Choose a Size & Space system containing ${missing.join(", ")} required by Buttons, or override spacing in the button editor.` }] : [];
@@ -133,6 +145,14 @@ export function readFormStudy(raw: unknown): FormStudyDocument {
     || typeof data.name !== "string" || !validStudyName(data.name)
     || typeof data.setting !== "string" || !(data.setting in FORM_SETTING_LABELS)) {
     throw new Error("This Form study has an unsupported format.");
+  }
+  if (data.setting === "alignment" && data.generatorVersion === ALIGNMENT_GENERATOR_VERSION) {
+    if (!Array.isArray(data.resolvedTokens) || data.resolvedTokens.length) throw new Error("Alignment stores positions, not copied tokens.");
+    return { schemaVersion: 1, id: data.id, name: data.name.trim(), setting: "alignment", generatorVersion: ALIGNMENT_GENERATOR_VERSION, values: readAlignmentConfiguration(data.values), resolvedTokens: [] };
+  }
+  if (data.setting === "gradients" && data.generatorVersion === GRADIENTS_GENERATOR_VERSION) {
+    if (!Array.isArray(data.resolvedTokens) || data.resolvedTokens.length) throw new Error("Gradients store palette positions, not copied colors.");
+    return { schemaVersion: 1, id: data.id, name: data.name.trim(), setting: "gradients", generatorVersion: GRADIENTS_GENERATOR_VERSION, values: readGradientsConfiguration(data.values), resolvedTokens: [] };
   }
   if (data.setting === "grids" && data.generatorVersion === GRIDS_GENERATOR_VERSION) {
     if (!Array.isArray(data.resolvedTokens) || data.resolvedTokens.length) throw new Error("Grids store settings and token references, not copied tokens.");

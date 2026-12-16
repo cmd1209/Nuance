@@ -91,6 +91,10 @@ async function setRange(name, value, minimum) {
 }
 async function choose(label) {
   await click(label);
+  if (await page.locator('#form-edit-panel').isVisible()) {
+    await page.getByRole('navigation', { name: 'Design exploration' }).getByRole('button', { name: 'Design', exact: true }).click();
+    return;
+  }
   const picker = page.locator('.design-ingredient-dialog');
   if (label === 'Color palette') { await picker.locator('[data-palette-option]').first().click(); await picker.getByRole('button', { name: 'Apply', exact: true }).click(); }
   else await picker.locator('[data-ingredient-option]').first().click();

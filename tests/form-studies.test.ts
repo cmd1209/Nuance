@@ -1,3 +1,8 @@
+import { createAlignmentStudy } from "../src/nuance/domain/formStudies";
+import { createAlignmentConfiguration, readAlignmentConfiguration, resolveAlignment, HORIZONTAL_ALIGNMENTS, VERTICAL_ALIGNMENTS } from "../src/nuance/domain/alignment";
+import { createGradientsStudy } from "../src/nuance/domain/formStudies";
+import { createGradientsConfiguration, readGradientsConfiguration, resolveGradient, gradientSurface, gradientSamples } from "../src/nuance/domain/gradients";
+import { mix } from "../src/nuance/domain/designPreview";
 import { createGridsStudy, createContainersStudy } from "../src/nuance/domain/formStudies";
 import { createGridsConfiguration, createContainersConfiguration, readGridsConfiguration, readContainersConfiguration } from "../src/nuance/domain/layoutSchemes";
 import { createDensityStudy } from "../src/nuance/domain/formStudies";
@@ -289,4 +294,75 @@ test("grid and container sizing references require the selected scale while spac
   assert.ok(spacious.grid!.gap > regular.grid!.gap);
   assert.ok(spacious.container!.inset > regular.container!.inset);
   assert.equal(resolveDesignSystem({ sizing, grids, density: "spacious" }).grid!.gap, sizing.resolvedTokens.find(token => token.name === "size-6")!.value);
+});
+
+
+test("gradient recipes snapshot palette positions, validate stop order and round-trip without palette ownership", () => {
+  const values = createGradientsConfiguration();
+  const study = createGradientsStudy(id, "Dawn", values);
+  assert.deepEqual(deserializeFormStudy(serializeFormStudy(study)), study);
+  assert.deepEqual(formSizingIssues([study]), []);
+  assert.deepEqual(study.resolvedTokens, []);
+  values.stops[0].color = 4; values.assignments.hero = false;
+  assert.equal(study.values.stops[0].color, 1);
+  assert.equal(study.values.assignments.hero, true);
+  assert.ok(!JSON.stringify(study).includes("#"));
+  for (const patch of [{ type: "conic" }, { angle: 361 }, { angle: NaN }, { x: -1 }, { y: 101 }, { extra: true },
+    { stops: [values.stops[0]] }, { stops: [...values.stops, ...values.stops, ...values.stops] },
+    { stops: [{ color: 7, position: 0, opacity: 100 }, values.stops[1]] },
+    { stops: [{ color: 1, position: 80, opacity: 100 }, { color: 2, position: 40, opacity: 100 }] },
+    { stops: [{ color: 1, position: 0, opacity: 101 }, values.stops[1]] }, { assignments: {} }]) assert.throws(() => readGradientsConfiguration({ ...study.values, ...patch }));
+  assert.throws(() => readFormStudy({ ...study, resolvedTokens: [{ name: "color-1", value: 1 }] }));
+  assert.throws(() => readFormStudy({ ...study, generatorVersion: "future-version" }));
+});
+
+test("gradient stops follow palette positions across palettes, repeat safely, and support radial geometry and transparency", () => {
+  const values = createGradientsConfiguration(); values.stops[1].color = 5; values.stops[1].opacity = 50;
+  const a = resolveGradient(values, ["#FFFFFF", "#FF0000", "#000000"]);
+  const b = resolveGradient(values, ["#0000FF", "#00FF00", "#FFFF00"]);
+  assert.equal(a.stops[1].paletteIndex, 1);
+  assert.equal(a.stops[1].hex, "#FF0000");
+  assert.notEqual(a.css, b.css);
+  assert.match(a.css, /linear-gradient\(135deg/);
+  assert.match(a.css, /#FF000080 100%/);
+  assert.match(resolveGradient({ ...values, type: "radial", x: 25, y: 70 }, []).css, /radial-gradient\(ellipse at 25% 70%/);
+});
+
+test("gradient section text and transparent actions stay readable across the full ramp and underlying surfaces", () => {
+  for (const palette of [["#000000", "#FFFFFF"], ["#FF0000", "#00FF00", "#0000FF"], ["#FFF1CC", "#FCECB8"], ["#000011", "#102030"]]) {
+    for (const opacity of [0, 40, 100]) {
+      const recipe = createGradientsConfiguration(); recipe.stops[0].opacity = opacity;
+      const gradient = resolveGradient(recipe, palette), system = resolveDesignSystem({ gradients: { values: recipe } });
+      for (const variant of SURFACE_VARIANTS) {
+        const applied = gradientSurface(gradient, system.surfaces[variant]);
+        for (const color of gradientSamples(gradient, system.surfaces[variant].background))
+          assert.ok(previewContrast(applied.surface.text, mix(color, applied.overlay, applied.scrim)) >= 4.5);
+        const scoped = scopeDesignSurface(system, variant, applied.surface);
+        assert.equal(scoped.variants.ghost.foreground, applied.surface.text);
+        assert.equal(scoped.interactions.focus, applied.surface.text);
+      }
+    }
+  }
+});
+
+
+test("alignment schemes preserve all nine logical positions without sizing dependencies", () => {
+  for (const horizontal of HORIZONTAL_ALIGNMENTS) for (const vertical of VERTICAL_ALIGNMENTS) {
+    const values = { horizontal, vertical };
+    const study = createAlignmentStudy(id, "Position", values);
+    assert.deepEqual(deserializeFormStudy(serializeFormStudy(study)), study);
+    assert.deepEqual(study.resolvedTokens, []);
+    assert.deepEqual(formSizingIssues([study]), []);
+    assert.deepEqual(resolveDesignSystem({ alignment: study }).alignment, resolveAlignment(values));
+    const original = study.values.horizontal;
+    values.horizontal = horizontal === "start" ? "end" : "start";
+    assert.equal(study.values.horizontal, original, "saved schemes own their values");
+  }
+  const defaults = createAlignmentConfiguration();
+  for (const invalid of [null, [], {}, { horizontal: "left", vertical: "top" }, { ...defaults, vertical: "stretch" }, { ...defaults, extra: true }])
+    assert.throws(() => readAlignmentConfiguration(invalid));
+  const study = createAlignmentStudy(id, "Position", defaults);
+  assert.throws(() => readFormStudy({ ...study, resolvedTokens: [{ name: "position", value: 1 }] }));
+  assert.throws(() => readFormStudy({ ...study, generatorVersion: "future-version" }));
+  assert.equal(resolveDesignSystem().alignment, undefined, "existing designs keep their template alignment");
 });

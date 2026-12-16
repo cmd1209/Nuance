@@ -73,6 +73,10 @@ const nav = page.getByRole('navigation', { name: 'Design exploration' });
 const enterForm = () => page.getByRole('button', { name: 'Explore Form', exact: true }).click();
 async function choose(label, index = 0) {
   await page.getByRole('button', { name: label, exact: true }).click();
+  if (await page.locator('#form-edit-panel').isVisible()) {
+    await page.getByRole('navigation', { name: 'Design exploration' }).getByRole('button', { name: 'Design', exact: true }).click();
+    return;
+  }
   const picker = page.locator('.design-ingredient-dialog');
   if (label === 'Color palette') {
     await picker.locator('[data-palette-option]').nth(index).click();

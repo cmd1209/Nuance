@@ -13,7 +13,7 @@ import { SavedCompositions } from "./components/SavedCompositions";
 import { SwitchCompositionDialog } from "./components/SwitchCompositionDialog";
 import { AppShell } from "./components/AppShell";
 import { AppHeader } from "./components/AppHeader";
-import { FormSection } from "./components/FormSection";
+import { FormSection, type FormEditRequest } from "./components/FormSection";
 import { TypesSection } from "./components/TypesSection";
 import { DesignsSection } from "./components/DesignsSection";
 import type { DesignCategoryId, FoundationSectionId } from "./domain/categories";
@@ -37,6 +37,9 @@ export default function NuanceApp() {
   const [application, dispatchApplication] = useReducer(applicationReducer, undefined, createApplicationState);
   const [state, dispatch] = useReducer(editorReducer, undefined, createEditorState);
   const [savedViewRequests, setSavedViewRequests] = useState({ types: 0, form: 0 });
+  const [formEditRequest, setFormEditRequest] = useState<FormEditRequest | null>(null);
+  const [openedFormSource, setOpenedFormSource] = useState<FormEditRequest | null>(null);
+  const formEditRevision = useRef(0);
   const account = useAccount();
   const favorites = useTypefaceFavorites(account.user?.id);
   const studies = useFormStudies(account.user?.id);
@@ -59,6 +62,7 @@ export default function NuanceApp() {
   useEffect(() => {
     const next = account.user?.id ?? null;
     if (previousOwner.current && previousOwner.current !== next) {
+      setFormEditRequest(null); setOpenedFormSource(null);
       dispatch({ type: "clear-account" }); dispatchApplication({ type: "navigate", section: "welcome" }); setAccountOpen(!next); setAdjusting(false); setNotice("");
     }
     previousOwner.current = next;
@@ -126,6 +130,11 @@ export default function NuanceApp() {
   function openSavedFoundation(section: FoundationSectionId) {
     setSavedViewRequests(previous => ({ ...previous, [section]: previous[section] + 1 }));
     navigate(section);
+  }
+  function openFormComponent(id: string, select = false) {
+    if (!account.user || !studies.saved.some(item => item.document.id === id)) return;
+    setFormEditRequest({ ownerId: account.user.id, id, revision: ++formEditRevision.current, select });
+    navigate("form");
   }
   function rememberEditorTrigger() {
     selectionTrigger.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -208,9 +217,9 @@ export default function NuanceApp() {
       </>}
     </SectionLayout>
     <TypesSection savedViewRequest={savedViewRequests.types} favorites={favorites} hidden={application.activeSection !== "types"} account={account} onSignIn={() => setAccountOpen(true)} onViewChange={() => main.current?.scrollIntoView({ block: "start", behavior: "instant" })} />
-    <FormSection savedViewRequest={savedViewRequests.form} studies={studies} hidden={application.activeSection !== "form"} account={account} onSignIn={() => setAccountOpen(true)}
+    <FormSection editRequest={formEditRequest} onEditRequestHandled={opened => { if (opened) setOpenedFormSource(formEditRequest); setFormEditRequest(null); if (!opened) navigate("designs"); }} savedViewRequest={savedViewRequests.form} studies={studies} hidden={application.activeSection !== "form"} account={account} onSignIn={() => setAccountOpen(true)}
       onViewChange={() => main.current?.scrollIntoView({ block: "start", behavior: "instant" })} />
-    <DesignsSection designs={designs} favorites={favorites} studies={studies} hidden={application.activeSection !== "designs" || !designReady} account={account} onVisit={openSavedFoundation}
+    <DesignsSection designs={designs} favorites={favorites} studies={studies} hidden={application.activeSection !== "designs" || !designReady} account={account} onEditForm={openFormComponent} openedFormSource={openedFormSource} onVisit={openSavedFoundation}
       onSavedColors={() => openColorView("saved")} onExploreColors={() => openColorView("explore")} onSignIn={() => setAccountOpen(true)} />
   </AppShell>;
 }

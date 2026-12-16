@@ -13,15 +13,17 @@ interface IngredientControlsProps {
 export function DesignIngredientControls({ items, busy, onChoose, compact = false }: IngredientControlsProps & { compact?: boolean }) {
   const prefix = useId();
   return <div className={compact ? "design-ingredient-bar" : "design-ingredient-grid"} role="group" aria-label="Design ingredients">
-      {items.map(({ ingredient, summary, selected, pairing, headingValue }) => <div key={ingredient.id} className="design-ingredient-control">
+      {items.map(({ ingredient, summary, selected, pairing, headingValue }) => {
+        const directEdit = !ingredient.loading && !ingredient.error && ingredient.options.length === 1 && !!ingredient.options[0].onEdit;
+        return <div key={ingredient.id} className="design-ingredient-control">
         <Button className="design-ingredient-tile" disabled={busy} aria-label={ingredient.label} aria-describedby={`${prefix}-${ingredient.id}`}
-          aria-haspopup="dialog" title={`${ingredient.title} · ${summary}`} data-value={ingredient.value ?? ""} data-selected={selected}
+          aria-haspopup={directEdit ? undefined : "dialog"} title={directEdit ? `Edit ${ingredient.options[0].label}` : `${ingredient.title} · ${summary}`} data-value={ingredient.value ?? ""} data-selected={selected}
           data-pairing={pairing} data-heading-value={headingValue} onClick={() => onChoose(ingredient.id)} leadingIcon={ingredient.icon}>
           {compact ? SHORT_LABELS[ingredient.id] ?? ingredient.title : ingredient.title}
         </Button>
         {selected && <Check className="design-ingredient-tile__check" size={compact ? 10 : 14} aria-hidden="true" />}
         <span className="design-ingredient-value" id={`${prefix}-${ingredient.id}`}>{summary}</span>
-      </div>)}
+      </div>; })}
   </div>;
 }
 

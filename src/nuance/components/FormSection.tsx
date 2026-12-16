@@ -1,3 +1,9 @@
+import { AlignmentEditor } from "./form/AlignmentEditor";
+import { createAlignmentConfiguration } from "../domain/alignment";
+import { createAlignmentStudy } from "../domain/formStudies";
+import { GradientsEditor } from "./form/GradientsEditor";
+import { createGradientsConfiguration } from "../domain/gradients";
+import { createGradientsStudy } from "../domain/formStudies";
 import { GridsEditor, ContainersEditor } from "./form/LayoutEditors";
 import { createGridsConfiguration, createContainersConfiguration, missingLayoutTokens } from "../domain/layoutSchemes";
 import { createGridsStudy, createContainersStudy } from "../domain/formStudies";
@@ -38,12 +44,19 @@ import "./form/form.css";
 
 const GUEST_ACCOUNT = { user: null, authLoading: false };
 
-export function FormSection({ hidden, onViewChange, account = GUEST_ACCOUNT, onSignIn = () => {}, studies, savedViewRequest = 0 }: {
+export interface FormEditRequest { ownerId: string; id: string; revision: number; select?: boolean }
+
+export function FormSection({ hidden, onViewChange, account = GUEST_ACCOUNT, onSignIn = () => {}, studies, savedViewRequest = 0, editRequest, onEditRequestHandled }: {
+  editRequest?: FormEditRequest | null; onEditRequestHandled?: (opened: boolean) => void;
   savedViewRequest?: number; studies: FormStudies; hidden: boolean; onViewChange: () => void;
-  account?: Pick<Account, "user" | "authLoading">; onSignIn?: () => void;
+  account?: Pick<Account, "user" | "authLoading"> & Partial<Pick<Account, "saved" | "dataLoading" | "error" | "refresh">>; onSignIn?: () => void;
 }) {
   const [view, setView] = useState<CreativeView>("explore");
   const [selection, setSelection] = useState<FormSettingId | null>(null);
+  const [alignment, setAlignment] = useState(createAlignmentConfiguration);
+  const [resetAlignment, setResetAlignment] = useState(createAlignmentConfiguration);
+  const [gradients, setGradients] = useState(createGradientsConfiguration);
+  const [resetGradients, setResetGradients] = useState(createGradientsConfiguration);
   const [grids, setGrids] = useState(createGridsConfiguration);
   const [resetGrids, setResetGrids] = useState(createGridsConfiguration);
   const [containers, setContainers] = useState(createContainersConfiguration);
@@ -96,7 +109,7 @@ export function FormSection({ hidden, onViewChange, account = GUEST_ACCOUNT, onS
   const layoutSource = sizingStudies.find(study => study.id === layoutSizingId);
   const layoutValid = !missingLayoutTokens(selection === "grids" ? grids.gutter : containers.padding, layoutSource?.resolvedTokens ?? []).length;
   const aliasValid = selection === "grids" || selection === "containers" ? layoutValid : selection === "buttons" ? buttonsValid : selection === "interaction-states" ? true : selection === "borders" ? bordersValid : selection === "radii" ? radiiValid : true;
-  const aliasLabel = selection === "grids" ? "Grids" : selection === "containers" ? "Containers" : selection === "density" ? "Density" : selection === "surface-treatment" ? "Surface treatment" : selection === "buttons" ? "Buttons" : selection === "interaction-states" ? "Interaction states" : selection === "borders" ? "Borders" : selection === "radii" ? "Radii" : "Spacing";
+  const aliasLabel = selection === "alignment" ? "Alignment" : selection === "gradients" ? "Gradients" : selection === "grids" ? "Grids" : selection === "containers" ? "Containers" : selection === "density" ? "Density" : selection === "surface-treatment" ? "Surface treatment" : selection === "buttons" ? "Buttons" : selection === "interaction-states" ? "Interaction states" : selection === "borders" ? "Borders" : selection === "radii" ? "Radii" : "Spacing";
   const focusSaved = useRef(false);
   const focusEditor = useRef(false);
   useLayoutEffect(() => {
@@ -105,6 +118,8 @@ export function FormSection({ hidden, onViewChange, account = GUEST_ACCOUNT, onS
   }, [savedViewRequest]);
   useEffect(() => {
     if (previousOwner.current && previousOwner.current !== account.user?.id) {
+      setAlignment(createAlignmentConfiguration()); setResetAlignment(createAlignmentConfiguration());
+      setGradients(createGradientsConfiguration()); setResetGradients(createGradientsConfiguration());
       setGrids(createGridsConfiguration()); setResetGrids(createGridsConfiguration()); setContainers(createContainersConfiguration()); setResetContainers(createContainersConfiguration()); setLayoutSizingId("");
       setDensity(createDensityConfiguration()); setResetDensity(createDensityConfiguration()); setDensitySizingId("");
       setSurfaces(createSurfacesConfiguration()); setResetSurfaces(createSurfacesConfiguration());
@@ -126,8 +141,8 @@ export function FormSection({ hidden, onViewChange, account = GUEST_ACCOUNT, onS
   }, [studies.saved, busy, hidden, view]);
 
   function openStudy(item: FormStudyDocument) {
-    const dirty = item.setting === "grids" ? JSON.stringify(grids) !== JSON.stringify(resetGrids) : item.setting === "containers" ? JSON.stringify(containers) !== JSON.stringify(resetContainers) : item.setting === "density" ? JSON.stringify(density) !== JSON.stringify(resetDensity) : item.setting === "surface-treatment" ? JSON.stringify(surfaces) !== JSON.stringify(resetSurfaces) : item.setting === "buttons" ? JSON.stringify(buttons) !== JSON.stringify(resetButtons) : item.setting === "interaction-states" ? JSON.stringify(interactions) !== JSON.stringify(resetInteractions) : item.setting === "borders" ? JSON.stringify(borders) !== JSON.stringify(resetBorders) : item.setting === "radii" ? JSON.stringify(radii) !== JSON.stringify(resetRadii) : item.setting === "spacing" ? JSON.stringify(spacing) !== JSON.stringify(resetSpacing) : JSON.stringify(sizing) !== JSON.stringify(resetSizing);
-    if (dirty && !window.confirm("Open this study and discard your unsaved Form changes?")) return;
+    const dirty = item.setting === "alignment" ? JSON.stringify(alignment) !== JSON.stringify(resetAlignment) : item.setting === "gradients" ? JSON.stringify(gradients) !== JSON.stringify(resetGradients) : item.setting === "grids" ? JSON.stringify(grids) !== JSON.stringify(resetGrids) : item.setting === "containers" ? JSON.stringify(containers) !== JSON.stringify(resetContainers) : item.setting === "density" ? JSON.stringify(density) !== JSON.stringify(resetDensity) : item.setting === "surface-treatment" ? JSON.stringify(surfaces) !== JSON.stringify(resetSurfaces) : item.setting === "buttons" ? JSON.stringify(buttons) !== JSON.stringify(resetButtons) : item.setting === "interaction-states" ? JSON.stringify(interactions) !== JSON.stringify(resetInteractions) : item.setting === "borders" ? JSON.stringify(borders) !== JSON.stringify(resetBorders) : item.setting === "radii" ? JSON.stringify(radii) !== JSON.stringify(resetRadii) : item.setting === "spacing" ? JSON.stringify(spacing) !== JSON.stringify(resetSpacing) : JSON.stringify(sizing) !== JSON.stringify(resetSizing);
+    if (dirty && !window.confirm("Open this study and discard your unsaved Form changes?")) return false;
     if (item.setting === "sizing") {
       setSizing(item.values); setResetSizing(item.values);
       setSpacing(item.values.spacing ?? createSpacingConfiguration()); setResetSpacing(item.values.spacing ?? createSpacingConfiguration());
@@ -139,6 +154,10 @@ export function FormSection({ hidden, onViewChange, account = GUEST_ACCOUNT, onS
         : sizingStudies.find(study => !missingLayoutTokens(reference, study.resolvedTokens).length)?.id ?? "");
     } else if (item.setting === "density") {
       setDensity(item.values); setResetDensity(item.values);
+    } else if (item.setting === "alignment") {
+      setAlignment(item.values); setResetAlignment(item.values);
+    } else if (item.setting === "gradients") {
+      setGradients(item.values); setResetGradients(item.values);
     } else if (item.setting === "surface-treatment") {
       setSurfaces(item.values); setResetSurfaces(item.values);
     } else if (item.setting === "buttons") {
@@ -158,11 +177,19 @@ export function FormSection({ hidden, onViewChange, account = GUEST_ACCOUNT, onS
       setSizing(source?.values ?? createSizingConfiguration()); setResetSizing(source?.values ?? createSizingConfiguration());
       setSpacing(item.values); setResetSpacing(item.values);
       setEditingId(source?.id ?? null, "sizing"); setEditorRevision(previous => previous + 1); select("sizing", true);
-      return;
+      return true;
     }
     setEditingId(item.id, item.setting);
     setEditorRevision(previous => previous + 1); setValid(true); select(item.setting, true);
+    return true;
   }
+  const handledEditRequest = useRef<FormEditRequest | null>(null);
+  useLayoutEffect(() => {
+    if (!editRequest || hidden || studies.loading || busy || editRequest.ownerId !== account.user?.id || handledEditRequest.current === editRequest) return;
+    handledEditRequest.current = editRequest;
+    const item = studies.saved.find(item => item.document.id === editRequest.id)?.document;
+    onEditRequestHandled?.(!!item && openStudy(item));
+  }, [editRequest, hidden, studies.loading, studies.saved, busy, account.user?.id]);
   function openSave() {
     if (!account.user) { onSignIn(); return; }
     setDialogError(""); setDialog({ study: activeStudy });
@@ -172,13 +199,15 @@ export function FormSection({ hidden, onViewChange, account = GUEST_ACCOUNT, onS
     const operationOwner = owner.current;
     mutating.current = true; setBusy(true); setDialogError("");
     try {
-      if (selection !== "grids" && selection !== "containers" && selection !== "density" && selection !== "surface-treatment" && selection !== "sizing" && selection !== "radii" && selection !== "borders" && selection !== "interaction-states" && selection !== "buttons") throw new Error("Choose a Form component first.");
+      if (selection !== "alignment" && selection !== "gradients" && selection !== "grids" && selection !== "containers" && selection !== "density" && selection !== "surface-treatment" && selection !== "sizing" && selection !== "radii" && selection !== "borders" && selection !== "interaction-states" && selection !== "buttons") throw new Error("Choose a Form component first.");
       if (selection !== "sizing" && !aliasValid) throw new Error("Choose a Size & Space system containing every mapped token.");
-      const document = selection === "grids" ? createGridsStudy(targetId ?? newId(), name, grids) : selection === "containers" ? createContainersStudy(targetId ?? newId(), name, containers) : selection === "density" ? createDensityStudy(targetId ?? newId(), name, density) : selection === "surface-treatment" ? createSurfacesStudy(targetId ?? newId(), name, surfaces) : selection === "buttons" ? createButtonsStudy(targetId ?? newId(), name, buttons) : selection === "interaction-states" ? createInteractionStudy(targetId ?? newId(), name, interactions) : selection === "borders" ? createBordersStudy(targetId ?? newId(), name, borders) : selection === "radii" ? createRadiiStudy(targetId ?? newId(), name, radii) : createSizeSpaceStudy(targetId ?? newId(), name, sizing, spacing);
+      const document = selection === "alignment" ? createAlignmentStudy(targetId ?? newId(), name, alignment) : selection === "gradients" ? createGradientsStudy(targetId ?? newId(), name, gradients) : selection === "grids" ? createGridsStudy(targetId ?? newId(), name, grids) : selection === "containers" ? createContainersStudy(targetId ?? newId(), name, containers) : selection === "density" ? createDensityStudy(targetId ?? newId(), name, density) : selection === "surface-treatment" ? createSurfacesStudy(targetId ?? newId(), name, surfaces) : selection === "buttons" ? createButtonsStudy(targetId ?? newId(), name, buttons) : selection === "interaction-states" ? createInteractionStudy(targetId ?? newId(), name, interactions) : selection === "borders" ? createBordersStudy(targetId ?? newId(), name, borders) : selection === "radii" ? createRadiiStudy(targetId ?? newId(), name, radii) : createSizeSpaceStudy(targetId ?? newId(), name, sizing, spacing);
       const result = await studies.save(document);
       if (owner.current !== operationOwner) return;
       setEditingId(result.document.id, result.document.setting);
-      if (result.document.setting === "grids") setResetGrids(result.document.values);
+      if (result.document.setting === "alignment") setResetAlignment(result.document.values);
+      else if (result.document.setting === "gradients") setResetGradients(result.document.values);
+      else if (result.document.setting === "grids") setResetGrids(result.document.values);
       else if (result.document.setting === "containers") setResetContainers(result.document.values);
       else if (result.document.setting === "density") setResetDensity(result.document.values);
       else if (result.document.setting === "surface-treatment") setResetSurfaces(result.document.values);
@@ -277,7 +306,26 @@ export function FormSection({ hidden, onViewChange, account = GUEST_ACCOUNT, onS
     {selection && <section id="form-edit-panel" role="tabpanel" aria-labelledby="form-edit-tab" hidden={view !== "edit"}>
       <div className="nuance-stage form-editor-shell">
         <h2 id="form-editor-heading" className="form-setting__identity" tabIndex={-1}><FormSettingIcon setting={selection} />{FORM_SETTING_LABELS[selection]}</h2>
-        {selection === "grids" || selection === "containers" ? <>
+        {selection === "alignment" ? <>
+          {activeStudy && <span className="composition-source__name">{activeStudy.name}</span>}
+          <AlignmentEditor value={alignment} onChange={setAlignment} />
+          <div className="composition-actions" role="group" aria-label="Alignment actions">
+            <Button className="composition-action" aria-label="Reset alignment" title="Reset alignment" disabled={busy}
+              onClick={() => { setAlignment({ ...resetAlignment }); setNotice(""); }} leadingIcon={<RotateCcw size={20} aria-hidden="true" />} />
+            <Button className="composition-action" aria-label="Save alignment" title="Save alignment"
+              disabled={busy || account.authLoading || !!account.user && (studies.loading || !!studies.error)} onClick={openSave} leadingIcon={<HeartPlus size={20} aria-hidden="true" />} />
+          </div>
+        </> : selection === "gradients" ? <>
+          {activeStudy && <span className="composition-source__name">{activeStudy.name}</span>}
+          <GradientsEditor value={gradients} onChange={setGradients} palettes={(account.saved ?? []).map(item => item.composition)} loading={account.dataLoading} error={account.error}
+            onRetry={account.refresh ? () => { void account.refresh?.(); } : undefined} />
+          <div className="composition-actions" role="group" aria-label="Gradients actions">
+            <Button className="composition-action" aria-label="Reset gradients" title="Reset gradients" disabled={busy}
+              onClick={() => { setGradients(structuredClone(resetGradients)); setNotice(""); }} leadingIcon={<RotateCcw size={20} aria-hidden="true" />} />
+            <Button className="composition-action" aria-label="Save gradients" title="Save gradients"
+              disabled={busy || account.authLoading || !!account.user && (studies.loading || !!studies.error)} onClick={openSave} leadingIcon={<HeartPlus size={20} aria-hidden="true" />} />
+          </div>
+        </> : selection === "grids" || selection === "containers" ? <>
           {activeStudy && <span className="composition-source__name">{activeStudy.name}</span>}
           {studies.error && <div><p role="alert">{studies.error}</p><Button onClick={() => { void studies.refresh(); }}>Try again</Button></div>}
           {selection === "grids" ? <GridsEditor value={grids} onChange={setGrids} studies={sizingStudies} sourceId={layoutSizingId} onSourceChange={setLayoutSizingId} />
@@ -360,7 +408,7 @@ export function FormSection({ hidden, onViewChange, account = GUEST_ACCOUNT, onS
       </div>
     </section>}
     {dialog && !hidden && <FormStudyDialog key={dialog.study?.id ?? "new"} study={dialog.study}
-      setting={selection === "grids" ? "grids" : selection === "containers" ? "containers" : selection === "density" ? "density" : selection === "surface-treatment" ? "surface-treatment" : selection === "buttons" ? "buttons" : selection === "interaction-states" ? "interaction-states" : selection === "borders" ? "borders" : selection === "radii" ? "radii" : "sizing"} saved={documents.filter(item => item.setting === selection)} busy={busy} error={dialogError} onCancel={() => { if (!busy) setDialog(null); }}
+      setting={selection === "alignment" ? "alignment" : selection === "gradients" ? "gradients" : selection === "grids" ? "grids" : selection === "containers" ? "containers" : selection === "density" ? "density" : selection === "surface-treatment" ? "surface-treatment" : selection === "buttons" ? "buttons" : selection === "interaction-states" ? "interaction-states" : selection === "borders" ? "borders" : selection === "radii" ? "radii" : "sizing"} saved={documents.filter(item => item.setting === selection)} busy={busy} error={dialogError} onCancel={() => { if (!busy) setDialog(null); }}
       onSave={(name, targetId) => { void saveStudy(name, targetId); }} />}
   </SectionLayout>;
 }

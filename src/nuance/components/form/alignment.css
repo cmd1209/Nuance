@@ -1,0 +1,22 @@
+.alignment-editor { display: grid; width: 100%; max-width: 1100px; min-width: 0; gap: var(--gap-xl); text-align: start; }
+.form-editor-shell .alignment-editor > p { max-width: 70ch; margin: 0; }
+.alignment-editor__layout { display: grid; grid-template-columns: minmax(180px, 1fr) minmax(0, 2fr); gap: var(--gap-xl); align-items: start; }
+.alignment-editor__controls { display: grid; gap: var(--gap-md); justify-items: start; }
+.alignment-editor__positions { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--gap-sm); width: min(100%, 240px); }
+.alignment-editor__positions > button { display: grid; place-items: center; min-width: 44px; min-height: 60px; padding: 12px; border: 1px solid var(--color-border-subtle); border-radius: var(--radius-control); background: var(--color-bg-surface); color: var(--color-text-secondary); cursor: pointer; }
+.alignment-editor__positions > button[aria-pressed="true"] { background: var(--color-bg-surface-hover); border-color: var(--color-text-primary); color: var(--color-text-primary); }
+.alignment-editor__position { display: flex; flex-direction: column; width: 28px; height: 28px; }
+.alignment-editor__position > span { display: block; width: 9px; height: 9px; background: currentColor; border-radius: 2px; }
+.alignment-editor__current { color: var(--color-text-primary); }
+.alignment-editor__sample { display: flex; flex-direction: column; align-items: var(--preview-alignment-items); justify-content: var(--preview-alignment-content); min-height: 380px; padding: var(--preview-padding); text-align: var(--preview-alignment-text); }
+.alignment-editor__content { display: flex; flex-direction: column; align-items: var(--preview-alignment-items); gap: var(--preview-gap); max-width: min(100%, 34ch); min-width: 0; }
+.alignment-editor__content > span { font-size: 9px; letter-spacing: .08em; }
+.alignment-editor .alignment-editor__sample h3 { margin: 0; font-size: 28px; line-height: 1.15; font-weight: 500; color: var(--preview-ink); }
+.alignment-editor .alignment-editor__sample p { margin: 0; font-size: 13px; color: var(--preview-muted); }
+.alignment-editor__sample .study-button { max-width: 100%; }
+@media (max-width: 640px) {
+  .alignment-editor__layout { grid-template-columns: minmax(0, 1fr); }
+  .alignment-editor__positions { width: min(100%, 240px); }
+  .alignment-editor__sample { min-height: 340px; }
+  .alignment-editor .alignment-editor__sample h3 { font-size: 24px; }
+}

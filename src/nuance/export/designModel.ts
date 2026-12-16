@@ -1,3 +1,5 @@
+import { gradientSurface } from "../domain/gradients";
+import { SURFACE_SLOTS } from "../domain/surfaces";
 import { readDesign, type DesignDocument } from "../domain/designs";
 import { resolveDesignSystem, scopeDesignSurface } from "../domain/designSystem";
 import { SURFACE_VARIANTS } from "../domain/surfaces";
@@ -18,9 +20,11 @@ export function createDesignExportModel(raw: unknown): DesignExportModel {
   const sizing = design.forms.find(form => form.setting === "sizing"), spacing = design.forms.find(form => form.setting === "spacing");
   const radii = design.forms.find(form => form.setting === "radii"), borders = design.forms.find(form => form.setting === "borders");
   const buttons = design.forms.find(form => form.setting === "buttons"), interactions = design.forms.find(form => form.setting === "interaction-states");
+  const alignment = design.forms.find(form => form.setting === "alignment");
+  const gradients = design.forms.find(form => form.setting === "gradients");
   const surfaces = design.forms.find(form => form.setting === "surface-treatment");
   const grids = design.forms.find(form => form.setting === "grids"), containers = design.forms.find(form => form.setting === "containers");
-  const system = resolveDesignSystem({ grids, containers, density: design.density, composition: design.color, colorSettings: design.colorSettings, sizing, spacing, radii, borders, buttons, interactions, surfaces });
+  const system = resolveDesignSystem({ alignment, gradients, grids, containers, density: design.density, composition: design.color, colorSettings: design.colorSettings, sizing, spacing, radii, borders, buttons, interactions, surfaces });
   const tokens: ExportToken[] = [], fonts: ExportFont[] = [];
   const add = (path: string, type: ExportTokenType, value: ExportToken["value"], alias?: string, description?: string) => tokens.push({ path, type, value, ...(alias ? { alias } : {}), ...(description ? { description } : {}) });
   const sizeRef = (reference?: string) => reference?.startsWith("size-") && sizing?.resolvedTokens.some(token => token.name === reference) ? `size.${reference}` : undefined;
@@ -58,6 +62,34 @@ export function createDesignExportModel(raw: unknown): DesignExportModel {
       add(`surface.${variant}.button.${name}.text`, "color", style.foreground);
       add(`surface.${variant}.button.${name}.hover`, "color", style.hover);
       add(`surface.${variant}.button.${name}.pressed`, "color", style.active);
+    }
+  }
+  if (system.alignment) {
+    const position = { start: 0, center: 0.5, end: 1 };
+    add("alignment.horizontal-position", "number", position[system.alignment.horizontal], undefined, "Normalized content position: start 0, center 0.5, end 1.");
+    add("alignment.vertical-position", "number", position[system.alignment.vertical], undefined, "Normalized content position: top 0, middle 0.5, bottom 1.");
+  }
+  if (system.gradient) {
+    add("gradient.angle", "number", system.gradient.angle, undefined, "Angle in degrees.");
+    add("gradient.center-x", "number", system.gradient.x / 100); add("gradient.center-y", "number", system.gradient.y / 100);
+    system.gradient.stops.forEach((stop, index) => {
+      add(`gradient.stop-${index + 1}.color`, "color", stop.hex, `palette.color-${stop.paletteIndex + 1}.original`);
+      add(`gradient.stop-${index + 1}.position`, "number", stop.position / 100);
+      add(`gradient.stop-${index + 1}.opacity`, "number", stop.opacity / 100);
+    });
+    for (const slot of SURFACE_SLOTS.filter(slot => system.gradient!.assignments[slot.id])) {
+      const variant = system.surfaceConfiguration.assignments[slot.id];
+      const applied = gradientSurface(system.gradient, system.surfaces[variant]);
+      const path = `gradient.${slot.id}`, surface = applied.surface;
+      add(`${path}.background`, "color", system.surfaces[variant].background);
+      add(`${path}.text`, "color", surface.text); add(`${path}.border`, "color", surface.border);
+      add(`${path}.scrim-color`, "color", applied.overlay); add(`${path}.scrim-opacity`, "number", applied.scrim);
+      const scoped = scopeDesignSurface(system, variant, surface);
+      if (buttons) for (const name of ["outline", "ghost", "link"] as const) {
+        add(`${path}.button.${name}.text`, "color", scoped.variants[name].foreground, `${path}.text`);
+        add(`${path}.button.${name}.hover`, "color", scoped.variants[name].hover);
+        add(`${path}.button.${name}.pressed`, "color", scoped.variants[name].active);
+      }
     }
   }
   sizing?.resolvedTokens.forEach(token => add(`size.${token.name}`, "dimension", token.value));

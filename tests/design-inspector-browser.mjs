@@ -83,6 +83,10 @@ const nav = page.getByRole('navigation', { name: 'Design exploration' });
 const enterForm = () => page.getByRole('button', { name: 'Explore Form', exact: true }).click();
 async function choose(label, index = 0) {
   await page.getByRole('button', { name: label, exact: true }).click();
+  if (await page.locator('#form-edit-panel').isVisible()) {
+    await page.getByRole('navigation', { name: 'Design exploration' }).getByRole('button', { name: 'Design', exact: true }).click();
+    return;
+  }
   const picker = page.locator('.design-ingredient-dialog');
   if (label === 'Color palette') {
     await picker.locator('[data-palette-option]').nth(index).click();
@@ -118,6 +122,7 @@ try {
   }
   await map('Fill','White');
   assert.equal(await background(secondary()),before,'changes stay staged until Apply');
+  await page.waitForFunction(() => document.querySelector('[aria-label="Save design"]')?.disabled);
   assert.equal(await page.getByRole('button',{name:'Save design',exact:true}).isDisabled(),true);
   await inspector().getByRole('button',{name:'Cancel',exact:true}).click();
   assert.equal(await background(secondary()),before);

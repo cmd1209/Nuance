@@ -746,15 +746,15 @@ test("Form discovery enables layout foundations including grids, containers and 
   }
   const buttons = markup.match(/<button[^>]*class="form-setting form-setting--tile"[\s\S]*?<\/button>/g) ?? [];
   assert.equal(buttons.length, 24);
-  for (const name of ["Alignment", "Iconography", "Gradients", "Inputs", "Selections"]) {
+  for (const name of ["Iconography", "Inputs", "Selections"]) {
     const tile = buttons.find(button => button.includes(`aria-label="${name}"`));
     assert.ok(tile?.includes('aria-disabled="true"'));
     assert.ok(tile?.includes("Coming soon"));
   }
   assert.ok(markup.includes("Controls &amp; Behavior"));
   const available = buttons.filter(button => !button.includes('aria-disabled="true"'));
-  assert.equal(available.length, 9);
-  for (const name of ["Size &amp; Space", "Grids", "Containers", "Density", "Radii", "Borders", "Shadows", "Buttons", "Surface treatment"]) assert.ok(available.some(button => button.includes(name)));
+  assert.equal(available.length, 11);
+  for (const name of ["Size &amp; Space", "Grids", "Containers", "Density", "Radii", "Borders", "Shadows", "Buttons", "Surface treatment", "Gradients", "Alignment"]) assert.ok(available.some(button => button.includes(name)));
   assert.ok(!buttons.some(button => button.includes("Interaction states")));
   assert.ok(!markup.includes('id="form-edit-tab"'));
 });
@@ -795,7 +795,7 @@ function designsMarkup(account: Account) {
 test("Design preserves desktop editing columns and independent template controls", () => {
   const markup = designsMarkup(accountFixture());
   assert.match(markup, /class="design-ingredient-grid"/);
-  assert.equal((markup.match(/aria-haspopup="dialog"/g) ?? []).length, 10);
+  assert.equal((markup.match(/aria-haspopup="dialog"/g) ?? []).length, 12);
   for (const label of ["Grids configuration", "Containers configuration", "Density configuration"]) assert.ok(markup.includes(`aria-label="${label}"`));
   assert.ok(!markup.includes('aria-label="Interaction states configuration"'));
   assert.ok(!markup.includes('id="design-colors-heading"'));

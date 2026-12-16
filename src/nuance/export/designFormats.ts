@@ -1,3 +1,5 @@
+import { resolveAlignment } from "../domain/alignment";
+import { SURFACE_SLOTS } from "../domain/surfaces";
 import { BUTTON_SIZES, BUTTON_VARIANTS } from "../domain/buttons";
 import { SURFACE_VARIANTS } from "../domain/surfaces";
 import type { DesignExportModel, ExportToken } from "./designModel";
@@ -32,7 +34,37 @@ export function exportTokensCss(model: DesignExportModel): string {
     ...([['size', 'font-size'], ['line-height', 'line-height'], ['tracking', 'letter-spacing']] as const)
       .flatMap(([key, property]) => has(`type.${role}.${key}`) ? [`    ${property}: ${cssReference(`type.${role}.${key}`)};`] : []),
   ].join("\n");
-  return `${header(model)}@import "./fonts.css";\n\n:root {\n${lines.join("\n")}\n}\n\n.nuance-system {\n    background: ${cssReference("color.background")};\n    color: ${cssReference("color.text")};\n${typography("body")}\n}\n\n.nuance-heading {\n${typography("headings")}\n}\n${exportSurfacesCss(model)}${exportLayoutCss(model)}`;
+  return `${header(model)}@import "./fonts.css";\n\n:root {\n${lines.join("\n")}\n}\n\n.nuance-system {\n    background: ${cssReference("color.background")};\n    color: ${cssReference("color.text")};\n${typography("body")}\n}\n\n.nuance-heading {\n${typography("headings")}\n}\n${exportSurfacesCss(model)}${exportGradientsCss(model)}${exportLayoutCss(model)}${exportAlignmentCss(model)}`;
+}
+
+function exportAlignmentCss(model: DesignExportModel): string {
+  const configuration = model.design.forms.find(form => form.setting === "alignment")?.values;
+  if (!configuration) return "";
+  const alignment = resolveAlignment(configuration);
+  return `\n:root {\n    --nuance-alignment-text: ${alignment.textAlign};\n    --nuance-alignment-items: ${alignment.items};\n    --nuance-alignment-content: ${alignment.content};\n}\n.nuance-alignment {\n    display: flex;\n    flex-direction: column;\n    align-items: var(--nuance-alignment-items);\n    justify-content: var(--nuance-alignment-content);\n    text-align: var(--nuance-alignment-text);\n    min-width: 0;\n}\n.nuance-alignment > * { max-width: 100%; }\n`;
+}
+
+function exportGradientsCss(model: DesignExportModel): string {
+  const recipe = model.design.forms.find(form => form.setting === "gradients")?.values;
+  if (!recipe) return "";
+  const percent = (path: string) => `calc(${cssReference(path)} * 100%)`;
+  const stops = recipe.stops.map((_, index) => {
+    const path = `gradient.stop-${index + 1}`;
+    return `color-mix(in srgb, ${cssReference(`${path}.color`)} ${percent(`${path}.opacity`)}, transparent) ${percent(`${path}.position`)}`;
+  }).join(", ");
+  const image = recipe.type === "linear" ? `linear-gradient(calc(${cssReference("gradient.angle")} * 1deg), ${stops})`
+    : `radial-gradient(ellipse at ${percent("gradient.center-x")} ${percent("gradient.center-y")}, ${stops})`;
+  let css = `\n:root { --nuance-gradient-image: ${image}; }\n.nuance-gradient { background-image: var(--nuance-gradient-image); }\n`;
+  for (const slot of SURFACE_SLOTS.filter(slot => recipe.assignments[slot.id])) {
+    const path = `gradient.${slot.id}`, selector = `.nuance-gradient--${slot.id}`;
+    const scrim = `color-mix(in srgb, ${cssReference(`${path}.scrim-color`)} ${percent(`${path}.scrim-opacity`)}, transparent)`;
+    css += `\n${selector} {\n    --surface-heading: ${cssReference(`${path}.text`)};\n    --surface-text: ${cssReference(`${path}.text`)};\n    --surface-muted: ${cssReference(`${path}.text`)};\n    --surface-border: ${cssReference(`${path}.border`)};\n    background-color: ${cssReference(`${path}.background`)};\n    background-image: linear-gradient(${scrim}, ${scrim}), var(--nuance-gradient-image);\n    color: var(--surface-text);\n    border-color: var(--surface-border);\n}\n${selector} :is(h1, h2, h3) { color: var(--surface-heading); }\n${selector} .nuance-muted { color: var(--surface-muted); }\n`;
+    if (model.hasButtons) {
+      for (const name of ["outline", "ghost", "link"]) css += `\n${selector} .nuance-button--${name} {\n    --button-text: ${cssReference(`${path}.button.${name}.text`)};\n    --button-hover-text: ${cssReference(`${path}.button.${name}.text`)};\n    --button-pressed-text: ${cssReference(`${path}.button.${name}.text`)};\n    --button-hover: ${cssReference(`${path}.button.${name}.hover`)};\n    --button-pressed: ${cssReference(`${path}.button.${name}.pressed`)};\n    --button-border-color: var(--surface-border);\n}\n`;
+      css += `${selector} .nuance-button:focus-visible { outline-color: var(--surface-text); }\n`;
+    }
+  }
+  return css;
 }
 
 function exportLayoutCss(model: DesignExportModel): string {
@@ -119,6 +151,8 @@ export function exportReadme(model: DesignExportModel, format: "css" | "tailwind
     '\n`tokens.css` contains namespaced custom properties and imports `fonts.css`. There are no global body or heading resets. Typography sizes, line heights and tracking are exported only when assigned in Design; local landing/dashboard template sizes are not system tokens.\n' +
     (model.design.forms.some(form => form.setting === "grids" || form.setting === "containers")
       ? '\n## Layout\n\nUse `nuance-container` on a content wrapper when a Containers scheme is selected. It supplies contained/fluid width, alignment and side padding, capped at 10% on narrow screens.\n\nFor a Grids scheme, place `nuance-grid` inside `nuance-grid-frame` (or inside `nuance-container`). Columns respond to the wrapper width: medium at 800px and below, narrow at 480px and below. Spacing aliases retain the chosen density; exact sizing references retain their scale values.\n\n```html\n<div class="nuance-container nuance-grid-frame">\n  <div class="nuance-grid"><article>First card</article><article>Second card</article></div>\n</div>\n```\n' : '') +
+    (model.design.forms.some(form => form.setting === "gradients") ? '\n## Gradients\n\nUse `nuance-gradient` for the raw recipe. Use the exported `nuance-gradient--hero`, `--cards`, or other enabled section class for paired text colors and a readability overlay. Stop colors reference the selected palette. Nuance JSON retains reusable palette positions so the recipe can adapt to another palette.\n' : '') +
+    (model.design.forms.some(form => form.setting === "alignment") ? '\n## Alignment\n\nApply `nuance-alignment` to a content stack inside a container or grid cell. Text and actions follow the horizontal choice; vertical positioning uses any available height. Set the stack height in your layout when you need visible top/middle/bottom positioning. Container frame placement stays independent.\n' : '') +
     (model.hasButtons ? '\n## Buttons\n\nUse `nuance-button` with a variant (`nuance-button--primary`, `--secondary`, `--outline`, `--ghost`, `--link`) and a size (`nuance-button--small`, `--medium`, `--large`). Medium is the default.\n\n```html\n<button type="button" class="nuance-button nuance-button--primary nuance-button--medium"><span class="nuance-button__content">Continue</span></button>\n```\n\nUse native `disabled`, or `aria-disabled="true"` with your own activation guard. Wrap content in `nuance-button__content` to preserve its width and accessible name during loading. Loading uses `aria-busy="true"`; disable activation and supply an accessible label (e.g. `aria-label="Saving"`). Icon-only buttons use `nuance-button--icon` and require an accessible name.\n'
       : '\nNo Buttons family was selected. This export contains system tokens; select a Buttons family in Design to export button classes.\n') +
     '\n## Fonts\n\nFont binaries are not bundled. `fonts.css` references the selected versioned WOFF2 assets on the upstream CDN. Download and self-host those files if required, update the URLs and retain their license notices.\n\n' +

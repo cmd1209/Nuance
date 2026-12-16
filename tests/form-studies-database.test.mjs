@@ -32,6 +32,8 @@ test('Form studies enforce private per-component quotas, atomic replacements and
     await db.exec('reset role');
     await db.exec(await readFile('supabase/migrations/202612030001_form_study_two_slots.sql', 'utf8'));
     await db.exec(await readFile('supabase/migrations/202612070001_buttons.sql', 'utf8'));
+    await db.exec(await readFile('supabase/migrations/202612160001_gradients.sql', 'utf8'));
+    await db.exec(await readFile('supabase/migrations/202612160002_alignment.sql', 'utf8'));
     await asUser(alice);
     assert.equal((await db.query('select * from public.form_studies')).rows.length, 3, 'Existing third study is preserved');
     await assert.rejects(insert(alice, make()), /up to two studies/);
@@ -53,6 +55,14 @@ test('Form studies enforce private per-component quotas, atomic replacements and
     await insert(alice, make('buttons', 'Compact buttons'));
     await assert.rejects(insert(alice, make('buttons', 'Third buttons')), /up to two studies/);
     await db.query('update public.form_studies set document=$1 where id=$2', [JSON.stringify({ ...buttons, name: 'Updated buttons' }), buttons.id]);
+    await insert(alice, make('alignment', 'Start aligned'));
+    await insert(alice, make('alignment', 'Centered'));
+    await assert.rejects(insert(alice, make('alignment', 'Third alignment')), /up to two studies/);
+    const gradient = make('gradients', 'Warm gradient');
+    await insert(alice, gradient);
+    await insert(alice, make('gradients', 'Cool gradient'));
+    await assert.rejects(insert(alice, make('gradients', 'Third gradient')), /up to two studies/);
+    await db.query('update public.form_studies set document=$1 where id=$2', [JSON.stringify({ ...gradient, name: 'Updated gradient' }), gradient.id]);
     await insert(alice, make('shadows', 'Shadow'));
     await assert.rejects(db.query('select * from public.form_study_quotas'), /permission denied/);
     await assert.rejects(db.query("update public.form_study_quotas set saved_count=0"), /permission denied/);
@@ -80,7 +90,7 @@ test('Form studies enforce private per-component quotas, atomic replacements and
     assert.deepEqual((await db.query('select id,document from public.compositions')).rows, colorsBefore);
     await db.exec('reset role');
     const quotas = (await db.query('select setting,saved_count from public.form_study_quotas where owner_id=$1 order by setting', [alice])).rows;
-    assert.deepEqual(quotas, [{ setting: 'borders', saved_count: 2 }, { setting: 'buttons', saved_count: 2 }, { setting: 'interaction-states', saved_count: 2 }, { setting: 'radii', saved_count: 2 }, { setting: 'shadows', saved_count: 1 }, { setting: 'sizing', saved_count: 2 }, { setting: 'spacing', saved_count: 2 }]);
+    assert.deepEqual(quotas, [{ setting: 'alignment', saved_count: 2 }, { setting: 'borders', saved_count: 2 }, { setting: 'buttons', saved_count: 2 }, { setting: 'gradients', saved_count: 2 }, { setting: 'interaction-states', saved_count: 2 }, { setting: 'radii', saved_count: 2 }, { setting: 'shadows', saved_count: 1 }, { setting: 'sizing', saved_count: 2 }, { setting: 'spacing', saved_count: 2 }]);
     await db.query('delete from auth.users where id=$1', [bob]);
     assert.equal((await db.query('select * from public.form_studies where owner_id=$1', [bob])).rows.length, 0);
     await db.exec('set role anon');

@@ -1,3 +1,6 @@
+import { createAlignmentStudy } from "../src/nuance/domain/formStudies";
+import { createGradientsStudy } from "../src/nuance/domain/formStudies";
+import { createGradientsConfiguration } from "../src/nuance/domain/gradients";
 import { createGridsStudy, createContainersStudy } from "../src/nuance/domain/formStudies";
 import { createGridsConfiguration, createContainersConfiguration } from "../src/nuance/domain/layoutSchemes";
 import { createDensityStudy } from "../src/nuance/domain/formStudies";
@@ -254,4 +257,41 @@ test("grids and containers export exact spacing aliases, responsive columns, por
   assert.deepEqual(readDesign(model.design), snapshot);
   const fluid = createDesignExportModel({ ...design, forms: design.forms.map(form => form.setting === "containers" ? { ...form, values: { ...form.values, mode: "fluid" } } : form) });
   assert.ok(exportTokensCss(fluid).includes("max-width: none"));
+});
+
+
+test("gradient exports retain palette references, geometry, opacity and readable section styles", () => {
+  const design = fixture();
+  const recipe = createGradientsConfiguration(); recipe.type = "radial"; recipe.x = 25; recipe.stops[1].opacity = 60;
+  recipe.assignments.contact = true;
+  design.forms.push(createGradientsStudy(crypto.randomUUID(), "Warm light", recipe));
+  const model = createDesignExportModel(design);
+  validateExportModel(model);
+  const token = (path: string) => model.tokens.find(item => item.path === path)!;
+  assert.equal(token("gradient.stop-1.color").alias, "palette.color-1.original");
+  assert.equal(token("gradient.stop-2.opacity").value, 0.6);
+  assert.equal(token("gradient.center-x").value, 0.25);
+  const css = exportTokensCss(model);
+  for (const text of ["--nuance-gradient-image", "radial-gradient", ".nuance-gradient--hero", ".nuance-gradient--contact", ".nuance-gradient--cards", "--button-hover-text"])
+    assert.ok(css.includes(text));
+  assert.ok(!css.includes(".nuance-gradient--footer"));
+  assert.equal(token("gradient.hero.button.ghost.text").value, token("gradient.hero.text").value);
+  assert.deepEqual(readDesign(JSON.parse(JSON.stringify(model.design))), model.design);
+  assert.equal(model.design.forms.find(form => form.setting === "gradients")?.values.stops[1].color, 2);
+});
+
+
+test("alignment exports preserve logical positions and compose independently of container placement", () => {
+  const design = fixture();
+  design.forms.push(createAlignmentStudy(crypto.randomUUID(), "Bottom end", { horizontal: "end", vertical: "end" }));
+  design.forms.push(createContainersStudy(crypto.randomUUID(), "Frame", { ...createContainersConfiguration(), alignment: "center" }));
+  const model = createDesignExportModel(design);
+  validateExportModel(model);
+  assert.equal(model.tokens.find(token => token.path === "alignment.horizontal-position")!.value, 1);
+  assert.equal(model.tokens.find(token => token.path === "alignment.vertical-position")!.value, 1);
+  const css = exportTokensCss(model);
+  for (const value of [".nuance-alignment", "--nuance-alignment-text: end", "--nuance-alignment-items: flex-end", "--nuance-alignment-content: flex-end", "margin-inline: auto"])
+    assert.ok(css.includes(value));
+  assert.deepEqual(readDesign(JSON.parse(JSON.stringify(model.design))), model.design);
+  assert.ok(!exportTokensCss(createDesignExportModel(fixture())).includes(".nuance-alignment"));
 });

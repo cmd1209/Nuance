@@ -1,3 +1,6 @@
+import { resolveAlignment, type AlignmentConfiguration } from "./alignment";
+import { resolveGradient, type GradientsConfiguration } from "./gradients";
+import type { ResolvedSurface } from "./surfaces";
 import { resolveLayoutSpacing, type GridsConfiguration, type ContainersConfiguration } from "./layoutSchemes";
 import { densitySpacing, type DesignDensity } from "./density";
 import type { Composition } from "./composition";
@@ -9,6 +12,8 @@ import { mix, previewBorders, previewColors, previewInteractions, previewRadii, 
 import { createSurfacesConfiguration, resolveSurfaces, type SurfaceVariant, type SurfacesConfiguration } from "./surfaces";
 
 export interface DesignSystemInputs {
+  alignment?: { values: AlignmentConfiguration };
+  gradients?: { values: GradientsConfiguration };
   density?: DesignDensity;
   grids?: { values: GridsConfiguration }; containers?: { values: ContainersConfiguration };
   composition?: Composition; colorSettings?: DesignColorSettings; sizing?: SizingStudy; spacing?: SpacingStudy;
@@ -21,6 +26,8 @@ export function resolveDesignSystem(input: DesignSystemInputs = {}) {
   const { composition, colorSettings, sizing } = input;
   const spacingSource = spacingForSizing(sizing, input.spacing);
   const colors = previewColors(composition, colorSettings);
+  const alignment = input.alignment ? resolveAlignment(input.alignment.values) : undefined;
+  const gradient = input.gradients ? resolveGradient(input.gradients.values, colors.colors) : undefined;
   const surfaceConfiguration = input.surfaces?.values ?? createSurfacesConfiguration();
   const surfaces = resolveSurfaces(colors, surfaceConfiguration);
   const borders = previewBorders(composition, sizing, input.borders, colorSettings);
@@ -56,18 +63,18 @@ export function resolveDesignSystem(input: DesignSystemInputs = {}) {
       borderColor: borders.color, borderStyle: borders.style,
     }];
   })) as Record<ButtonVariant, { background: string; foreground: string; hover: string; active: string; hoverInk: string; activeInk: string; borderWidth: number; borderColor: string; borderStyle: string }>;
-  return { grid, container, colors, spacing, controlSpacing, spacingSource, layoutSpacingReferences: layout.references, radii, borders, interactions, behavior, buttonSizes, buttonOptions: buttonOptions(configuration), variants, surfaces, surfaceConfiguration, missingButtonTokens: resolvedButtons.missing };
+  return { alignment, gradient, grid, container, colors, spacing, controlSpacing, spacingSource, layoutSpacingReferences: layout.references, radii, borders, interactions, behavior, buttonSizes, buttonOptions: buttonOptions(configuration), variants, surfaces, surfaceConfiguration, missingButtonTokens: resolvedButtons.missing };
 }
 export type ResolvedDesignSystem = ReturnType<typeof resolveDesignSystem>;
 
 /** Transparent actions follow their enclosing surface without changing shared brand fills. */
-export function scopeDesignSurface(system: ResolvedDesignSystem, selected: SurfaceVariant): ResolvedDesignSystem {
-  const surface = system.surfaces[selected];
+export function scopeDesignSurface(system: ResolvedDesignSystem, selected: SurfaceVariant, override?: ResolvedSurface): ResolvedDesignSystem {
+  const surface = override ?? system.surfaces[selected];
   const variants = { ...system.variants };
   for (const key of ["outline", "ghost", "link"] as const) {
-    const text = readableOn(surface.background, variants[key].foreground);
+    const text = override ? surface.text : readableOn(surface.background, variants[key].foreground);
     variants[key] = { ...variants[key], foreground: text, hoverInk: text, activeInk: text, borderColor: surface.border,
       hover: mix(surface.background, text, system.behavior.hoverStrength / 100), active: mix(surface.background, text, system.behavior.activeStrength / 100) };
   }
-  return { ...system, variants, interactions: { ...system.interactions, focus: readableOn(surface.background, system.interactions.focus) } };
+  return { ...system, variants, interactions: { ...system.interactions, focus: override ? surface.text : readableOn(surface.background, system.interactions.focus) } };
 }

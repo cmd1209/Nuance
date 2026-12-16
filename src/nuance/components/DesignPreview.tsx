@@ -1,3 +1,5 @@
+import type { AlignmentConfiguration } from "../domain/alignment";
+import type { GradientsConfiguration } from "../domain/gradients";
 import type { GridsConfiguration, ContainersConfiguration } from "../domain/layoutSchemes";
 import type { DesignDensity } from "../domain/density";
 import { resolveDesignSystem } from "../domain/designSystem";
@@ -49,6 +51,8 @@ function Dashboard({ interactive = false, disabled = false, buttons = false }: {
 }
 
 interface DesignSurfaceProps {
+  alignment?: { values: AlignmentConfiguration; id?: string };
+  gradients?: { values: GradientsConfiguration; id?: string };
   grids?: { values: GridsConfiguration; id?: string }; containers?: { values: ContainersConfiguration; id?: string };
   density?: DesignDensity;
   surfaces?: SurfacesStudy;
@@ -58,7 +62,7 @@ interface DesignSurfaceProps {
 }
 
 /** The editor and saved thumbnails render the same snapshot with the same visual rules. */
-export function DesignPreviewSurface({ grids, containers, density, surfaces, onInspectButton, inspectedVariant, buttons, buttonSize = "medium", loading = false, interactions, state = "default", colorSettings, typography, composition, typeface, headingTypeface, sizing, spacing, radii, borders, active, template, children, onFontStatus }: DesignSurfaceProps & {
+export function DesignPreviewSurface({ alignment, gradients, grids, containers, density, surfaces, onInspectButton, inspectedVariant, buttons, buttonSize = "medium", loading = false, interactions, state = "default", colorSettings, typography, composition, typeface, headingTypeface, sizing, spacing, radii, borders, active, template, children, onFontStatus }: DesignSurfaceProps & {
   children?: ReactNode; onFontStatus?: (status: FontLoadStatus) => void;
 }) {
   const [fontStatus, setFontStatus] = useState<FontLoadStatus>("idle");
@@ -74,11 +78,16 @@ export function DesignPreviewSurface({ grids, containers, density, surfaces, onI
       .then(statuses => { if (!disposed) setFontStatus(statuses.includes("unavailable") ? "unavailable" : "loaded"); });
     return () => { disposed = true; };
   }, [active, font, weight, headingFont, headingWeight]);
-  const system = resolveDesignSystem({ grids, containers, density, composition, colorSettings, sizing, spacing, radii, borders, interactions, buttons, surfaces });
+  const system = resolveDesignSystem({ alignment, gradients, grids, containers, density, composition, colorSettings, sizing, spacing, radii, borders, interactions, buttons, surfaces });
   const { colors, spacing: scale, radii: corners, borders: edges } = system;
   const bodySize = typographySize(typography?.body, sizing), headingSize = typographySize(typography?.headings, sizing);
   const style = {
     ...interactionVariables(system.interactions),
+    '--preview-alignment-text': system.alignment?.textAlign,
+    '--preview-alignment-items': system.alignment?.items,
+    '--preview-alignment-content': system.alignment?.content,
+    '--preview-alignment-horizontal': system.alignment?.horizontal,
+    '--preview-alignment-vertical': system.alignment?.vertical,
     '--preview-grid-columns': system.grid?.columns, '--preview-grid-tablet-columns': system.grid?.tabletColumns, '--preview-grid-mobile-columns': system.grid?.mobileColumns,
     '--preview-grid-gap': system.grid ? `${system.grid.gap}px` : undefined,
     '--preview-container-max-width': system.container ? system.container.mode === "fluid" ? '100%' : `${system.container.maxWidth}px` : undefined,
@@ -102,12 +111,12 @@ export function DesignPreviewSurface({ grids, containers, density, surfaces, onI
     fontFamily: font ? typefaceFamily(font) : 'var(--family-sans), sans-serif', fontWeight: weight,
   } as CSSProperties;
   useEffect(() => { onFontStatus?.(fontStatus); }, [fontStatus, onFontStatus]);
-  return <StudyButtonProvider system={system} size={buttonSize} loading={loading} onInspect={onInspectButton} inspectedVariant={inspectedVariant}><div className="design-preview-surface interaction-enabled" style={style} data-grids={grids ? "true" : undefined} data-containers={containers ? "true" : undefined} data-density={density ?? "comfortable"} data-state={state} data-buttons-id={buttons?.id} data-interaction-id={interactions?.id} data-template={template} data-body-font-id={font?.id} data-heading-font-id={headingFont?.id} data-font-status={font ? fontStatus : 'idle'} data-sizing-id={sizing?.id} data-spacing-id={spacing?.id} data-radii-id={radii?.id} data-borders-id={borders?.id}>
+  return <StudyButtonProvider system={system} size={buttonSize} loading={loading} onInspect={onInspectButton} inspectedVariant={inspectedVariant}><div className="design-preview-surface interaction-enabled" style={style} data-alignment={alignment ? "true" : undefined} data-grids={grids ? "true" : undefined} data-containers={containers ? "true" : undefined} data-density={density ?? "comfortable"} data-state={state} data-buttons-id={buttons?.id} data-interaction-id={interactions?.id} data-template={template} data-body-font-id={font?.id} data-heading-font-id={headingFont?.id} data-font-status={font ? fontStatus : 'idle'} data-sizing-id={sizing?.id} data-spacing-id={spacing?.id} data-radii-id={radii?.id} data-borders-id={borders?.id}>
     {children ?? (template === "landing" ? <LandingPagePreview buttons={!!buttons} /> : <Dashboard buttons={!!buttons} />)}
   </div></StudyButtonProvider>;
 }
 
-export function DesignPreview({ grids, containers, density, surfaces, inspecting = false, onInspectButton, inspectedVariant, previewSize = "medium", previewMode = "default", buttons, interactions, colorSettings, typography, composition, typeface, headingTypeface, sizing, spacing, radii, borders, sizingMessage, active, template }: DesignSurfaceProps & {
+export function DesignPreview({ alignment, gradients, grids, containers, density, surfaces, inspecting = false, onInspectButton, inspectedVariant, previewSize = "medium", previewMode = "default", buttons, interactions, colorSettings, typography, composition, typeface, headingTypeface, sizing, spacing, radii, borders, sizingMessage, active, template }: DesignSurfaceProps & {
   inspecting?: boolean;
   previewSize?: ButtonSize;
   previewMode?: InteractionState | "loading";
@@ -117,7 +126,7 @@ export function DesignPreview({ grids, containers, density, surfaces, inspecting
 
   const previewState = previewMode, buttonSize = previewSize;
   return <aside className="design-preview" aria-label="Design preview">
-    <DesignPreviewSurface grids={grids} containers={containers} density={density} surfaces={surfaces} onInspectButton={inspecting && buttons ? onInspectButton : undefined} inspectedVariant={inspectedVariant} buttons={buttons} buttonSize={buttonSize} loading={previewState === "loading"} interactions={interactions} state={previewState === "loading" ? "default" : previewState} colorSettings={colorSettings} typography={typography} composition={composition} typeface={typeface} headingTypeface={headingTypeface} sizing={sizing} spacing={spacing} radii={radii} borders={borders} active={active} template={template} onFontStatus={setFontStatus}>
+    <DesignPreviewSurface alignment={alignment} gradients={gradients} grids={grids} containers={containers} density={density} surfaces={surfaces} onInspectButton={inspecting && buttons ? onInspectButton : undefined} inspectedVariant={inspectedVariant} buttons={buttons} buttonSize={buttonSize} loading={previewState === "loading"} interactions={interactions} state={previewState === "loading" ? "default" : previewState} colorSettings={colorSettings} typography={typography} composition={composition} typeface={typeface} headingTypeface={headingTypeface} sizing={sizing} spacing={spacing} radii={radii} borders={borders} active={active} template={template} onFontStatus={setFontStatus}>
       <div role="tabpanel" id="design-template-landing-panel" aria-labelledby="design-template-landing-tab" hidden={template !== 'landing'}><LandingPagePreview buttons={!!buttons} inspecting={inspecting} interactive={true} disabled={previewState === 'disabled'} /></div>
       <div role="tabpanel" id="design-template-dashboard-panel" aria-labelledby="design-template-dashboard-tab" hidden={template !== 'dashboard'}><Dashboard buttons={!!buttons} interactive={true} disabled={previewState === 'disabled'} /></div>
     </DesignPreviewSurface>

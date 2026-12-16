@@ -1,0 +1,31 @@
+.gradients-editor { display: grid; gap: var(--gap-lg); width: 100%; max-width: 1100px; min-width: 0; text-align: start; }
+.form-editor-shell .gradients-editor > p { max-width: 70ch; margin: 0; }
+.gradients-editor__layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: var(--gap-xl); }
+.gradients-editor__controls, .gradients-editor__stops, .gradients-editor__preview { display: grid; gap: var(--gap-lg); min-width: 0; }
+.gradients-editor__preview { position: sticky; top: calc(var(--form-sticky-offset, 100px) + var(--gap-md)); }
+.gradients-editor__stop { display: grid; gap: var(--gap-md); margin: 0; min-width: 0; padding: var(--padding-lg); border: 1px solid var(--color-border-subtle); border-radius: var(--radius-card); }
+.gradients-editor__stop legend { padding-inline: var(--gap-sm); }
+.gradients-editor__stop-heading { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; align-items: center; gap: var(--gap-sm); }
+.gradients-editor__color { width: 24px; height: 24px; border: 1px solid var(--color-border-subtle); border-radius: 50%; }
+.gradients-editor__range { display: grid; grid-template-columns: minmax(70px, auto) minmax(0, 1fr) 4ch; align-items: center; gap: var(--gap-sm); }
+.gradients-editor__range input { width: 100%; min-width: 0; accent-color: var(--color-text-primary); }
+.gradients-editor__range output { text-align: end; }
+.gradients-editor__checker { border-radius: var(--radius-card); overflow: hidden; background: repeating-conic-gradient(#ddd 0% 25%, #fff 0% 50%) 0 / 16px 16px; }
+.gradients-editor__swatch { min-height: 160px; }
+.gradients-editor__sample { display: grid; gap: 16px; padding: 28px; border-radius: var(--radius-card); }
+.gradients-editor .gradients-editor__sample h3 { margin: 0; font-size: 30px; line-height: 1.15; font-weight: 500; color: var(--preview-ink); }
+.gradients-editor .gradients-editor__sample p { margin: 0; color: var(--preview-ink); }
+.gradients-editor__sample > span { font-size: 10px; letter-spacing: .07em; }
+.gradients-editor__sample .study-button { justify-self: start; max-width: 100%; }
+.gradients-editor__css { display: block; overflow-wrap: anywhere; font-size: 11px; color: var(--color-text-secondary); }
+.gradients-editor__assignments { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: var(--gap-md); min-width: 0; margin: 0; padding: var(--padding-lg); border: 1px solid var(--color-border-subtle); border-radius: var(--radius-card); }
+.gradients-editor__assignments label { display: flex; align-items: center; gap: var(--gap-sm); }
+@media (max-width: 700px) {
+  .gradients-editor__layout { grid-template-columns: minmax(0, 1fr); }
+  .gradients-editor__preview { position: static; grid-row: 1; }
+  .gradients-editor .buttons-editor__field { grid-template-columns: minmax(0, 1fr); }
+  .gradients-editor__sample { padding: 20px; }
+  .gradients-editor .gradients-editor__sample h3 { font-size: 24px; }
+}
+
+.gradients-editor__hex { color: var(--color-text-secondary); font-size: var(--body-sm-font-size); }
