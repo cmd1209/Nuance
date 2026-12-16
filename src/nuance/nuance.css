@@ -776,14 +776,24 @@
     font-weight: var(--label-sm-font-weight);
 }
 
-.account-dialog input {
+.account-dialog input:where(:not([type="checkbox"], [type="radio"], [type="range"], [type="color"])) {
     width: 100%;
     min-height: var(--size-target-min);
     padding: var(--padding-sm) var(--padding-md);
+    border: 1px solid var(--color-border-subtle);
     border-radius: var(--radius-sm);
     background: var(--color-bg-canvas);
     color: var(--color-text-primary);
     font: var(--body-md-font-weight) var(--body-md-font-size)/var(--body-md-line-height) var(--family-sans), sans-serif;
+}
+
+.account-dialog input:where([type="checkbox"], [type="radio"]) {
+    flex: none;
+    width: var(--size-icon-md);
+    height: var(--size-icon-md);
+    min-height: var(--size-icon-md);
+    margin: 0;
+    padding: 0;
 }
 
 .account-dialog input:disabled {
@@ -864,10 +874,6 @@
 .account-dialog {
     border: 1px solid var(--color-border-subtle);
     overscroll-behavior: contain;
-}
-
-.account-dialog input {
-    border: 1px solid var(--color-border-subtle);
 }
 
 .account-dialog input:focus-visible,

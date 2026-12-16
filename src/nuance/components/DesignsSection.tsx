@@ -56,7 +56,9 @@ export function DesignsSection({ account, hidden, onSavedColors, onExploreColors
   const ownerId = account.user?.id ?? null;
   const [view, setView] = useState<CreativeView>("edit");
   const [hasDraft, setHasDraft] = useState(true);
+  const initialDesignOwner = useRef<string | null>(null);
   function changeView(next: CreativeView) {
+    initialDesignOwner.current = ownerId;
     setView(next); setNotice("");
     document.getElementById("designs-heading")?.closest("section")?.scrollIntoView({ block: "start", behavior: "instant" });
   }
@@ -156,7 +158,18 @@ export function DesignsSection({ account, hidden, onSavedColors, onExploreColors
     dispatchSelection({ type: "sync", ownerId, libraries });
   }, [ownerId, account.saved, favorites.saved, studies.saved, savedDocument]);
   useEffect(() => {
+    if (mobile || !ownerId || account.authLoading || designs.loading || designs.error || busy
+      || previousOwner.current !== ownerId || initialDesignOwner.current === ownerId) return;
+    initialDesignOwner.current = ownerId;
+    // Initial restoration must not replace a draft or an explicit navigation choice.
+    if (editing || dirty || view !== "edit" || picker || dialog) return;
+    const latest = designs.saved.reduce<SavedDesign | undefined>((latest, item) =>
+      !latest || Date.parse(item.updatedAt) > Date.parse(latest.updatedAt) ? item : latest, undefined);
+    if (latest) restoreDesign(latest);
+  }, [mobile, ownerId, account.authLoading, designs.loading, designs.error, designs.saved, busy, editing, dirty, view, picker, dialog]);
+  useEffect(() => {
     if (previousOwner.current !== ownerId) {
+      initialDesignOwner.current = null;
       setInspectedVariant(null); setInspectorDirty(false); setInspecting(true); setPreviewMode("default"); setPreviewSize("medium");
       setExportDocument(null);
       operation.current = null; setPicker(null); setBusy(false); setView("edit"); setHasDraft(true); setEditing(null); setTemplate("landing"); setDensity("comfortable"); setDialog(null); setError(""); setNotice("");
@@ -194,10 +207,15 @@ export function DesignsSection({ account, hidden, onSavedColors, onExploreColors
   }
   function openDesign(item: SavedDesign) {
     if (!ownerId || busy || dirty && !window.confirm("Open this design and discard your unsaved changes?")) return;
+    restoreDesign(item);
+    focusEditor.current = true; changeView("edit");
+  }
+  function restoreDesign(item: SavedDesign) {
+    if (!ownerId) return;
     const document = item.document;
     setInspectedVariant(null); setInspectorDirty(false); setInspecting(true); setPreviewMode("default"); setPreviewSize("medium");
     setEditedSources({ owner: ownerId, ids: [] });
-    setEditing({ owner: ownerId, id: document.id }); setTemplate(document.template); setDensity(document.density ?? "comfortable"); setHasDraft(true); focusEditor.current = true; changeView("edit");
+    setEditing({ owner: ownerId, id: document.id }); setTemplate(document.template); setDensity(document.density ?? "comfortable"); setHasDraft(true);
     dispatchSelection({ type: "restore", selection: { ownerId, colorId: document.color.id, ...(document.colorSettings ? { colorSettings: document.colorSettings } : {}), typefaceId: document.typeface.fontId, ...(document.headingTypeface ? { pairing: true, headingTypefaceId: document.headingTypeface.fontId } : {}),
       ...(document.typography ? { typography: document.typography } : {}), formIds: Object.fromEntries(document.forms.map(form => [form.setting, form.id])) } });
     setNotice("");
@@ -351,6 +369,7 @@ export function DesignsSection({ account, hidden, onSavedColors, onExploreColors
       </div>;
   return <SectionLayout className="designs-section" hidden={hidden} title="Design" headingId="designs-heading" notice={notice}
     description={descriptions[view]} headingActions={view === "edit" && !mobile && <div className="designs-template-controls">
+      <h2 className="designs-template-controls__title" aria-live="polite">{savedDocument?.name ?? "Untitled design"}</h2>
       <DesignTabs label="Preview template" prefix="design-template" value={template}
         options={templateTabs} onChange={setTemplate} />
     </div>} navigation={<SectionNavigation prefix="designs" label="Design views" value={view} hasDraft={hasDraft} onChange={changeView} />}>

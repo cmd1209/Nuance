@@ -17,7 +17,7 @@ export function DesignSaveDialog({ current, count, mode, busy, error, onSave, on
   }, []);
   return <dialog ref={dialog} className="account-dialog" aria-labelledby="design-save-title"
     onCancel={event => { event.preventDefault(); if (!busy) onCancel(); }}>
-    <form onSubmit={event => { event.preventDefault(); if (!busy && !full && validDesignName(name)) onSave(name.trim(), asNew); }}>
+    <form className="account-dialog__form" onSubmit={event => { event.preventDefault(); if (!busy && !full && validDesignName(name)) onSave(name.trim(), asNew); }}>
       <h2 id="design-save-title">{mode === "rename" ? "Rename design" : "Save design"}</h2>
       <label className="design-save-field">Name<input autoFocus required maxLength={80} value={name} disabled={busy} onChange={event => setName(event.target.value)} /></label>
       {current && mode === "save" && <label className="design-save-copy"><input type="checkbox" checked={asNew} disabled={busy || count >= MAX_SAVED_DESIGNS} onChange={event => setAsNew(event.target.checked)} />Save as a new design</label>}

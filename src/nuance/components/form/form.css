@@ -196,7 +196,7 @@
     display: flex;
     flex-direction: column;
     gap: var(--gap-sm);
-    margin-block: var(--gap-lg);
+    margin: 0;
     font-size: var(--body-sm-font-size);
     line-height: var(--body-sm-line-height);
 }
@@ -206,12 +206,6 @@
     align-items: center;
     gap: var(--gap-sm);
     font-size: var(--body-sm-font-size);
-}
-
-.form-study-dialog .form-study-dialog__new input {
-    width: var(--size-icon-md);
-    min-height: var(--size-icon-md);
-    margin: 0;
 }
 
 /* Shared editor frame; preview surfaces keep their own design-system styling. */

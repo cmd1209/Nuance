@@ -29,7 +29,7 @@ export function FormStudyDialog({ study, saved, busy, error, onCancel, onSave, s
   }, []);
   return <dialog ref={dialog} className="account-dialog form-study-dialog" aria-labelledby={`${prefix}-title`}
     onCancel={event => { event.preventDefault(); if (!busy) onCancel(); }}>
-    <form onSubmit={event => { event.preventDefault(); if (!busy && validStudyName(name) && (!full || replacement)) onSave(name.trim(), target); }}>
+    <form className="account-dialog__form" onSubmit={event => { event.preventDefault(); if (!busy && validStudyName(name) && (!full || replacement)) onSave(name.trim(), target); }}>
       <h2 id={`${prefix}-title`}>Save {setting === "alignment" ? "Alignment" : setting === "gradients" ? "Gradients" : setting === "grids" ? "Grids" : setting === "containers" ? "Containers" : setting === "density" ? "Density" : setting === "surface-treatment" ? "surface treatment" : setting === "buttons" ? "buttons" : setting === "interaction-states" ? "interaction states" : setting === "borders" ? "borders scheme" : setting === "radii" ? "radii scheme" : setting === "spacing" ? "spacing scheme" : "Size & Space"}</h2>
       <label className="form-study-dialog__field">Name
         <input autoFocus type="text" value={name} maxLength={80} required disabled={busy} onChange={event => setName(event.target.value)} />
