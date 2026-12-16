@@ -3,13 +3,9 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: start;
     gap: var(--gap-2xl);
-    width: 100%;
-    min-width: 0;
-    text-align: start;
 }
 
 .sizing-alias-editor__controls,
-.sizing-alias-editor__source,
 .sizing-alias-editor__preview {
     display: flex;
     flex-direction: column;
@@ -20,18 +16,6 @@
 .sizing-alias-editor__controls p,
 .sizing-alias-editor__preview p {
     margin: 0;
-    color: var(--color-text-secondary);
-}
-
-.sizing-alias-editor__mapping {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
-    align-items: center;
-    gap: var(--gap-md);
-}
-
-.sizing-alias-editor__mapping small {
-    display: block;
     color: var(--color-text-secondary);
 }
 

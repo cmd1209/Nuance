@@ -20,7 +20,7 @@
 }
 
 .form-group__empty,
-.form-editor-shell p {
+.form-editor-shell > p {
     margin: var(--gap-sm) 0 0;
     font-size: var(--body-sm-font-size);
     line-height: var(--body-sm-line-height);
@@ -120,7 +120,9 @@
     display: inline-flex;
     align-items: center;
     gap: var(--gap-md);
+    width: 100%;
     min-width: 0;
+    max-width: var(--app-reading-width);
 }
 
 .form-setting__identity svg {
@@ -148,7 +150,7 @@
     align-items: center;
     justify-content: center;
     gap: var(--gap-lg);
-    min-height: 320px;
+    min-height: var(--dimension-320);
     padding: var(--padding-xl);
     text-align: center;
 }
@@ -210,4 +212,25 @@
     width: var(--size-icon-md);
     min-height: var(--size-icon-md);
     margin: 0;
+}
+
+/* Shared editor frame; preview surfaces keep their own design-system styling. */
+.interface-editor {
+    display: grid;
+    gap: var(--gap-lg);
+    width: 100%;
+    min-width: 0;
+    max-width: var(--app-reading-width);
+    font-size: var(--body-sm-font-size);
+    line-height: var(--body-sm-line-height);
+    text-align: start;
+}
+
+.interface-editor > p {
+    margin: 0;
+    color: var(--color-text-secondary);
+}
+
+.interface-editor [role="alert"] {
+    color: var(--color-text-primary);
 }

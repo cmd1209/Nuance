@@ -11,10 +11,10 @@ export function InteractionStatesEditor({ value, onChange }: { value: Interactio
   const colors = previewColors();
   const style = { ...interactionVariables(previewInteractions(undefined, undefined, value)),
     "--interaction-sample-bg": colors.background, "--interaction-sample-accent": colors.accent, "--interaction-sample-ink": colors.accentInk } as CSSProperties;
-  return <div className="interaction-editor">
+  return <div className="interface-editor interaction-editor">
     <div className="interaction-editor__controls">
       <InteractionControls value={value} onChange={onChange} />
-      <p className="interaction-editor__hint">Colors follow your design palette.</p>
+      <p className="interface-hint">Colors follow your design palette.</p>
     </div>
     <div className="interaction-editor__preview">
       <label htmlFor={`${id}-state`} className="interaction-editor__state">State

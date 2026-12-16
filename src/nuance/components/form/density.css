@@ -1,41 +1,5 @@
-.density-editor {
-    display: grid;
-    gap: var(--gap-lg);
-    min-width: 0;
-    text-align: start;
-}
-
-.form-editor-shell .density-editor > p {
-    max-width: 65ch;
-    margin: 0;
-}
-
 .density-editor__options {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: var(--gap-md);
-}
-
-.density-editor__options > button {
-    display: grid;
-    gap: var(--gap-sm);
-    padding: var(--padding-lg);
-    border: 1px solid var(--color-border-subtle);
-    border-radius: var(--radius-card);
-    background: transparent;
-    color: inherit;
-    text-align: start;
-    font: inherit;
-    cursor: pointer;
-}
-
-.density-editor__options > button[aria-pressed="true"] {
-    background: var(--color-bg-surface-hover);
-    border-color: currentColor;
-}
-
-.density-editor__options span {
-    font-size: var(--body-sm-font-size);
+    justify-self: start;
 }
 
 .density-editor__content {
@@ -49,6 +13,8 @@
     display: grid;
     gap: var(--gap-md);
     margin: 0;
+    font-size: var(--control-font-size);
+    line-height: var(--control-line-height);
 }
 
 .density-editor__tokens > div {
@@ -60,6 +26,8 @@
 
 .density-editor__tokens dd {
     margin: 0;
+    color: var(--color-text-secondary);
+    font-variant-numeric: tabular-nums;
 }
 
 .density-editor__sample {
@@ -91,7 +59,7 @@
 }
 
 @media (max-width: 640px) {
-    .density-editor__options, .density-editor__content {
+    .density-editor__content {
         grid-template-columns: minmax(0, 1fr);
     }
 }

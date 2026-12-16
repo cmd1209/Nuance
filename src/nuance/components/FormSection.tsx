@@ -313,7 +313,7 @@ export function FormSection({ hidden, onViewChange, account = GUEST_ACCOUNT, onS
     }
   }, [hidden, view, selection]);
   const definition = FOUNDATION_SECTIONS.form;
-  return <SectionLayout hidden={hidden} title={definition.title} headingId="form-heading" notice={notice} description={definition.descriptions[view]}
+  return <SectionLayout hidden={hidden} title={definition.title} headingId="form-heading" notice={notice} description={view === "explore" ? definition.descriptions.explore : null}
     navigation={<DesignTabs prefix="form" label="Form views" value={view} options={selection ? [{ value: "explore", label: "Explore" }, { value: "edit", label: "Edit" }] : [{ value: "explore", label: "Explore" }]} onChange={changeView} />}>
     <section id="form-explore-panel" role="tabpanel" aria-labelledby="form-explore-tab" hidden={view !== "explore"}>
       <div className="form-groups form-groups--explore">

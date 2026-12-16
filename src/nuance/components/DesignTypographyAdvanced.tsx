@@ -1,4 +1,5 @@
 import { Select } from "./Select";
+import { NumberInput } from "./NumberInput";
 import { useId } from "react";
 import type { SavedTypeface } from "../account/typefaceRepository";
 import type { SizingStudy } from "../domain/formStudies";
@@ -40,10 +41,10 @@ export function DesignTypographyAdvanced({ value, body, heading, sizing, onChang
             {tokens.map(token => <option key={token.name} value={token.name}>{token.name} · {token.value}px</option>)}
           </Select>
           <label htmlFor={`${id}-${role}-height`}>Line height</label>
-          <input id={`${id}-${role}-height`} aria-label="Line height (multiplier)" type="number" min="1" max="2.5" step="0.05" placeholder="Default" value={style.lineHeight ?? ""}
+          <NumberInput id={`${id}-${role}-height`} aria-label="Line height (multiplier)" min="1" max="2.5" step="0.05" placeholder="Default" value={style.lineHeight ?? ""}
             onChange={event => update(role, "lineHeight", event.target.value === "" ? undefined : event.target.valueAsNumber)} />
           <label htmlFor={`${id}-${role}-tracking`}>Tracking (em)</label>
-          <input id={`${id}-${role}-tracking`} aria-label="Letter spacing (em)" type="number" min="-0.1" max="0.2" step="0.005" placeholder="Default" value={style.letterSpacing ?? ""}
+          <NumberInput id={`${id}-${role}-tracking`} aria-label="Letter spacing (em)" min="-0.1" max="0.2" step="0.005" placeholder="Default" value={style.letterSpacing ?? ""}
             onChange={event => update(role, "letterSpacing", event.target.value === "" ? undefined : event.target.valueAsNumber)} />
         </fieldset>;
       })}

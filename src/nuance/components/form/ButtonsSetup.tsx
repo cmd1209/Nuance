@@ -68,7 +68,7 @@ export function ButtonsSetup(props: ComponentProps<typeof ButtonsEditor> & { exi
     </StudyButton>;
   }
   const progress = step === "start" || step === "base" ? 0 : step.includes("second") || step.includes("third") ? 1 : step === "icons" || step === "variants" ? 2 : 3;
-  return <section className="buttons-setup" aria-label="Create a button family">
+  return <section className="interface-editor buttons-setup" aria-label="Create a button family">
     <ol className="buttons-setup__progress" aria-label="Button setup progress">
       {["Button", "Sizes", "Variants", "Review"].map((label, index) => <li key={label} aria-current={progress === index ? "step" : undefined} data-complete={index < progress || undefined}>
         <span className="buttons-setup__step-number">{index < progress ? <Check size={14} aria-hidden="true" /> : index + 1}</span>{label}

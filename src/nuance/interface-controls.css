@@ -36,6 +36,136 @@
     color: var(--color-text-disabled);
 }
 
+/* Shared fields keep the same rhythm in Form, Design settings and inspectors. */
+.interface-field {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(100px, 1fr);
+    align-items: center;
+    gap: var(--control-gap);
+    min-width: 0;
+    min-height: var(--control-height);
+    font: var(--control-font-weight) var(--control-font-size)/var(--control-line-height) var(--family-sans), sans-serif;
+}
+
+.interface-number {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--control-gap);
+    width: 100%;
+    min-width: 0;
+    min-height: var(--control-height);
+    padding: var(--control-padding-y) var(--control-padding-x);
+    border: 1px solid var(--color-border-default);
+    border-radius: var(--radius-control);
+    background: var(--color-bg-surface);
+    color: var(--color-text-secondary);
+    font: var(--control-font-weight) var(--control-font-size)/var(--control-line-height) var(--family-sans), sans-serif;
+}
+
+.nuance-app .interface-number input {
+    width: 100%;
+    min-width: 0;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--color-text-primary);
+    font: inherit;
+    font-variant-numeric: tabular-nums;
+}
+
+.interface-number:has(input:focus-visible) {
+    outline: 2px solid var(--color-border-focus);
+    outline-offset: 4px;
+}
+
+.nuance-app .interface-number input:focus-visible {
+    outline: none;
+}
+
+.interface-number:has(input:disabled) {
+    color: var(--color-text-disabled);
+}
+
+.nuance-app .interface-number input:disabled {
+    color: var(--color-text-disabled);
+}
+
+.interface-range {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(60px, 1fr) 4ch;
+    align-items: center;
+    gap: var(--control-gap);
+    min-width: 0;
+    min-height: var(--control-height);
+    font: var(--control-font-weight) var(--control-font-size)/var(--control-line-height) var(--family-sans), sans-serif;
+}
+
+.interface-range input {
+    width: 100%;
+    min-width: 0;
+    min-height: var(--control-height);
+    margin: 0;
+    accent-color: var(--color-text-secondary);
+}
+
+.interface-range output {
+    font-variant-numeric: tabular-nums;
+    text-align: end;
+}
+
+.interface-hint {
+    margin: 0;
+    color: var(--color-text-secondary);
+    font-size: var(--body-sm-font-size);
+    line-height: var(--body-sm-line-height);
+    font-weight: var(--body-sm-font-weight);
+}
+
+.interface-details {
+    min-width: 0;
+    color: var(--color-text-secondary);
+    font-size: var(--body-sm-font-size);
+    line-height: var(--body-sm-line-height);
+}
+
+.interface-details > summary {
+    min-height: var(--control-height);
+    padding-block: var(--padding-sm);
+    cursor: pointer;
+}
+
+.interface-details[open] > summary {
+    margin-bottom: var(--gap-sm);
+}
+
+.interface-choices {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: var(--gap-xs);
+    max-width: 100%;
+    padding: var(--padding-2xs);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-control);
+}
+
+.interface-choices > .nuance-button {
+    height: auto;
+    min-width: var(--control-height);
+    min-height: calc(var(--control-height) - var(--dimension-4));
+    padding: var(--padding-xs) var(--padding-md);
+    color: var(--color-text-secondary);
+}
+
+.interface-choices > .nuance-button[aria-pressed="true"] {
+    background: var(--color-bg-surface-selected);
+    color: var(--color-text-primary);
+}
+
+.interface-choices > .nuance-button:disabled {
+    color: var(--color-text-disabled);
+}
+
 .nuance-app :is(.design-preview__state, .design-type-toggle, .buttons-editor__override, .form-study-dialog__new, .design-save-copy) {
     min-height: var(--control-height);
     font: var(--control-font-weight) var(--control-font-size)/var(--control-line-height) var(--family-sans), sans-serif;
@@ -44,5 +174,13 @@
 @media (pointer: coarse) {
     :root {
         --control-height: var(--size-target-min);
+    }
+
+    .nuance-app .interface-number input {
+        font-size: var(--body-md-font-size);
+    }
+
+    .interface-choices > .nuance-button {
+        min-height: var(--size-target-min);
     }
 }

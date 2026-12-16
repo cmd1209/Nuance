@@ -5,7 +5,7 @@
     justify-content: space-between;
     gap: var(--gap-md);
     width: 100%;
-    max-width: 1100px;
+    max-width: var(--app-reading-width);
     padding-bottom: var(--gap-lg);
     text-align: start;
 }
@@ -19,11 +19,11 @@
 }
 
 .form-study-switcher__name.nuance-button {
-    min-width: 44px;
-    min-height: 44px;
+    min-width: var(--size-target-min);
+    height: auto;
+    min-height: var(--size-target-min);
     max-width: 100%;
     padding: var(--padding-sm) var(--padding-md);
-    border: 1px solid var(--color-border-subtle);
     border-radius: var(--radius-control);
     overflow-wrap: anywhere;
     white-space: normal;
@@ -31,8 +31,7 @@
 }
 
 .form-study-switcher__name.nuance-button[aria-pressed="true"] {
-    background: var(--color-bg-surface-hover);
-    border-color: var(--color-text-secondary);
+    background: var(--color-bg-surface-selected);
     color: var(--color-text-primary);
 }
 
@@ -49,22 +48,8 @@
 }
 
 .form-study-switcher__actions .composition-action {
-    min-width: 44px;
-    min-height: 44px;
-}
-
-@media (max-width: 640px) {
-    .form-study-switcher {
-        align-items: flex-start;
-    }
-
-    .form-study-switcher__names {
-        flex-basis: 100%;
-    }
-
-    .form-study-switcher__actions {
-        margin-inline-start: auto;
-    }
+    min-width: var(--size-target-min);
+    min-height: var(--size-target-min);
 }
 
 .form-study-switcher__name > span {

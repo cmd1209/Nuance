@@ -4,8 +4,8 @@ import { StudyButton } from "./StudyButton";
 import "./alignment.css";
 
 export function AlignmentEditor({ value, onChange }: { value: AlignmentConfiguration; onChange: (value: AlignmentConfiguration) => void }) {
-  return <div className="alignment-editor">
-    <p>Position content inside sections and cards. Text and actions follow the horizontal choice; vertical alignment places the content where there is room.</p>
+  return <div className="interface-editor alignment-editor">
+    <p>Position content inside sections and cards.</p>
     <div className="alignment-editor__layout">
       <div className="alignment-editor__controls">
         <div className="alignment-editor__positions" role="group" aria-label="Content position">
@@ -18,7 +18,7 @@ export function AlignmentEditor({ value, onChange }: { value: AlignmentConfigura
           }))}
         </div>
         <output className="alignment-editor__current" aria-live="polite">{alignmentLabel(value)}</output>
-        <p className="interaction-editor__hint">Start and end follow the content’s writing direction. Container width and frame placement are set in Containers.</p>
+        <p className="interface-hint">Start and end follow the content’s writing direction. Container width and frame placement are set in Containers.</p>
       </div>
       <DesignPreviewSurface alignment={{ values: value }} active template="landing">
         <section className="alignment-editor__sample" aria-label="Alignment preview">

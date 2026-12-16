@@ -753,12 +753,6 @@
     padding: 0;
 }
 
-.design-type-advanced select,
-.design-type-advanced input {
-    width: 100%;
-    min-width: 0;
-}
-
 @media (max-width: 420px) {
     .design-type-advanced__roles {
         grid-template-columns: minmax(0, 1fr);

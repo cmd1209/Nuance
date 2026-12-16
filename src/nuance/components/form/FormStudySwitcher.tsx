@@ -19,10 +19,10 @@ export function FormStudySwitcher({ setting, items, currentId, busy, onOpen, onN
       <Button id="form-study-new" className="form-study-switcher__name" disabled={busy} aria-label={`New ${FORM_SETTING_LABELS[setting]}`}
         title={`New ${FORM_SETTING_LABELS[setting]}`} aria-pressed={!current} onClick={onNew} leadingIcon={<Plus size={16} aria-hidden="true" />}>New</Button>
     </div>
-    <div className="form-study-switcher__actions">
+    {schemes.length > 0 && <div className="form-study-switcher__actions">
       <span className="form-study-switcher__count" aria-label={`${schemes.length} saved of ${MAX_SAVED_FORM_CONFIGURATIONS} slots`}>{schemes.length}/{MAX_SAVED_FORM_CONFIGURATIONS}</span>
       {current && <Button className="composition-action" disabled={busy} aria-label={`Delete ${current.name}`} title={`Delete ${current.name}`}
         onClick={() => onDelete(current)} leadingIcon={<Trash2 size={18} aria-hidden="true" />} />}
-    </div>
+    </div>}
   </div>;
 }

@@ -52,7 +52,6 @@
     margin-bottom: 0;
 }
 
-.design-button-inspector .buttons-editor__field,
 .design-button-inspector .design-color-role__trigger,
 .design-button-inspector__row {
     min-height: var(--control-height);

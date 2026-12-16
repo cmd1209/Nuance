@@ -12,17 +12,17 @@ export function DesignPreviewControls({ density, onDensityChange, state, size, s
 }) {
   return <DesignToolbarMenu label="Preview settings" title="Layout density, preview state and button size" icon={<SlidersHorizontal size={20} aria-hidden="true" />}>
     {() => <>
-      <label className="buttons-editor__field">Density
+      <label className="interface-field">Density
         <Select aria-label="Layout density" value={density} onChange={event => onDensityChange(event.target.value as DesignDensity)}>
           {DENSITY_OPTIONS.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
         </Select>
       </label>
-      <label className="buttons-editor__field">State
+      <label className="interface-field">State
         <Select aria-label="Interaction preview state" value={state} onChange={event => onStateChange(event.target.value as InteractionState | "loading")}>
           {INTERACTION_STATES.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}{loading && <option value="loading">Loading</option>}
         </Select>
       </label>
-      {!!sizes.length && <label className="buttons-editor__field">Size
+      {!!sizes.length && <label className="interface-field">Size
         <Select aria-label="Button preview size" value={size} onChange={event => onSizeChange(event.target.value as ButtonSize)}>
           {sizes.map(value => <option key={value} value={value}>{value[0].toUpperCase() + value.slice(1)}</option>)}
         </Select>

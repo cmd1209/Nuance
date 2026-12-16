@@ -1,4 +1,5 @@
 import { Button } from "../Button";
+import { NumberInput } from "../NumberInput";
 import { spacingForSizing } from "../../domain/formStudies";
 import { Select } from "../Select";
 import { useId, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
@@ -46,14 +47,14 @@ export function ButtonsEditor({ value, onChange, studies, sourceId, onSourceChan
     setPixelDrafts(previous => { const next = { ...previous }; delete next[key]; return next; });
   }
   const colors = previewColors();
-  return <div className="interaction-editor">
+  return <div className="interface-editor interaction-editor">
     <div className="interaction-editor__controls">
-      {!dimensionSize && <label className="buttons-editor__field" htmlFor={`${id}-size`}>Size
+      {!dimensionSize && <label className="interface-field" htmlFor={`${id}-size`}>Size
         <Select id={`${id}-size`} aria-label="Button size" value={size} onChange={event => setSize(event.target.value as ButtonSize)}>
           {options.sizes.map(item => <option key={item} value={item}>{item[0].toUpperCase() + item.slice(1)}</option>)}
         </Select>
       </label>}
-      <label className="buttons-editor__field">Size & Space
+      <label className="interface-field">Size & Space
         <Select aria-label="Button Size & Space" value={sourceId} disabled={!studies.length} onChange={event => onSourceChange(event.target.value)}>
           <option value="">Choose Size & Space</option>
           {studies.map(study => <option key={study.id} value={study.id}>{study.name}</option>)}
@@ -69,18 +70,15 @@ export function ButtonsEditor({ value, onChange, studies, sourceId, onSourceChan
         const inheritedPixels = inheritedToken && sizing?.resolvedTokens.find(token => token.name === inheritedToken)?.value;
         const draft = pixelDrafts[key] ?? current.slice(0, -2);
         const invalid = overridden && !validPixels(key, draft);
-        return <div key={metric.id} className="buttons-editor__field">
+        return <div key={metric.id} className="interface-field">
           <label htmlFor={`${id}-${metric.id}`}>{metric.label}</label>
           {overridden ? <div className="buttons-editor__pixels">
-            <span className="buttons-editor__pixel-input">
-              <input id={`${id}-${metric.id}`} aria-label={metric.label} type="number" min={metric.id === "fontSize" ? 1 : 0} max="4096" step="1" value={draft} aria-invalid={invalid || undefined} aria-describedby={invalid ? `${id}-pixel-error` : undefined}
-                onChange={event => {
-                  const input = event.target.value;
-                  setPixelDrafts(previous => ({ ...previous, [key]: input }));
-                  if (validPixels(key, input)) updateMetric(metric.id, `${Number(input)}px`);
-                }} />
-              <span aria-hidden="true">px</span>
-            </span>
+            <NumberInput unit="px" id={`${id}-${metric.id}`} aria-label={metric.label} min={metric.id === "fontSize" ? 1 : 0} max="4096" step="1" value={draft} aria-invalid={invalid || undefined} aria-describedby={invalid ? `${id}-pixel-error` : undefined}
+              onChange={event => {
+                const input = event.target.value;
+                setPixelDrafts(previous => ({ ...previous, [key]: input }));
+                if (validPixels(key, input)) updateMetric(metric.id, `${Number(input)}px`);
+              }} />
             <Button className="composition-action" aria-label={`Use token for ${metric.label.toLowerCase()}`} title="Use token" disabled={!tokens.length}
               onClick={() => {
                 const target = Number(draft);
@@ -110,7 +108,7 @@ export function ButtonsEditor({ value, onChange, studies, sourceId, onSourceChan
           <details className="buttons-editor__states">
             <summary>States</summary>
             <div className="interaction-editor__controls" role="group" aria-label="Button state settings">
-              <p className="interaction-editor__hint">Hover, pressed, focus, disabled and loading work automatically. Customize the shared behavior for this button family.</p>
+              <p className="interface-hint">Hover, pressed, focus, disabled and loading work automatically. Customize the shared behavior for this button family.</p>
               <InteractionControls value={value.states ?? createInteractionConfiguration()} onChange={states => onChange({ ...value, states })} />
               <Button onClick={() => onChange({ ...value, states: createInteractionConfiguration() })} leadingIcon={<RotateCcw size={14} aria-hidden="true" />}>Use default states</Button>
             </div>
@@ -121,17 +119,17 @@ export function ButtonsEditor({ value, onChange, studies, sourceId, onSourceChan
       {!!missing.length && <p role="status">Choose Size & Space with {missing.join(", ")}, or override spacing.</p>}
     </div>
     <div className="interaction-editor__preview">
-      {!dimensionSize && <><label className="buttons-editor__field">Variant
+      {!dimensionSize && <><label className="interface-field">Variant
         <Select aria-label="Button variant" value={variant} onChange={event => setVariant(event.target.value as ButtonVariant)}>
           {options.variants.map(item => <option key={item} value={item}>{item[0].toUpperCase() + item.slice(1)}</option>)}
         </Select>
       </label>
-      <label className="buttons-editor__field">State
+      <label className="interface-field">State
         <Select aria-label="Button sample state" value={state} onChange={event => setState(event.target.value as InteractionState | "loading")}>
           {INTERACTION_STATES.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}<option value="loading">Loading</option>
         </Select>
       </label>
-      <label className="buttons-editor__field">Icon
+      <label className="interface-field">Icon
         <Select aria-label="Button icon" value={icon} onChange={event => setIcon(event.target.value)}>
           {options.icons.map(item => <option key={item} value={item}>{({ none: "None", leading: "Leading", trailing: "Trailing", only: "Icon only" })[item]}</option>)}
         </Select>

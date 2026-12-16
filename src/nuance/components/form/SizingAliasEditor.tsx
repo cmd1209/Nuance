@@ -20,9 +20,9 @@ export function SizingAliasEditor<K extends string>({ value, onChange, studies, 
   const resolved = resolveSizingAliases(value, roles, tokens);
   if (!studies.length && requiresSource) return <EmptyState message={`Save a Size & Space system first, then use its tokens to build a ${kind.toLowerCase()} scheme.`}
     action={<Button onClick={onCreateSizing}>Create a Size & Space system</Button>} />;
-  return <div className="sizing-alias-editor">
+  return <div className="interface-editor sizing-alias-editor">
     <div className="sizing-alias-editor__controls">
-      <label className="sizing-alias-editor__source">Preview with Size & Space
+      <label className="interface-field">Preview with Size & Space
         <Select aria-label="Preview with Size & Space" value={source?.id ?? ""} onChange={event => onSourceChange(event.target.value)}>
           <option value="" disabled={requiresSource}>{requiresSource ? "Choose a Size & Space system…" : "None · fixed values"}</option>
           {studies.map(study => <option key={study.id} value={study.id}>{study.name}</option>)}
@@ -31,8 +31,8 @@ export function SizingAliasEditor<K extends string>({ value, onChange, studies, 
       <p>{description}</p>
       {!studies.length && !requiresSource && <Button onClick={onCreateSizing}>Create a Size & Space system</Button>}
       {extraControls}
-      {roles.map(role => <label key={role.id} className="sizing-alias-editor__mapping">
-        <span>{role.label}<small>{role.id}</small></span>
+      {roles.map(role => <label key={role.id} className="interface-field">
+        <span title={role.id}>{role.label}</span>
         <Select aria-label={role.id} disabled={!source && requiresSource} value={value[role.id]} onChange={event => onChange({ ...value, [role.id]: event.target.value })}>
           {!tokens.some(token => token.name === value[role.id]) && <option value={value[role.id]} disabled>{value[role.id]} — unavailable</option>}
           {tokens.map(token => <option key={token.name} value={token.name}>{token.label ?? `${token.name} · ${token.value}px`}</option>)}

@@ -3,9 +3,6 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: start;
     gap: var(--gap-2xl);
-    width: 100%;
-    max-width: var(--app-reading-width);
-    text-align: start;
 }
 
 .interaction-editor__controls,
@@ -14,32 +11,6 @@
     flex-direction: column;
     gap: var(--gap-lg);
     min-width: 0;
-}
-
-.interaction-editor__field {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(60px, 1fr) 4ch;
-    align-items: center;
-    gap: var(--gap-sm);
-    min-height: var(--size-target-min);
-}
-
-.interaction-editor__field input {
-    width: 100%;
-    min-width: 0;
-    min-height: var(--size-target-min);
-    accent-color: var(--color-text-secondary);
-}
-
-.interaction-editor__field output {
-    text-align: end;
-}
-
-.interaction-editor__hint {
-    margin: 0;
-    color: var(--color-text-secondary);
-    font-size: var(--caption-font-size);
-    line-height: var(--caption-line-height);
 }
 
 .interaction-editor__state,

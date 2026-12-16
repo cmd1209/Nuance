@@ -14,12 +14,12 @@ export function BordersEditor({ value, onChange, studies, sourceId, onSourceChan
     roles={BORDER_ROLES} kind="Borders" fixedOptions={BORDER_FIXED_TOKENS} requiresSource={false}
     description="Use sizing tokens or fixed widths. Colors follow your design palette."
     extraControls={<>
-      <label className="sizing-alias-editor__mapping"><span>Line style</span>
+      <label className="interface-field"><span>Line style</span>
         <Select aria-label="Border style" value={value.style} onChange={event => onChange({ ...value, style: event.target.value as BordersConfiguration["style"] })}>
           {BORDER_STYLES.map(style => <option key={style} value={style}>{style[0].toUpperCase() + style.slice(1)}</option>)}
         </Select>
       </label>
-      <label className="sizing-alias-editor__mapping"><span>Color role</span>
+      <label className="interface-field"><span>Color role</span>
         <Select aria-label="Border color role" value={value.colorRole} onChange={event => onChange({ ...value, colorRole: event.target.value as BordersConfiguration["colorRole"] })}>
           {BORDER_COLOR_ROLES.map(role => <option key={role.id} value={role.id}>{role.label}</option>)}
         </Select>

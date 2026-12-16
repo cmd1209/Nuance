@@ -72,12 +72,12 @@ export function DesignButtonInspector({ floating = false, variant, size, state, 
     <p className="design-button-inspector__hint" title={`Changes apply to all ${variant} buttons.`}>Shared button style</p>
     <div className="design-button-inspector__section design-button-inspector__preview">
       <h3>Preview</h3>
-      <label className="buttons-editor__field">Size
+      <label className="interface-field">Size
         <Select aria-label="Inspector button size" value={size} onChange={event => onSizeChange(event.target.value as ButtonSize)}>
           {system.buttonOptions.sizes.map(item => <option key={item} value={item}>{item[0].toUpperCase() + item.slice(1)}</option>)}
         </Select>
       </label>
-      <label className="buttons-editor__field">State
+      <label className="interface-field">State
         <Select aria-label="Inspector button state" value={state} onChange={event => onStateChange(event.target.value as InteractionState | "loading")}>
           {INTERACTION_STATES.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}<option value="loading">Loading</option>
         </Select>

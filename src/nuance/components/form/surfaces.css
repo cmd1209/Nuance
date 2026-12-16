@@ -14,17 +14,6 @@
     color: var(--surface-heading);
 }
 
-.surfaces-editor {
-    width: 100%;
-    max-width: var(--app-reading-width);
-    text-align: start;
-}
-
-.surfaces-editor__intro {
-    margin: 0 0 var(--gap-xl);
-    color: var(--color-text-secondary);
-}
-
 .surfaces-editor__controls {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));

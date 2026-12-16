@@ -113,6 +113,15 @@ Design tokens are not an excuse to introduce unnecessary abstraction.
 
 Compact controls follow the segmented toggle: `--control-height` (34px for a fine pointer, 44px for touch), 12px labels with a 16px line height, and shared padding and gap aliases. Use the shared `Select` component for native dropdowns; arrow placement and dimensions live in `interface-controls.css`. Compact action buttons and segmented selectors use the same tokens. Navigation, whole-card actions and editable design-preview output retain their own layout roles.
 
+Use `NumberInput` for numeric controls with optional units and `RangeField` for
+labeled sliders with a live value. Both retain native keyboard behavior. Numeric
+inputs use 16px text on touch devices to avoid automatic mobile input zoom.
+Shared label rows use `.interface-field`, supporting text uses `.interface-hint`,
+and secondary explanations use native details with `.interface-details`.
+These styles belong in `interface-controls.css`, rather than another component's
+stylesheet. Form editors share `.interface-editor` for reading width and UI
+typography; preview artwork keeps its own selected design tokens.
+
 ### Shared heading hierarchy
 
 Nuance's UI headings are defined once in `src/nuance/nuance.css`, scoped to `.nuance-app`:

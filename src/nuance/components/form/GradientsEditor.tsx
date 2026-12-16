@@ -1,3 +1,4 @@
+import { RangeField } from "../RangeField";
 import { useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { MAX_COLORS, paletteAttribution, type Composition } from "../../domain/composition";
@@ -27,30 +28,28 @@ export function GradientsEditor({ value, onChange, palettes, loading = false, er
     stops.splice(at + 1, 0, { color: value.stops.length % MAX_COLORS + 1, position: Math.round((stops[at].position + stops[at + 1].position) / 2), opacity: 100 });
     onChange({ ...value, stops });
   }
-  return <div className="gradients-editor">
-    <p>Build a gradient from your palette. Saved recipes remember color positions, so they adapt to whichever palette you select in Design.</p>
+  return <div className="interface-editor gradients-editor">
+    <p>Create a gradient that adapts to your design palette.</p>
     {loading && <p role="status">Loading saved palettes…</p>}
     {error && <div><p role="alert">{error}</p>{onRetry && <Button onClick={onRetry}>Retry palettes</Button>}</div>}
-    <label className="buttons-editor__field">Preview palette
+    <label className="interface-field">Preview palette
       <Select aria-label="Gradient preview palette" value={palette?.id ?? ""} disabled={!palettes.length} onChange={event => setPaletteId(event.target.value)}>
         {!palettes.length && <option value="">Sample palette</option>}
-        {palettes.map(item => <option key={item.id} value={item.id}>{paletteAttribution(item)} · {item.colors.map(color => color.hex).join(" ")}</option>)}
+        {palettes.map(item => <option key={item.id} value={item.id}>{paletteAttribution(item)}</option>)}
       </Select>
     </label>
-    {!palette && !loading && <p className="interaction-editor__hint">Save a palette in Color to try your own colors. This preview uses a sample palette.</p>}
+    {!palette && !loading && <p className="interface-hint">Save a palette in Color to try your own colors. This preview uses a sample palette.</p>}
     <div className="gradients-editor__layout">
       <div className="gradients-editor__controls">
-        <label className="buttons-editor__field">Type
+        <label className="interface-field">Type
           <Select aria-label="Gradient type" value={value.type} onChange={event => onChange({ ...value, type: event.target.value as GradientsConfiguration["type"] })}>
             <option value="linear">Linear</option><option value="radial">Radial</option>
           </Select>
         </label>
-        {value.type === "linear" ? <label className="gradients-editor__range">Angle
-          <input aria-label="Gradient angle" type="range" min="0" max="360" value={value.angle} onChange={event => onChange({ ...value, angle: Number(event.target.value) })} /><output>{value.angle}°</output>
-        </label> : <>
-          {(["x", "y"] as const).map(axis => <label key={axis} className="gradients-editor__range">{axis === "x" ? "Horizontal center" : "Vertical center"}
-            <input aria-label={`Gradient ${axis} center`} type="range" min="0" max="100" value={value[axis]} onChange={event => onChange({ ...value, [axis]: Number(event.target.value) })} /><output>{value[axis]}%</output>
-          </label>)}
+        {value.type === "linear" ? <RangeField label="Angle" name="Gradient angle" min={0} max={360} value={value.angle} unit="°"
+          onChange={angle => onChange({ ...value, angle })} /> : <>
+          {(["x", "y"] as const).map(axis => <RangeField key={axis} label={axis === "x" ? "Horizontal center" : "Vertical center"} name={`Gradient ${axis} center`}
+            min={0} max={100} value={value[axis]} unit="%" onChange={next => onChange({ ...value, [axis]: next })} />)}
         </>}
         <div className="gradients-editor__stops" role="group" aria-label="Gradient stops">
           {value.stops.map((stop, index) => <fieldset key={index} className="gradients-editor__stop">
@@ -63,12 +62,10 @@ export function GradientsEditor({ value, onChange, palettes, loading = false, er
                 onClick={() => onChange({ ...value, stops: value.stops.filter((_, position) => position !== index) })} leadingIcon={<Trash2 size={16} aria-hidden="true" />} />
             </div>
             <output className="gradients-editor__hex" aria-label={`Stop ${index + 1} resolved color`}>{resolved.stops[index].hex}</output>
-            <label className="gradients-editor__range">Position
-              <input aria-label={`Stop ${index + 1} position`} type="range" min={value.stops[index - 1]?.position ?? 0} max={value.stops[index + 1]?.position ?? 100} value={stop.position} onChange={event => updateStop(index, { position: Number(event.target.value) })} /><output>{stop.position}%</output>
-            </label>
-            <label className="gradients-editor__range">Opacity
-              <input aria-label={`Stop ${index + 1} opacity`} type="range" min="0" max="100" value={stop.opacity} onChange={event => updateStop(index, { opacity: Number(event.target.value) })} /><output>{stop.opacity}%</output>
-            </label>
+            <RangeField label="Position" name={`Stop ${index + 1} position`} min={value.stops[index - 1]?.position ?? 0} max={value.stops[index + 1]?.position ?? 100}
+              value={stop.position} unit="%" onChange={position => updateStop(index, { position })} />
+            <RangeField label="Opacity" name={`Stop ${index + 1} opacity`} min={0} max={100} value={stop.opacity} unit="%"
+              onChange={opacity => updateStop(index, { opacity })} />
           </fieldset>)}
           <Button disabled={value.stops.length >= 5} onClick={addStop} leadingIcon={<Plus size={16} aria-hidden="true" />}>Add stop</Button>
         </div>
@@ -80,8 +77,11 @@ export function GradientsEditor({ value, onChange, palettes, loading = false, er
             <span>A LITTLE COLOR, A NEW DIRECTION</span><h3>Good ideas deserve a brighter beginning.</h3><p>Your palette brings it all together.</p><StudyButton variant="outline" interactive={false}>Explore the possibilities →</StudyButton>
           </StudySurface>
         </StudyButtonProvider>
-        <p className="interaction-editor__hint">The text sample adds an overlay when needed for readability. Colors repeat from the start when a palette has fewer positions.</p>
-        <code className="gradients-editor__css">{resolved.css}</code>
+        <details className="interface-details">
+          <summary>Gradient details</summary>
+          <p className="interface-hint">Saved gradients follow color positions in your selected palette. Colors repeat when a palette has fewer positions. A text overlay is added when needed for readability.</p>
+          <code className="gradients-editor__css">{resolved.css}</code>
+        </details>
       </div>
     </div>
     <fieldset className="gradients-editor__assignments"><legend>Apply in Design</legend>

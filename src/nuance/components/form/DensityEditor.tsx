@@ -4,6 +4,7 @@ import type { SizingStudy } from "../../domain/formStudies";
 import { SPACING_ROLES } from "../../domain/spacing";
 import { DesignPreviewSurface } from "../DesignPreview";
 import { Select } from "../Select";
+import { Button } from "../Button";
 import "./density.css";
 
 export function DensityEditor({ value, onChange, studies, sourceId, onSourceChange }: {
@@ -13,22 +14,21 @@ export function DensityEditor({ value, onChange, studies, sourceId, onSourceChan
   const sizing = studies.find(study => study.id === sourceId);
   const system = resolveDesignSystem({ sizing, density: value.preset });
   const dimensions = [system.spacing.small, system.spacing.gap, system.spacing.layout, system.spacing.padding, system.spacing.section];
-  return <div className="density-editor">
-    <p>Choose how much room your layout gives its content. Density adjusts gaps and container padding using the Size & Space scale selected in Design.</p>
-    <div className="density-editor__options" role="group" aria-label="Density presets">
-      {DENSITY_OPTIONS.map(option => <button type="button" key={option.value} aria-pressed={value.preset === option.value}
-        onClick={() => onChange({ preset: option.value })}>
-        <strong>{option.label}</strong>
-        <span>{option.value === "compact" ? "One scale step tighter" : option.value === "spacious" ? "One scale step roomier" : "Your current spacing assignments"}</span>
-      </button>)}
+  return <div className="interface-editor density-editor">
+    <p>Adjust the room between content and around containers.</p>
+    <div className="density-editor__options interface-choices" role="group" aria-label="Density presets">
+      {DENSITY_OPTIONS.map(option => {
+        const description = option.value === "compact" ? "One scale step tighter" : option.value === "spacious" ? "One scale step roomier" : "Your current spacing assignments";
+        return <Button key={option.value} aria-pressed={value.preset === option.value} title={description}
+          aria-label={`${option.label} ${description}`} onClick={() => onChange({ preset: option.value })}>{option.label}</Button>;
+      })}
     </div>
-    <label className="buttons-editor__field">Preview Size & Space
+    <label className="interface-field">Preview Size & Space
       <Select aria-label="Density preview Size & Space" value={sizing?.id ?? ""} onChange={event => onSourceChange(event.target.value)}>
         <option value="">Default preview spacing</option>
         {studies.map(study => <option key={study.id} value={study.id}>{study.name}</option>)}
       </Select>
     </label>
-    <p className="interaction-editor__hint">The scheme saves your density preset. It follows the scale you choose in Design. Typography and button sizes stay independent.</p>
     <div className="density-editor__content">
       <dl className="density-editor__tokens" aria-label="Resolved density spacing">
         {SPACING_ROLES.map((role, index) => <div key={role.id}><dt>{role.label}</dt>
@@ -44,5 +44,9 @@ export function DensityEditor({ value, onChange, studies, sourceId, onSourceChan
         </section>
       </DesignPreviewSurface>
     </div>
+    <details className="interface-details">
+      <summary>How density works</summary>
+      <p className="interface-hint">Compact moves spacing one scale step down; Spacious moves it one step up. Comfortable uses your current assignments. The saved preset follows Size & Space in Design. Typography and button sizes stay independent.</p>
+    </details>
   </div>;
 }

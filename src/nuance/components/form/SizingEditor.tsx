@@ -1,4 +1,6 @@
 import { Select } from "../Select";
+import { Button } from "../Button";
+import { NumberInput } from "../NumberInput";
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { moveSizingPoint, sizingConstraint, sizingCurve, sizingCurvePath, sizingTokens, type SizingConfiguration, type SizingPrecision } from "../../domain/sizing";
 import "./sizing.css";
@@ -50,21 +52,18 @@ export function SizingEditor({ value, onChange, onValidityChange }: {
     onChange(moveSizingPoint(value, index, y, x));
   }
 
-  return <div className="sizing-editor">
+  return <div className="interface-editor sizing-editor">
     <div className="sizing-editor__workspace">
       <div className="sizing-editor__controls">
         <label className="sizing-editor__max">
           <span>Max size</span>
-          <span className="sizing-editor__input">
-            <input type="number" aria-label="Max size" min={value.steps * value.precision} max={4096} step={value.precision} value={maxInput}
-              aria-invalid={!!maxError} aria-describedby={maxError ? `${prefix}-max-error` : undefined}
-              onChange={event => {
-                setMaxInput(event.target.value);
-                const next = event.target.valueAsNumber;
-                if (!sizingConstraint(next, value.precision, value.steps)) onChange({ ...value, maxSize: next });
-              }} />
-            <span aria-hidden="true">px</span>
-          </span>
+          <NumberInput className="sizing-editor__input" unit="px" aria-label="Max size" min={value.steps * value.precision} max={4096} step={value.precision} value={maxInput}
+            aria-invalid={!!maxError} aria-describedby={maxError ? `${prefix}-max-error` : undefined}
+            onChange={event => {
+              setMaxInput(event.target.value);
+              const next = event.target.valueAsNumber;
+              if (!sizingConstraint(next, value.precision, value.steps)) onChange({ ...value, maxSize: next });
+            }} />
         </label>
         <label className="sizing-editor__steps">
           <span>Steps</span>
@@ -75,12 +74,12 @@ export function SizingEditor({ value, onChange, onValidityChange }: {
         </label>
         <fieldset className="sizing-editor__precision">
           <legend>Precision</legend>
-          <div className="sizing-editor__segments">
+          <div className="interface-choices">
             {([1, 2, 4] as SizingPrecision[]).map(precision => {
               const unavailable = sizingConstraint(value.maxSize, precision, value.steps);
-              return <button key={precision} type="button" aria-pressed={value.precision === precision}
+              return <Button key={precision} aria-pressed={value.precision === precision}
                 disabled={!!unavailable} title={unavailable || `${precision}px precision`}
-                onClick={() => onChange({ ...value, precision })}>{precision}px</button>;
+                onClick={() => onChange({ ...value, precision })}>{precision}px</Button>;
             })}
           </div>
         </fieldset>
