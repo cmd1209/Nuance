@@ -1,3 +1,4 @@
+import type { FormSettingId } from "./domain/form";
 import { useCallback, useEffect, useLayoutEffect, useReducer, useRef, useState } from "react";
 import { HeartPlus, RotateCcw } from "lucide-react";
 import { useAccount, accountError } from "./account/useAccount";
@@ -136,6 +137,11 @@ export default function NuanceApp() {
     setFormEditRequest({ ownerId: account.user.id, id, revision: ++formEditRevision.current, select });
     navigate("form");
   }
+  function openFormEditor(setting: FormSettingId) {
+    if (!account.user) { navigate("form"); return; }
+    setFormEditRequest({ ownerId: account.user.id, setting, revision: ++formEditRevision.current });
+    navigate("form");
+  }
   function rememberEditorTrigger() {
     selectionTrigger.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
   }
@@ -219,7 +225,7 @@ export default function NuanceApp() {
     <TypesSection savedViewRequest={savedViewRequests.types} favorites={favorites} hidden={application.activeSection !== "types"} account={account} onSignIn={() => setAccountOpen(true)} onViewChange={() => main.current?.scrollIntoView({ block: "start", behavior: "instant" })} />
     <FormSection editRequest={formEditRequest} onEditRequestHandled={opened => { if (opened) setOpenedFormSource(formEditRequest); setFormEditRequest(null); if (!opened) navigate("designs"); }} savedViewRequest={savedViewRequests.form} studies={studies} hidden={application.activeSection !== "form"} account={account} onSignIn={() => setAccountOpen(true)}
       onViewChange={() => main.current?.scrollIntoView({ block: "start", behavior: "instant" })} />
-    <DesignsSection designs={designs} favorites={favorites} studies={studies} hidden={application.activeSection !== "designs" || !designReady} account={account} onEditForm={openFormComponent} openedFormSource={openedFormSource} onVisit={openSavedFoundation}
+    <DesignsSection designs={designs} favorites={favorites} studies={studies} hidden={application.activeSection !== "designs" || !designReady} account={account} onEditForm={openFormComponent} onCreateForm={openFormEditor} openedFormSource={openedFormSource} onVisit={openSavedFoundation}
       onSavedColors={() => openColorView("saved")} onExploreColors={() => openColorView("explore")} onSignIn={() => setAccountOpen(true)} />
   </AppShell>;
 }

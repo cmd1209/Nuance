@@ -148,7 +148,6 @@ try {
  await page.screenshot({path:artifacts+'/editor-mobile.png',fullPage:true});
  await saveAlignment('Bottom end');
  assert.deepEqual(library.find(row=>row.document.name==='Bottom end').document.values,{horizontal:'end',vertical:'end'});
- await page.getByRole('tablist',{name:'Form views',exact:true}).getByRole('tab',{name:'Saved',exact:true}).click();
  await click('Edit Bottom end');
  assert.equal(await group.getByRole('button',{name:'Bottom end',exact:true}).getAttribute('aria-pressed'),'true');
  await group.getByRole('button',{name:'Top center',exact:true}).click();

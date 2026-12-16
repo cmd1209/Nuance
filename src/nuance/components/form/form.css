@@ -4,8 +4,7 @@
     gap: var(--gap-3xl);
 }
 
-.form-groups--explore,
-.form-groups--saved {
+.form-groups--explore {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: start;
@@ -133,8 +132,7 @@
     overflow-wrap: anywhere;
 }
 
-.form-setting__status,
-.form-saved-component__heading span {
+.form-setting__status {
     font-size: var(--caption-font-size);
     line-height: var(--body-sm-line-height);
     color: var(--color-text-tertiary);
@@ -142,17 +140,6 @@
 
 .form-setting svg {
     flex-shrink: 0;
-}
-
-.form-saved-component {
-    margin-top: var(--gap-lg);
-}
-
-.form-saved-component__heading {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: var(--gap-sm);
 }
 
 .form-editor-shell {
@@ -200,63 +187,6 @@
 
     .collection-grid.form-grid--explore {
         grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-}
-
-.collection-grid.form-grid--saved {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--gap-md);
-}
-
-.form-study-card {
-    position: relative;
-}
-
-.form-study-card:hover {
-    background: var(--color-bg-surface-hover);
-}
-
-.nuance-button.form-study-card__open {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    padding: 0;
-    border-radius: inherit;
-    background: transparent;
-}
-
-.nuance-button.form-study-card__open:hover:not(:disabled):not([aria-disabled="true"]),
-.nuance-button.form-study-card__open:active:not(:disabled):not([aria-disabled="true"]) {
-    background: transparent;
-}
-
-.nuance-button.form-study-card__open:focus-visible {
-    outline-offset: -3px;
-}
-
-.form-study-card__actions {
-    position: relative;
-    z-index: 1;
-    display: flex;
-    flex-shrink: 0;
-}
-
-.form-study-card__actions .nuance-button {
-    min-width: var(--control-height);
-    min-height: var(--control-height);
-    padding: var(--padding-sm);
-}
-
-@media (max-width: 1024px) {
-    .collection-grid.form-grid--saved {
-        grid-template-columns: minmax(0, 1fr);
-    }
-}
-
-@media (max-width: 700px) {
-    .form-groups--saved {
-        grid-template-columns: minmax(0, 1fr);
     }
 }
 

@@ -712,7 +712,7 @@ test("global navigation exposes four singular destinations and identifies one ac
 });
 
 import { FormSection } from "../src/nuance/components/FormSection";
-import { SavedFormConfigurations } from "../src/nuance/components/form/SavedFormConfigurations";
+import { FormStudySwitcher } from "../src/nuance/components/form/FormStudySwitcher";
 import { FORM_GROUPS, canSaveFormConfiguration, type SavedFormConfiguration } from "../src/nuance/domain/form";
 import { DesignsSection } from "../src/nuance/components/DesignsSection";
 import { FOUNDATION_SECTIONS } from "../src/nuance/domain/sections";
@@ -757,23 +757,24 @@ test("Form discovery enables layout foundations including grids, containers and 
   for (const name of ["Size &amp; Space", "Grids", "Containers", "Density", "Radii", "Borders", "Shadows", "Buttons", "Surface treatment", "Gradients", "Alignment"]) assert.ok(available.some(button => button.includes(name)));
   assert.ok(!buttons.some(button => button.includes("Interaction states")));
   assert.ok(!markup.includes('id="form-edit-tab"'));
+  assert.ok(!markup.includes('id="form-saved-tab"'));
+  assert.ok(!markup.includes('id="form-saved-panel"'));
 });
 
-test("Saved Form groups configurations by section and component without discovery copy", () => {
-  const items: SavedFormConfiguration[] = [
-    { id: "shadow-1", setting: "shadows", name: "Soft shadow", values: {} },
-    { id: "space-1", setting: "sizing", name: "Compact spacing", values: {} },
-    { id: "space-2", setting: "sizing", name: "Generous spacing", values: {} },
-  ];
-  const markup = renderToStaticMarkup(createElement(SavedFormConfigurations, { items, onOpen: noop }));
-  assert.ok(markup.indexOf("Compact spacing") < markup.indexOf("Soft shadow"));
+test("Form scheme switcher shows only the current component's names and keeps creation and deletion local", () => {
+  const first = createSizingStudy(crypto.randomUUID(), "Standard", createSizingConfiguration());
+  const second = createSizingStudy(crypto.randomUUID(), "Dynamic", createSizingConfiguration());
+  const other = createRadiiStudy(crypto.randomUUID(), "Rounded", createRadiiConfiguration());
+  const markup = renderToStaticMarkup(createElement(FormStudySwitcher, { setting: "sizing", items: [first, other, second], currentId: first.id,
+    busy: false, onOpen: noop, onNew: noop, onDelete: noop }));
+  assert.ok(markup.indexOf("Dynamic") < markup.indexOf("Standard"));
+  assert.ok(!markup.includes("Rounded"));
   assert.ok(markup.includes("2/2"));
-  assert.ok(markup.includes('aria-label="Saved Size &amp; Space"'));
-  for (const group of FORM_GROUPS) {
-    assert.ok(markup.includes(`id="form-saved-${group.id}"`));
-    assert.ok(!markup.includes(group.description));
-    assert.ok(!markup.includes(group.subtitle));
-  }
+  assert.match(markup, /aria-label="Saved Size &amp; Space"/);
+  assert.match(markup, /aria-label="Edit Standard"[^>]*aria-pressed="true"/);
+  assert.match(markup, /aria-label="Delete Standard"/);
+  assert.match(markup, /aria-label="New Size &amp; Space"/);
+  assert.ok(!markup.includes("form-groups"));
 });
 
 test("Form allows two configurations per component and updates at capacity", () => {

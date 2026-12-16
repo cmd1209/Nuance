@@ -24,6 +24,10 @@ Use expanded, multiline CSS formatting.
 - Never use one-line declaration blocks, including for simple selectors.
 - Use multiline formatting inside media queries and pseudo-class rules.
 
+Run `npm run check:css` to check source stylesheets for expanded blocks,
+four-space indentation, declaration spacing, and semicolons. The production
+build also runs this check. It uses the existing PostCSS dependency.
+
 ### Correct
 
 ```css

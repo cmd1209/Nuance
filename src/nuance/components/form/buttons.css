@@ -309,10 +309,17 @@
         grid-template-columns: repeat(4, minmax(0, 1fr));
         gap: var(--gap-sm);
     }
+
     .buttons-setup__progress li {
         flex-direction: column;
         align-items: flex-start;
     }
-    .buttons-setup__canvas { padding: var(--padding-md); }
-    .buttons-setup__actions > .nuance-button { flex: 1 1 auto; }
+
+    .buttons-setup__canvas {
+        padding: var(--padding-md);
+    }
+
+    .buttons-setup__actions > .nuance-button {
+        flex: 1 1 auto;
+    }
 }

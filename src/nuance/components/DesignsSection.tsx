@@ -35,7 +35,7 @@ import { DesignPreviewControls } from "./DesignPreviewControls";
 import { DesignToolbarMenu } from "./DesignToolbarMenu";
 import { DesignIngredientDialog, type DesignIngredient } from "./DesignIngredientDialog";
 import { Icon } from "./Icon";
-import { FORM_GROUPS, FORM_SETTING_LABELS } from "../domain/form";
+import { FORM_GROUPS, FORM_SETTING_LABELS, type FormSettingId } from "../domain/form";
 import { Button } from "./Button";
 import { EmptyState } from "./EmptyState";
 import { SectionNavigation } from "./SectionNavigation";
@@ -47,8 +47,9 @@ import { DesignTypefaceCard } from "./types/DesignTypefaceCard";
 import { FormSettingIcon } from "./form/FormSettingIcon";
 
 /** Layout foundation, using the same account-owned ingredients as their editors. */
-export function DesignsSection({ account, hidden, onSavedColors, onExploreColors, onVisit, onEditForm, openedFormSource, onSignIn, favorites, studies, designs }: {
+export function DesignsSection({ account, hidden, onSavedColors, onExploreColors, onVisit, onEditForm, onCreateForm, openedFormSource, onSignIn, favorites, studies, designs }: {
   designs: SavedDesigns; favorites: Pick<TypefaceFavorites, "saved" | "loading" | "error" | "refresh">; studies: Pick<FormStudies, "saved" | "loading" | "error" | "refresh">; account: Account; hidden: boolean;
+  onCreateForm?: (setting: FormSettingId) => void;
   onEditForm?: (id: string, select?: boolean) => void; openedFormSource?: FormEditRequest | null;
   onSavedColors: () => void; onExploreColors: () => void; onVisit: (section: FoundationSectionId) => void; onSignIn: () => void;
 }) {
@@ -251,7 +252,7 @@ export function DesignsSection({ account, hidden, onSavedColors, onExploreColors
         content: <IngredientCard icon={<FormSettingIcon setting={setting} />} name={item.document.name} />,
         onEdit: onEditForm && item.document.id !== NO_BORDERS_ID && studies.saved.some(source => source.document.id === item.document.id) ? () => editFormSource(item.document.id) : undefined })),
       onSelect: (id: string) => { if (ownerId) dispatchSelection({ type: "form", ownerId, setting, id }); },
-      onEdit: () => onVisit("form"), editLabel: "Edit saved Form components", empty: `No saved ${FORM_SETTING_LABELS[setting].toLowerCase()} configurations yet.`, loading: studies.loading, error: studies.error,
+      onEdit: () => { if (onCreateForm) onCreateForm(setting); else onVisit("form"); }, editLabel: `Open ${FORM_SETTING_LABELS[setting]} editor`, empty: `No saved ${FORM_SETTING_LABELS[setting].toLowerCase()} configurations yet.`, loading: studies.loading, error: studies.error,
       onRetry: () => { void studies.refresh(); },
     })),
   ];

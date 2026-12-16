@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "npm run check:css && tsc -b && vite build",
+    "check:css": "node scripts/check-css.mjs",
     "preview": "vite preview",
     "test": "node scripts/test.mjs",
     "werner:import": "node scripts/import-werner.mjs",
