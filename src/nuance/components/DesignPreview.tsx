@@ -130,7 +130,7 @@ export function DesignPreview({ alignment, gradients, grids, containers, density
       <div role="tabpanel" id="design-template-landing-panel" aria-labelledby="design-template-landing-tab" hidden={template !== 'landing'}><LandingPagePreview buttons={!!buttons} inspecting={inspecting} interactive={true} disabled={previewState === 'disabled'} /></div>
       <div role="tabpanel" id="design-template-dashboard-panel" aria-labelledby="design-template-dashboard-tab" hidden={template !== 'dashboard'}><Dashboard buttons={!!buttons} interactive={true} disabled={previewState === 'disabled'} /></div>
     </DesignPreviewSurface>
-    {sizingMessage && <p className="design-preview__status" role="status">{sizingMessage}</p>}
+    {sizingMessage && <p className="design-preview__status" role="alert">{sizingMessage}</p>}
     {typeface && fontStatus === 'unavailable' && <p className="design-preview__status" role="status">Font unavailable. Showing its fallback family.</p>}
   </aside>;
 }

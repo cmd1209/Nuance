@@ -104,16 +104,23 @@ page.on('dialog', dialog => dialog.accept());
 try {
   await page.goto(base);
   await page.getByRole('button',{name:'View Design',exact:true}).click();
-  const trigger=page.getByRole('button',{name:'Export design',exact:true});
-  assert.equal(await trigger.isDisabled(),true);
+  const trigger=page.getByRole('button',{name:'More design actions',exact:true});
+  const exportAction=page.getByRole('button',{name:'Export design',exact:true});
+  const openExport=async()=>{await trigger.click();await exportAction.click();};
+  await trigger.click();
+  await page.getByRole('button',{name:'New design',exact:true}).click();
+  await trigger.click();
+  assert.equal(await exportAction.isDisabled(),true);
+  await page.keyboard.press('Escape');
   await choose('Color palette'); await choose('Typeface'); await choose('Size & Space configuration');
   await choose('Buttons configuration'); await choose('Radii configuration'); await choose('Borders configuration');
-  assert.equal(await trigger.isEnabled(),true);
-  await trigger.click(); await page.keyboard.press('Escape');
+  await trigger.click();
+  assert.equal(await exportAction.isEnabled(),true);
+  await exportAction.click(); await page.keyboard.press('Escape');
   assert.equal(await trigger.evaluate(node=>node===document.activeElement),true);
   const paths={};
   for(const format of ['css','tailwind','tokens','project']) {
-    await trigger.click();
+    await openExport();
     const dialog=page.getByRole('dialog',{name:'Export design',exact:true});
     await dialog.getByLabel('Name',{exact:true}).fill('Studio export');
     await dialog.getByLabel('Format',{exact:true}).selectOption(format);
@@ -160,7 +167,7 @@ try {
   assert.equal(writes,0,'export must not write account data');
   await page.bringToFront(); await page.setViewportSize({width:320,height:780});
   await page.screenshot({path:join(artifacts,'export-mobile-before.png')});
-  await trigger.click();
+  await openExport();
   const box=await page.getByRole('dialog',{name:'Export design',exact:true}).boundingBox();
   assert.ok(box.x>=0 && box.x+box.width<=321);
   await page.screenshot({path:join(artifacts,'export-mobile.png')});

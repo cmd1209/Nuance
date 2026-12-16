@@ -102,7 +102,12 @@ page.on('dialog', dialog => dialog.accept());
 
 
 
-const click = name => page.getByRole('button',{name,exact:true}).click();
+const click = async name => {
+  const button=page.getByRole('button',{name,exact:true});
+  if(['New design','Rename design','Delete design','Export design'].includes(name)&&!await button.isVisible())
+    await page.getByRole('button',{name:'More design actions',exact:true}).click();
+  await button.click();
+};
 const older = {...legacyDocument,id:crypto.randomUUID(),name:'Earlier landing page'};
 const recent = domain.readDesign({...legacyDocument,id:crypto.randomUUID(),name:'Recent studio',template:'dashboard',density:'spacious'});
 const rows=()=>[
@@ -139,16 +144,17 @@ try {
     const geometry=await title.locator('..').evaluate(node=>({
       overflow:document.documentElement.scrollWidth>innerWidth,
       parent:node.getBoundingClientRect().toJSON(),title:node.querySelector('h2').getBoundingClientRect().toJSON(),
-      tabs:node.querySelector('[role=tablist]').getBoundingClientRect().toJSON(),
+      actions:node.querySelector('[aria-label="Design actions"]').getBoundingClientRect().toJSON(),
     }));
     assert.equal(geometry.overflow,false,`long title fits at ${width}px`);
-    assert.ok(geometry.tabs.right<=geometry.parent.right+1&&geometry.title.right<=geometry.parent.right+1);
-    assert.ok(geometry.tabs.left>=geometry.title.right-1||geometry.tabs.top>=geometry.title.bottom-1,'name and tabs never overlap');
+    assert.ok(geometry.actions.right<=geometry.parent.right+1&&geometry.title.right<=geometry.parent.right+1);
+    assert.ok(geometry.actions.left>=geometry.title.right-1||geometry.actions.top>=geometry.title.bottom-1,'name and actions never overlap');
     await page.screenshot({path:`${artifacts}/desktop-${width}.png`});
   }
   await page.setViewportSize({width:390,height:844});
-  await title.waitFor({state:'detached'});
-  assert.equal(await title.count(),0,'mobile retains its existing controls');
+  await page.getByRole('region',{name:'Design editing tools',exact:true}).waitFor();
+  assert.equal(await title.count(),1,'mobile shows the same document identity once');
+  assert.equal(await title.evaluate(node=>!!node.closest('.design-editing-bar')),true);
   assert.equal(await page.locator('.designs-template-controls--bottom').count(),1);
   await page.setViewportSize({width:1440,height:1000});
   await page.getByRole('tab',{name:'Saved',exact:true}).click();

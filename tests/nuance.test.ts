@@ -808,9 +808,13 @@ test("Design preserves desktop editing columns and independent template controls
   assert.match(markup, /data-template="landing"/);
   assert.ok(!markup.match(/id="designs-edit-panel"[^>]*hidden/), "Design opens directly in its landing-page editor");
   assert.ok(!markup.includes('<h2>Preview</h2>'));
-  assert.ok(markup.indexOf('aria-label="Preview template"') < markup.indexOf('class="designs-workspace"'));
-  assert.ok(markup.indexOf('class="design-ingredient-grid"') < markup.indexOf('aria-label="Design settings"'));
-  assert.ok(markup.indexOf('aria-label="Design settings"') < markup.indexOf('class="designs-preview-panel"'));
+  assert.ok(markup.indexOf('aria-label="Design actions"') < markup.indexOf('class="designs-workspace"'));
+  assert.ok(markup.indexOf('class="designs-preview-panel"') < markup.indexOf('aria-label="Preview template"'));
+  assert.ok(!markup.includes('aria-label="Design settings"'));
+  assert.match(markup, /aria-label="Preview controls"/);
+  assert.match(markup, /aria-label="Preview settings"/);
+  assert.match(markup, /aria-label="Reload design"/);
+  assert.match(markup, /aria-label="More design actions"/);
   assert.ok(!markup.includes('design-preview__toolbar'));
   assert.match(markup, /aria-label="Design actions"/);
   assert.match(markup, /aria-label="Design ingredients"/);
@@ -818,9 +822,9 @@ test("Design preserves desktop editing columns and independent template controls
   assert.ok(!markup.includes("data-mobile-view"));
   assert.match(markup, /aria-label="Preview template"/);
   assert.ok(!markup.includes('palette-card'));
-  assert.match(markup, /aria-label="Layout density"/);
+  assert.ok(!markup.includes('aria-label="Layout density"'));
   assert.ok(!markup.includes('aria-label="Button preview size"'));
-  assert.match(markup, /aria-label="Export design"/);
+  assert.ok(!markup.includes('aria-label="Export design"'), "secondary actions stay inside the closed menu");
 });
 
 test("Design keeps library choices inside modals rather than displaying them in the ingredient grid", () => {

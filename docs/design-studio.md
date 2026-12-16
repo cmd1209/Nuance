@@ -14,7 +14,7 @@ With a saved Buttons family selected, Inspect buttons is enabled by default. Cli
 
 The inspector exposes palette assignments, resolved token dimensions and source choosers. Size and state are shared preview controls and remain transient. Color changes stay local until Apply. Cancel discards them; saving the design is disabled while inspector colors remain unapplied. Closing inspection returns keyboard focus to a visible preview target. Disabled and loading appearances remain selectable in Inspect mode; turning inspection off restores real native button states.
 
-Mobile keeps the two workspace panels: selecting a preview button opens Inspect, and returning to ingredients restores Preview and focus. Desktop retains the adjacent inspector and canvas. The role picker uses the same visual spectrum controls as Design's Color chooser.
+Mobile keeps the preview visible beneath its sticky editing bar. Selecting a preview button opens a floating inspector; closing it restores focus to the preview target. Desktop retains the adjacent inspector and canvas. The role picker uses the same visual spectrum controls as Design's Color chooser.
 
 ## Persistence and compatibility
 
@@ -28,4 +28,10 @@ The first contextual target is Buttons. Text, surfaces and containers can add in
 
 ## Workspace controls
 
-The Landing page / Dashboard switch sits in the section heading, aligned with the preview column on desktop. It stays available above both mobile workspace panels. Preview state, button size, inspection and design actions sit below the ingredient grid, separated by a subtle rule. On mobile these controls belong to Choose (or Inspect); Preview displays the canvas. Inspector-specific size and state controls replace the general selectors while a button is being inspected.
+The design name, Reload, Save and More actions form one compact group. On desktop it occupies the section heading above the preview column; on mobile it lives in the sticky ingredient bar. More contains New, Rename, Delete and Export. Reload restores the current saved snapshot and asks before discarding design or inspector changes; it does not write to the account.
+
+Preview controls are secondary. Desktop places Landing page / Dashboard, Preview settings and Inspect above the canvas. Mobile keeps that single group at the bottom of the preview. Preview settings contains transient interaction state and button size; the contextual inspector shares those same values. Density is controlled by its selected Form component. Legacy saved density values remain readable, with no separate density override control.
+
+Preview status, validation and inspection hints always follow the canvas. Validation is shown once, with alert semantics for invalid settings. The slot-limit hint appears when a new design cannot be saved, rather than while updating an existing design.
+
+`tests/consolidated-design-browser.mjs` verifies action grouping, protected reload, source-owned density, preview controls, status placement, save/rename/export, inspection and desktop/mobile layouts with intercepted synthetic data.

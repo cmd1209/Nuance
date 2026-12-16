@@ -30,7 +30,7 @@ export function DesignIngredientControls({ items, busy, onChoose, compact = fals
 /** Mobile editing controls stay independent of the template switch and its placement. */
 export const DesignEditingBar = forwardRef<HTMLDivElement, IngredientControlsProps & { children: ReactNode }>(function DesignEditingBar({ children, ...props }, ref) {
   return <div ref={ref} className="design-editing-bar" role="region" aria-label="Design editing tools">
-    <DesignIngredientControls {...props} compact />
     {children}
+    <DesignIngredientControls {...props} compact />
   </div>;
 });

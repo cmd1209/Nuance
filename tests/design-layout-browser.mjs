@@ -106,7 +106,7 @@ const preview = page.locator('.designs-preview-panel');
 const surface = preview.locator('.design-preview-surface');
 const inspector = page.getByRole('region', { name: 'Button inspector', exact: true });
 async function settings() {
-  const button = bar.getByRole('button', { name: 'Preview settings', exact: true });
+  const button = page.getByRole('button', { name: 'Preview settings', exact: true });
   if (await button.getAttribute('aria-expanded') !== 'true') await button.click();
 }
 try {
@@ -121,8 +121,10 @@ try {
   const desktopColumns = await page.locator('.designs-workspace').evaluate(node => ({ sidebar: node.querySelector('.designs-ingredients').getBoundingClientRect().right, preview: node.querySelector('.designs-preview-panel').getBoundingClientRect().left }));
   assert.ok(desktopColumns.preview > desktopColumns.sidebar, 'desktop preview stays beside the editing column');
   await page.screenshot({ path: `${artifacts}/desktop-unchanged.png` });
+  await settings();
   await page.getByLabel('Interaction preview state', { exact: true }).selectOption('hover');
   await page.getByLabel('Button preview size', { exact: true }).selectOption('large');
+  await page.keyboard.press('Escape');
   assert.equal(await surface.getAttribute('data-state'), 'hover');
   await page.getByRole('tab', { name: 'Dashboard', exact: true }).click();
   assert.equal(await surface.getAttribute('data-template'), 'dashboard');
@@ -179,7 +181,7 @@ try {
   await click('Save design');
   const save = page.getByRole('dialog', { name: 'Save design', exact: true });
   await save.getByLabel('Name', { exact: true }).fill('Editing bar design');
-  await save.getByRole('button', { name: 'Save design', exact: true }).click();
+  await save.getByRole('button', { name: /^(Save|Update) design$/, exact: true }).click();
   await save.waitFor({ state: 'detached' });
   await click('More design actions');
   assert.equal(await page.getByRole('button', { name: 'Rename design', exact: true }).isVisible(), true);
@@ -191,8 +193,10 @@ try {
   assert.equal(designs[0].document.name, 'Renamed editing bar');
   await page.setViewportSize({ width: 1440, height: 900 });
   await bar.waitFor({ state: 'detached' });
-  assert.equal(await page.getByRole('button', { name: 'Rename design', exact: true }).isVisible(), true, 'desktop keeps its direct actions');
+  await click('More design actions');
+  assert.equal(await page.getByRole('button', { name: 'Rename design', exact: true }).isVisible(), true, 'desktop groups secondary actions in the document menu');
   assert.equal(await page.getByRole('button', { name: 'Delete design', exact: true }).isVisible(), true);
+  await page.keyboard.press('Escape');
   await page.setViewportSize({ width: 320, height: 900 });
   assert.ok((await bar.boundingBox()).height < 130, 'saved-design actions also fit the compact mobile bar');
   await click('More design actions');
