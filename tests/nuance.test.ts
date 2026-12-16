@@ -745,7 +745,13 @@ test("Form discovery enables layout foundations including grids, containers and 
     assert.ok(!markup.includes(group.description));
   }
   const buttons = markup.match(/<button[^>]*class="form-setting form-setting--tile"[\s\S]*?<\/button>/g) ?? [];
-  assert.equal(buttons.length, 19);
+  assert.equal(buttons.length, 24);
+  for (const name of ["Alignment", "Iconography", "Gradients", "Inputs", "Selections"]) {
+    const tile = buttons.find(button => button.includes(`aria-label="${name}"`));
+    assert.ok(tile?.includes('aria-disabled="true"'));
+    assert.ok(tile?.includes("Coming soon"));
+  }
+  assert.ok(markup.includes("Controls &amp; Behavior"));
   const available = buttons.filter(button => !button.includes('aria-disabled="true"'));
   assert.equal(available.length, 9);
   for (const name of ["Size &amp; Space", "Grids", "Containers", "Density", "Radii", "Borders", "Shadows", "Buttons", "Surface treatment"]) assert.ok(available.some(button => button.includes(name)));

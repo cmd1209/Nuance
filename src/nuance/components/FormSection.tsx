@@ -250,7 +250,7 @@ export function FormSection({ hidden, onViewChange, account = GUEST_ACCOUNT, onS
           <header className="form-group__heading">
             <h2 id={`form-explore-${group.id}`}>{group.title}</h2>
           </header>
-          <CollectionGrid items={group.settings.filter(id => id !== "interaction-states").map(id => ({ id }))} className="form-grid form-grid--explore" label={`${group.title} settings`}
+          <CollectionGrid items={group.settings.filter(id => id !== "interaction-states").sort((a, b) => a.localeCompare(b )).map(id => ({ id }))} className="form-grid form-grid--explore" label={`${group.title} settings`}
             renderItem={({ id }) => {
               const available = INITIAL_FORM_SETTINGS.includes(id);
               return <button type="button" className="form-setting form-setting--tile" aria-disabled={!available || undefined}

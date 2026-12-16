@@ -5,32 +5,33 @@ export const MAX_SAVED_FORM_CONFIGURATIONS = SOURCE_LIBRARY_LIMITS.form;
 export const FORM_GROUPS = [
   {
     id: "rhythm", title: "Rhythm & Structure",
-    subtitle: "Spacing, sizing, grids, containers, aspect ratios, density.",
+    subtitle: "Spacing, sizing, grids, containers, aspect ratios, density, alignment.",
     description: "Defines how interfaces are arranged and how much room elements occupy.",
-    settings: ["sizing", "grids", "containers", "aspect-ratios", "density"],
+    settings: ["sizing", "grids", "containers", "aspect-ratios", "density", "alignment"],
   },
   {
     id: "shape", title: "Shape & Edges",
-    subtitle: "Radii, borders, strokes, dividers, shape language.",
+    subtitle: "Radii, borders, strokes, dividers, shape language, iconography.",
     description: "Defines how elements are physically outlined and constructed.",
-    settings: ["radii", "borders", "strokes", "dividers", "shape-language"],
+    settings: ["radii", "borders", "strokes", "dividers", "shape-language", "iconography"],
   },
   {
     id: "surfaces", title: "Surfaces & Depth",
-    subtitle: "Shadows, elevation, opacity, blur, surface treatment.",
+    subtitle: "Shadows, elevation, opacity, blur, surface treatment, gradients.",
     description: "Defines how elements separate from their background and from one another.",
-    settings: ["shadows", "elevation", "opacity", "blur", "surface-treatment"],
+    settings: ["shadows", "elevation", "opacity", "blur", "surface-treatment", "gradients"],
   },
   {
-    id: "behavior", title: "Behavior",
-    subtitle: "Motion, easing, transition durations, interaction states.",
+    id: "behavior", title: "Controls & Behavior",
+    subtitle: "Buttons, inputs, selections, motion, easing, transition durations.",
     description: "Defines how the interface responds and changes over time.",
-    settings: ["buttons", "motion", "easing", "transition-durations", "interaction-states"],
+    settings: ["buttons", "inputs", "selections", "motion", "easing", "transition-durations", "interaction-states"],
   },
 ] as const;
 
 export type FormSettingId = typeof FORM_GROUPS[number]["settings"][number] | "spacing";
 export const FORM_SETTING_LABELS: Record<FormSettingId, string> = {
+  alignment: "Alignment", iconography: "Iconography", gradients: "Gradients", inputs: "Inputs", selections: "Selections",
   buttons: "Buttons", sizing: "Size & Space", spacing: "Spacing", grids: "Grids", containers: "Containers",
   "aspect-ratios": "Aspect ratios", density: "Density", radii: "Radii", borders: "Borders",
   strokes: "Strokes", dividers: "Dividers", "shape-language": "Shape language",

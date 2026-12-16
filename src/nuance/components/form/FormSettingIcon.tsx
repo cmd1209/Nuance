@@ -1,5 +1,5 @@
 import {
-  AlignJustify, Blend, Droplets, Grid2X2, Layers, MousePointerClick, MoveRight,
+  AlignHorizontalJustifyCenter, AlignJustify, Blend, Droplets, Grid2X2, Layers, ListChecks, MousePointerClick, MoveRight, Rainbow, Smile, TextCursorInput,
   PaintBucket, PanelsTopLeft, PenLine, Proportions, Radius, RectangleHorizontal, Scaling,
   SeparatorHorizontal, Shapes, Spline, Square, SquarePadding, SquareStack, Timer,
   type LucideIcon,
@@ -7,6 +7,11 @@ import {
 import type { FormSettingId } from "../../domain/form";
 
 const FORM_SETTING_ICONS: Record<FormSettingId, LucideIcon> = {
+  alignment: AlignHorizontalJustifyCenter,
+  iconography: Smile,
+  gradients: Rainbow,
+  inputs: TextCursorInput,
+  selections: ListChecks,
   buttons: RectangleHorizontal,
   spacing: SquarePadding,
   sizing: Scaling,
