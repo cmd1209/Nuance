@@ -34,7 +34,7 @@ export function ColorSpectrum({ composition, children }: { composition: Composit
       </div>
     </div>
     {expanded && <div className="color-spectrum"><section id={id} aria-label="Extended palette" className="color-spectrum__content">
-      <header className="color-spectrum__heading"><h2>Shades</h2><p>· Original color</p></header>
+      <header className="color-spectrum__heading"><h2>Shades</h2></header>
       {families.map(family => {
         const shadePreview = preview?.colorId === family.id ? family.shades.find(shade => shade.step === preview.step) : undefined;
         const copied = shadePreview && feedback?.hex === shadePreview.hex ? feedback.copied : undefined;
@@ -61,7 +61,7 @@ export function ColorSpectrum({ composition, children }: { composition: Composit
             onPointerEnter={event => { if (event.pointerType !== "touch") showShade(family.id, shade.step, event.currentTarget); }}
             onFocus={event => showShade(family.id, shade.step, event.currentTarget)}
             onClick={event => { showShade(family.id, shade.step, event.currentTarget); void copyHex(shade.hex); }}>
-            <span className="color-spectrum__chip" style={{ backgroundColor: shade.hex }} aria-hidden="true" /><span>{shade.step}{shade.original ? " ·" : ""}</span>
+            <span className="color-spectrum__chip" style={{ backgroundColor: shade.hex }} aria-hidden="true" />
           </button>)}
           {shadePreview && preview && <div id={`${id}-preview`} className="color-spectrum__preview" data-below={preview.below}
             style={{ left: `clamp(0px, ${preview.left}px, max(0px, calc(100% - 224px)))` }} aria-label="Color swatch preview">
