@@ -341,19 +341,6 @@
     gap: var(--gap-sm);
 }
 
-.composition-actions {
-    display: flex;
-    /* Every composition ends with its actions, inside the stage surface. */
-    order: 1;
-    flex-shrink: 0;
-    align-self: stretch;
-    margin-top: auto;
-    padding-block: var(--padding-sm);
-    align-items: center;
-    justify-content: center;
-    gap: var(--gap-sm);
-}
-
 /* A grid track animates between zero and the readout's natural wrapped height. */
 .composition-proportions {
     display: grid;

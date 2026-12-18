@@ -1,12 +1,13 @@
 import { useId, useMemo, useState, type ReactNode } from "react";
 import { Check, Copy, SlidersVertical } from "lucide-react";
-import type { Composition } from "../domain/composition";
+import { paletteAttribution, type Composition } from "../domain/composition";
 import { colorSpectrum } from "../domain/colorSpectrum";
 import { Button } from "./Button";
+import { EditorHeader } from "./EditorHeader";
 import "./color-spectrum.css";
 
 /** A read-only view of derived shades; the saved composition remains the source of truth. */
-export function ColorSpectrum({ composition, children }: { composition: Composition; children?: ReactNode }) {
+export function ColorSpectrum({ composition, actions, children }: { composition: Composition; actions?: ReactNode; children?: ReactNode }) {
   const [expanded, setExpanded] = useState(false);
   const [preview, setPreview] = useState<{ colorId: string; step: number; left: number; below: boolean } | null>(null);
   const [feedback, setFeedback] = useState<{ hex: string; copied: boolean } | null>(null);
@@ -26,13 +27,12 @@ export function ColorSpectrum({ composition, children }: { composition: Composit
   }
   const families = useMemo(() => expanded ? composition.colors.map((color, index) => ({ ...colorSpectrum(color.hex), id: color.id, name: color.name || `Color ${index + 1}` })) : [], [composition.colors, expanded]);
   return <>
-    <div className="composition-actions color-composition-actions" role="group" aria-label="Composition actions">
-      <div className="color-composition-actions__tools">{children}</div>
-      <div className="color-composition-actions__advanced">
-    <Button className="composition-action color-spectrum__toggle" aria-label="Advanced" title="Advanced colors" aria-expanded={expanded} aria-controls={id} onClick={() => { setExpanded(previous => !previous); setPreview(null); setFeedback(null); }}
-      leadingIcon={<SlidersVertical size={20} aria-hidden="true" />} />
-      </div>
-    </div>
+    <EditorHeader className="editor-header--artwork" name={<h2>{paletteAttribution(composition)}</h2>} label="Composition actions" actions={<>
+      {actions}
+      <Button className="composition-action color-spectrum__toggle" aria-label="Advanced" title="Advanced colors" aria-expanded={expanded} aria-controls={id} onClick={() => { setExpanded(previous => !previous); setPreview(null); setFeedback(null); }}
+        leadingIcon={<SlidersVertical size={20} aria-hidden="true" />} />
+    </>} />
+    {children}
     {expanded && <div className="color-spectrum"><section id={id} aria-label="Extended palette" className="color-spectrum__content">
       <header className="color-spectrum__heading"><h2>Shades</h2></header>
       {families.map(family => {

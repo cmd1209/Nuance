@@ -21,7 +21,7 @@ import type { DesignCategoryId, FoundationSectionId } from "./domain/categories"
 import { applicationReducer, createApplicationState } from "./state/application";
 import { SectionLayout } from "./components/SectionLayout";
 import { SectionNavigation } from "./components/SectionNavigation";
-import { MAX_COLORS, paletteAttribution } from "./domain/composition";
+import { MAX_COLORS } from "./domain/composition";
 import { nextColor } from "./domain/palettes";
 import { activeComposition, createEditorState, editorReducer } from "./state/editor";
 import { Artwork } from "./components/Artwork";
@@ -178,30 +178,30 @@ export default function NuanceApp() {
         : "Explore color and proportion."}>
       {editing ? <section id="color-edit-panel" role="tabpanel" aria-labelledby="color-edit-tab" className="nuance-workspace">
         <div className="nuance-stage">
-          <div className="artwork-anchor">
-            <p className="composition-source__name">{paletteAttribution(composition)}</p>
-            <Artwork composition={composition} selectedColorId={state.selectedColorId}
-              onSelect={id => { dispatch({ type: "select-color", colorId: id }); setAdjusting(true); }}
-              onAdjust={id => { dispatch({ type: "select-color", colorId: id }); setAdjusting(true); }}
-              onRemove={colorId => { dispatch({ type: "remove", colorId }); closeEditor(); }}
-              onResize={(splitId, ratio) => dispatch({ type: "resize", splitId, ratio })} />
-            {adjusting && selected && <ColorEditor color={selected} onChange={hex => dispatch({ type: "color", colorId: selected.id, hex })} onClose={closeEditor} />}
-          </div>
-          <ColorSpectrum key={composition.id} composition={composition}>
+          <ColorSpectrum key={composition.id} composition={composition} actions={<>
             {(composition.historical || composition.curated) && <Button className="composition-action" aria-label="Reset composition"
               title="Reset composition to its original colors and proportions"
               onClick={() => { dispatch({ type: "reset" }); closeEditor(); setNotice((composition.historical ?? composition.curated)?.originalColorCount === 2 ? "Original pair restored with a Nuance-generated third color for the editor." : composition.curated ? "Original Werner · Nuance combination restored." : "Original Wada combination restored."); }}
               leadingIcon={<RotateCcw size={20} aria-hidden="true" />} />}
-            <Button className="composition-action composition-add" disabled={composition.colors.length >= MAX_COLORS}
-              aria-label={composition.colors.length >= MAX_COLORS ? "Add color — maximum of six colors reached" : "Add color"}
-              title={composition.colors.length >= MAX_COLORS ? "Maximum of six colors reached" : "Add a harmonizing color"}
-              onClick={() => { dispatch({ type: "add", hex: nextColor(composition) }); closeEditor(); }}><Icon name="plus" size={20} /></Button>
             <Button className="composition-action" onClick={saveToAccount}
               disabled={saving || account.authLoading || !!account.user && account.dataLoading || libraryFull}
               aria-label={saving ? "Saving composition…" : libraryFull ? `Save composition — limit reached (${MAX_SAVED_COMPOSITIONS}/${MAX_SAVED_COMPOSITIONS})` : "Save composition"}
               aria-busy={saving}
               title={libraryFull ? "Delete a composition in Saved to make room. Existing saves can still be updated." : saving ? "Saving composition…" : "Save composition"}
               leadingIcon={<HeartPlus size={20} aria-hidden="true" />} />
+            <Button className="composition-action composition-add" disabled={composition.colors.length >= MAX_COLORS}
+              aria-label={composition.colors.length >= MAX_COLORS ? "Add color — maximum of six colors reached" : "Add color"}
+              title={composition.colors.length >= MAX_COLORS ? "Maximum of six colors reached" : "Add a harmonizing color"}
+              onClick={() => { dispatch({ type: "add", hex: nextColor(composition) }); closeEditor(); }}><Icon name="plus" size={20} /></Button>
+          </>}>
+            <div className="artwork-anchor">
+              <Artwork composition={composition} selectedColorId={state.selectedColorId}
+                onSelect={id => { dispatch({ type: "select-color", colorId: id }); setAdjusting(true); }}
+                onAdjust={id => { dispatch({ type: "select-color", colorId: id }); setAdjusting(true); }}
+                onRemove={colorId => { dispatch({ type: "remove", colorId }); closeEditor(); }}
+                onResize={(splitId, ratio) => dispatch({ type: "resize", splitId, ratio })} />
+              {adjusting && selected && <ColorEditor color={selected} onChange={hex => dispatch({ type: "color", colorId: selected.id, hex })} onClose={closeEditor} />}
+            </div>
           </ColorSpectrum>
         </div>
       </section> : <>

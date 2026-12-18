@@ -149,7 +149,8 @@ try {
     await page.setViewportSize({width,height:900});
     const geometry=await switcher.evaluate(node=>({overflow:document.documentElement.scrollWidth>innerWidth,buttons:[...node.querySelectorAll('button')].map(button=>({width:button.getBoundingClientRect().width,height:button.getBoundingClientRect().height,overflow:button.scrollWidth>button.clientWidth}))}));
     assert.equal(geometry.overflow,false,`page fits at ${width}`);
-    assert.ok(geometry.buttons.every(button=>button.width>=44&&button.height>=44&&!button.overflow),JSON.stringify(geometry));
+    const controlHeight=await page.evaluate(()=>(()=>{const probe=document.createElement('div');probe.style.height='var(--control-height)';document.body.append(probe);const height=probe.getBoundingClientRect().height;probe.remove();return height;})());
+    assert.ok(geometry.buttons.every(button=>button.width>=controlHeight&&button.height>=controlHeight&&!button.overflow),JSON.stringify(geometry));
     await switcher.scrollIntoViewIfNeeded();
     await page.screenshot({path:`${artifacts}/switcher-${width}.png`});
   }

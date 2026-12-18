@@ -75,7 +75,7 @@
     line-height: var(--caption-line-height);
 }
 
-/* The editing stage supplies one continuous gradient through its bottom actions. */
+/* The editor stage supplies the specimen surface; its header owns the actions. */
 .nuance-stage > .type-specimen {
     background: transparent;
 }

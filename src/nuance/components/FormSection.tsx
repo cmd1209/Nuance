@@ -312,6 +312,33 @@ export function FormSection({ hidden, onViewChange, account = GUEST_ACCOUNT, onS
       focusEditor.current = false;
     }
   }, [hidden, view, selection]);
+  function resetCurrentEditor() {
+    switch (selection) {
+      case "alignment": setAlignment(structuredClone(resetAlignment)); break;
+      case "gradients": setGradients(structuredClone(resetGradients)); break;
+      case "grids": setGrids(structuredClone(resetGrids)); break;
+      case "containers": setContainers(structuredClone(resetContainers)); break;
+      case "density": setDensity(structuredClone(resetDensity)); break;
+      case "surface-treatment": setSurfaces(structuredClone(resetSurfaces)); break;
+      case "buttons": setButtons(structuredClone(resetButtons)); setEditorRevision(previous => previous + 1); break;
+      case "interaction-states": setInteractions(structuredClone(resetInteractions)); setEditorRevision(previous => previous + 1); break;
+      case "sizing":
+        setSpacing(structuredClone(resetSpacing)); setSizing(structuredClone(resetSizing));
+        setEditorRevision(previous => previous + 1); setValid(true); break;
+      case "borders": setBorders(structuredClone(resetBorders)); break;
+      case "radii": setRadii(structuredClone(resetRadii)); break;
+    }
+    setNotice("");
+  }
+  const actionName = selection === "sizing" ? "Size & Space" : selection === "surface-treatment" ? "surface treatment"
+    : selection === "interaction-states" ? "interaction states" : selection === "radii" || selection === "borders" ? `${selection} scheme` : selection;
+  const editorActions = <>
+    <Button className="composition-action" aria-label={`Reset ${actionName}`} title="Reset to the saved scheme or initial values" disabled={busy}
+      onClick={resetCurrentEditor} leadingIcon={<RotateCcw size={20} aria-hidden="true" />} />
+    <Button className="composition-action" aria-label={`Save ${actionName}`} title={`Save ${actionName}`}
+      disabled={busy || (selection === "sizing" ? !valid : !aliasValid) || account.authLoading || !!account.user && (studies.loading || !!studies.error)}
+      onClick={openSave} leadingIcon={<HeartPlus size={20} aria-hidden="true" />} />
+  </>;
   const definition = FOUNDATION_SECTIONS.form;
   return <SectionLayout hidden={hidden} title={definition.title} headingId="form-heading" notice={notice} description={view === "explore" ? definition.descriptions.explore : null}
     navigation={<DesignTabs prefix="form" label="Form views" value={view} options={selection ? [{ value: "explore", label: "Explore" }, { value: "edit", label: "Edit" }] : [{ value: "explore", label: "Explore" }]} onChange={changeView} />}>
@@ -338,90 +365,34 @@ export function FormSection({ hidden, onViewChange, account = GUEST_ACCOUNT, onS
     {selection && <section id="form-edit-panel" role="tabpanel" aria-labelledby="form-edit-tab" hidden={view !== "edit"}>
       <div className="nuance-stage form-editor-shell">
         <h2 id="form-editor-heading" className="form-setting__identity" tabIndex={-1}><FormSettingIcon setting={selection} />{FORM_SETTING_LABELS[selection]}</h2>
-        <FormStudySwitcher setting={selection} items={componentStudies} currentId={editingId} busy={busy || studies.loading || account.authLoading || !!studies.error}
+        <FormStudySwitcher setting={selection} items={componentStudies} currentId={editingId} actions={editorActions} busy={busy || studies.loading || account.authLoading || !!studies.error}
           onOpen={item => { openStudy(item, false); }} onNew={startDraft} onDelete={item => { void deleteStudy(item); }} />
         {account.authLoading && <p role="status">Loading your account…</p>}
         {studies.loading && <p role="status">Loading saved schemes…</p>}
         {studies.error && <div><p role="alert">{studies.error}</p><Button disabled={busy || studies.loading} onClick={() => { void studies.refresh(); }}>Retry saved schemes</Button></div>}
         {selection === "alignment" ? <>
           <AlignmentEditor value={alignment} onChange={setAlignment} />
-          <div className="composition-actions" role="group" aria-label="Alignment actions">
-            <Button className="composition-action" aria-label="Reset alignment" title="Reset alignment" disabled={busy}
-              onClick={() => { setAlignment({ ...resetAlignment }); setNotice(""); }} leadingIcon={<RotateCcw size={20} aria-hidden="true" />} />
-            <Button className="composition-action" aria-label="Save alignment" title="Save alignment"
-              disabled={busy || account.authLoading || !!account.user && (studies.loading || !!studies.error)} onClick={openSave} leadingIcon={<HeartPlus size={20} aria-hidden="true" />} />
-          </div>
         </> : selection === "gradients" ? <>
           <GradientsEditor value={gradients} onChange={setGradients} palettes={(account.saved ?? []).map(item => item.composition)} loading={account.dataLoading} error={account.error}
             onRetry={account.refresh ? () => { void account.refresh?.(); } : undefined} />
-          <div className="composition-actions" role="group" aria-label="Gradients actions">
-            <Button className="composition-action" aria-label="Reset gradients" title="Reset gradients" disabled={busy}
-              onClick={() => { setGradients(structuredClone(resetGradients)); setNotice(""); }} leadingIcon={<RotateCcw size={20} aria-hidden="true" />} />
-            <Button className="composition-action" aria-label="Save gradients" title="Save gradients"
-              disabled={busy || account.authLoading || !!account.user && (studies.loading || !!studies.error)} onClick={openSave} leadingIcon={<HeartPlus size={20} aria-hidden="true" />} />
-          </div>
         </> : selection === "grids" || selection === "containers" ? <>
           {selection === "grids" ? <GridsEditor value={grids} onChange={setGrids} studies={sizingStudies} sourceId={layoutSizingId} onSourceChange={setLayoutSizingId} />
             : <ContainersEditor value={containers} onChange={setContainers} studies={sizingStudies} sourceId={layoutSizingId} onSourceChange={setLayoutSizingId} />}
           {!layoutValid && <p role="alert">Choose a Size & Space system containing the selected token, or use a spacing role.</p>}
-          <div className="composition-actions" role="group" aria-label={`${aliasLabel} actions`}>
-            <Button className="composition-action" aria-label={`Reset ${selection}`} title={`Reset ${selection}`} disabled={busy}
-              onClick={() => { if (selection === "grids") setGrids({ ...resetGrids }); else setContainers({ ...resetContainers }); setNotice(""); }} leadingIcon={<RotateCcw size={20} aria-hidden="true" />} />
-            <Button className="composition-action" aria-label={`Save ${selection}`} title={`Save ${selection}`}
-              disabled={busy || !layoutValid || account.authLoading || !!account.user && (studies.loading || !!studies.error)} onClick={openSave} leadingIcon={<HeartPlus size={20} aria-hidden="true" />} />
-          </div>
         </> : selection === "density" ? <>
           <DensityEditor value={density} onChange={setDensity} studies={sizingStudies} sourceId={densitySizingId} onSourceChange={setDensitySizingId} />
-          <div className="composition-actions" role="group" aria-label="Density actions">
-            <Button className="composition-action" aria-label="Reset density" title="Reset density" disabled={busy}
-              onClick={() => { setDensity({ ...resetDensity }); setNotice(""); }} leadingIcon={<RotateCcw size={20} aria-hidden="true" />} />
-            <Button className="composition-action" aria-label="Save density" title="Save density"
-              disabled={busy || account.authLoading || !!account.user && (studies.loading || !!studies.error)} onClick={openSave} leadingIcon={<HeartPlus size={20} aria-hidden="true" />} />
-          </div>
         </> : selection === "surface-treatment" ? <>
           <SurfacesEditor value={surfaces} onChange={setSurfaces} />
-          <div className="composition-actions" role="group" aria-label="Surface treatment actions">
-            <Button className="composition-action" aria-label="Reset surface treatment" title="Reset surface treatment" disabled={busy}
-              onClick={() => { setSurfaces(structuredClone(resetSurfaces)); setNotice(""); }} leadingIcon={<RotateCcw size={20} aria-hidden="true" />} />
-            <Button className="composition-action" aria-label="Save surface treatment" title="Save surface treatment"
-              disabled={busy || account.authLoading || !!account.user && (studies.loading || !!studies.error)} onClick={openSave} leadingIcon={<HeartPlus size={20} aria-hidden="true" />} />
-          </div>
         </> : selection === "buttons" ? <>
           <ButtonsSetup key={`${editingId ?? "draft"}:${editorRevision}`} existing={!!activeStudy} value={buttons} onChange={setButtons} studies={sizingStudies}
             sourceId={buttonsSizingId} onSourceChange={setButtonsSizingId} onValidityChange={setButtonInputValid} />
-          <div className="composition-actions" role="group" aria-label="Buttons actions">
-            <Button className="composition-action" aria-label="Reset buttons" title="Reset buttons" disabled={busy}
-              onClick={() => { setButtons(structuredClone(resetButtons)); setEditorRevision(previous => previous + 1); setNotice(""); }} leadingIcon={<RotateCcw size={20} aria-hidden="true" />} />
-            <Button className="composition-action" aria-label="Save buttons" title="Save buttons"
-              disabled={busy || !buttonsValid || account.authLoading || !!account.user && (studies.loading || !!studies.error)} onClick={openSave} leadingIcon={<HeartPlus size={20} aria-hidden="true" />} />
-          </div>
         </> : selection === "interaction-states" ? <>
           <InteractionStatesEditor key={`${editingId ?? "draft"}:${editorRevision}`} value={interactions} onChange={setInteractions} />
-          <div className="composition-actions" role="group" aria-label="Interaction states actions">
-            <Button className="composition-action" aria-label="Reset interaction states" title="Reset interaction states" disabled={busy}
-              onClick={() => { setInteractions({ ...resetInteractions }); setEditorRevision(previous => previous + 1); setNotice(""); }} leadingIcon={<RotateCcw size={20} aria-hidden="true" />} />
-            <Button className="composition-action" aria-label="Save interaction states" title="Save interaction states"
-              disabled={busy || account.authLoading || !!account.user && (studies.loading || !!studies.error)} onClick={openSave} leadingIcon={<HeartPlus size={20} aria-hidden="true" />} />
-          </div>
         </> : selection === "sizing" ? <>
           <SizeSpaceEditor key={`${editingId ?? "draft"}:${editorRevision}`} value={sizing} spacing={spacing} onChange={setSizing} onSpacingChange={setSpacing} onValidityChange={setValid} />
-          <div className="composition-actions" role="group" aria-label="Size & Space actions">
-            <Button className="composition-action" aria-label="Reset Size & Space" title="Reset to the selected study or initial curve"
-              disabled={busy} onClick={() => { setSpacing({ ...resetSpacing }); setSizing({ ...resetSizing, points: [...resetSizing.points], positions: [...resetSizing.positions] }); setEditorRevision(previous => previous + 1); setValid(true); setNotice(""); }}
-              leadingIcon={<RotateCcw size={20} aria-hidden="true" />} />
-            <Button className="composition-action" aria-label="Save Size & Space" title="Save Size & Space"
-              disabled={busy || !valid || account.authLoading || !!account.user && (studies.loading || !!studies.error)}
-              onClick={openSave} leadingIcon={<HeartPlus size={20} aria-hidden="true" />} />
-          </div>
         </> : (selection === "radii" || selection === "borders") ? <>
           {selection === "borders" ? <BordersEditor value={borders} onChange={setBorders} studies={sizingStudies} sourceId={bordersSizingId} onSourceChange={setBordersSizingId} onCreateSizing={() => select("sizing")} />
             : <RadiiEditor value={radii} onChange={setRadii} studies={sizingStudies} sourceId={radiiSizingId} onSourceChange={setRadiiSizingId} onCreateSizing={() => select("sizing")} />}
-          <div className="composition-actions" role="group" aria-label={`${aliasLabel} scheme actions`}>
-            <Button className="composition-action" aria-label={`Reset ${selection} scheme`} title={`Reset ${selection} scheme`} disabled={busy}
-              onClick={() => { if (selection === "borders") setBorders({ ...resetBorders, widths: { ...resetBorders.widths } }); else if (selection === "radii") setRadii({ ...resetRadii }); else setSpacing({ ...resetSpacing }); setNotice(""); }} leadingIcon={<RotateCcw size={20} aria-hidden="true" />} />
-            <Button className="composition-action" aria-label={`Save ${selection} scheme`} title={`Save ${selection} scheme`}
-              disabled={busy || !aliasValid || account.authLoading || !!account.user && (studies.loading || !!studies.error)} onClick={openSave} leadingIcon={<HeartPlus size={20} aria-hidden="true" />} />
-          </div>
         </> : <>
           <p>The {FORM_SETTING_LABELS[selection].toLowerCase()} editor is coming next.</p>
           <Button onClick={() => {

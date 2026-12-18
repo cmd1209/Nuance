@@ -1,3 +1,4 @@
+import { EditorHeader } from "./EditorHeader";
 import type { FormEditRequest } from "./FormSection";
 import type { DesignDensity } from "../domain/density";
 import { DesignExportDialog } from "./DesignExportDialog";
@@ -299,16 +300,14 @@ export function DesignsSection({ account, hidden, onSavedColors, onExploreColors
     saved: "Your saved designs.",
     edit: "",
   };
-  const designIdentity = <div className="designs-template-controls">
-    <h2 className="designs-template-controls__title" title={savedDocument?.name ?? "Untitled design"} aria-live="polite">{savedDocument?.name ?? "Untitled design"}</h2>
-    <div className="designs-document-actions" role="group" aria-label="Design actions">
+  const designIdentity = <EditorHeader className="designs-template-controls" sticky={false} label="Design actions" actionsClassName="designs-document-actions" name={<h2 className="designs-template-controls__title" title={savedDocument?.name ?? "Untitled design"} aria-live="polite">{savedDocument?.name ?? "Untitled design"}</h2>} actions={<>
       <Button className="composition-action" aria-label="Reload design" title="Reload the saved design" disabled={!activeDesign || busy}
         onClick={() => {
           if (activeDesign && (!dirty || window.confirm("Reload this design and discard your unsaved changes?"))) {
             restoreDesign(activeDesign); setNotice("Saved design restored.");
           }
         }} leadingIcon={<RotateCcw size={20} aria-hidden="true" />} />
-      <Button className="composition-action" variant="primary" aria-label="Save design" title={!savedDocument && designs.saved.length >= MAX_SAVED_DESIGNS ? "Delete a design in Saved to make room." : "Save design"}
+      <Button className="composition-action" aria-label="Save design" title={!savedDocument && designs.saved.length >= MAX_SAVED_DESIGNS ? "Delete a design in Saved to make room." : "Save design"}
         disabled={inspectorDirty || !complete || busy || designs.loading || !!designs.error || !savedDocument && designs.saved.length >= MAX_SAVED_DESIGNS} aria-busy={busy}
         onClick={() => { setError(""); setDialog("save"); }} leadingIcon={<HeartPlus size={20} aria-hidden="true" />} />
       <DesignToolbarMenu label="More design actions" icon={<Ellipsis size={20} aria-hidden="true" />}>
@@ -326,8 +325,7 @@ export function DesignsSection({ account, hidden, onSavedColors, onExploreColors
             }} leadingIcon={<Download size={16} aria-hidden="true" />}>Export design</Button>
         </>}
       </DesignToolbarMenu>
-    </div>
-  </div>;
+    </>} />;
   const previewControls = <div className={`designs-preview-controls${mobile ? " designs-template-controls--bottom" : ""}`} role="group" aria-label="Preview controls">
     <DesignTabs label="Preview template" prefix="design-template" value={template} options={templateTabs} onChange={setTemplate} />
     <div className="designs-preview-controls__tools">

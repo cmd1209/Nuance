@@ -763,6 +763,7 @@
 }
 
 .designs-template-controls {
+    flex-wrap: nowrap;
     position: relative;
     display: flex;
     align-items: center;
@@ -869,6 +870,7 @@
 
 .design-toolbar-menu {
     position: absolute;
+    z-index: 1;
     top: calc(100% + var(--gap-sm));
     right: 0;
     display: grid;
@@ -936,6 +938,12 @@
     flex: 1 1 100%;
     width: 100%;
     gap: var(--gap-sm);
+}
+
+.design-editing-bar .editor-header__name {
+    flex: 1 1 0;
+    flex-wrap: nowrap;
+    overflow: hidden;
 }
 
 .design-editing-bar .designs-template-controls__title {

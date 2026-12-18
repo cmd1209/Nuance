@@ -2,6 +2,7 @@ import { useId, useLayoutEffect, useRef, type ReactNode } from "react";
 import { TYPEFACE_CLASSIFICATION_LABELS, typefaceFamily, type Typeface } from "../../domain/typefaces";
 import { useSpecimenFont } from "./useSpecimenFont";
 import { Button } from "../Button";
+import { EditorHeader } from "../EditorHeader";
 import { ResizableTypeLine } from "./ResizableTypeLine";
 
 const SPECIMEN_ALPHABET = "AaBbCcDdEeFfGgHhIiJjKkLlMmNnOoPpQqRrSsTtUuVvWwXxYyZz";
@@ -94,10 +95,13 @@ function LoadNotice({status,classification}:{status:string;classification:Typefa
 }
 
 function SpecimenHeader({font,action,heading=false,classificationId}:{font:Typeface;action?:ReactNode;heading?:boolean;classificationId?:string}) {
+  if (heading) return <EditorHeader label="Typeface actions" name={<div className="type-specimen__identity">
+    <h2 id="types-detail-heading" tabIndex={-1}>{font.family}</h2>
+    <span className="type-specimen__metadata" title={font.sourceLabel}>{TYPEFACE_CLASSIFICATION_LABELS[font.classification]}</span>
+  </div>} actions={action} />;
   return <header className="palette-card__header">
     <div className="type-specimen__identity">
-      {heading ? <h2 id="types-detail-heading" tabIndex={-1}>{font.family}</h2>
-        : <span className="palette-card__label composition-source__name">{font.family}</span>}
+      <span className="palette-card__label composition-source__name">{font.family}</span>
       <span className="type-specimen__metadata"><span aria-hidden="true">|</span><span id={classificationId} title={font.sourceLabel}>{TYPEFACE_CLASSIFICATION_LABELS[font.classification]}</span></span>
     </div>
     {action}
@@ -117,10 +121,10 @@ export function TypefaceCard({font,active,onSelect,headerAction,disabled=false,s
     </button>
   </div>;
 }
-export function TypefaceDetail({font,active,size,onResize,alphabet=false,weight=font.loading.specimenWeight,custom=false,customText,editing=false,onTextChange,onFinishEditing,onEdit}:{font:Typeface;custom?:boolean;customText?:string;editing?:boolean;onTextChange:(text:string)=>void;onFinishEditing:()=>void;onEdit:()=>void;active:boolean;size?:number;alphabet?:boolean;weight?:number;onResize:(size:number)=>void}) {
+export function TypefaceDetail({actions,font,active,size,onResize,alphabet=false,weight=font.loading.specimenWeight,custom=false,customText,editing=false,onTextChange,onFinishEditing,onEdit}:{font:Typeface;custom?:boolean;customText?:string;editing?:boolean;onTextChange:(text:string)=>void;onFinishEditing:()=>void;onEdit:()=>void;active:boolean;size?:number;alphabet?:boolean;weight?:number;onResize:(size:number)=>void;actions?:ReactNode}) {
   const {element,status}=useSpecimenFont(font,active,weight);
   return <article className="type-specimen type-detail" aria-labelledby="types-detail-heading" data-font-id={font.id} data-font-status={status}>
-    <SpecimenHeader font={font} heading />
+    <SpecimenHeader font={font} heading action={actions} />
     <div ref={element} className="type-detail__artwork" style={{fontFamily:typefaceFamily(font),fontWeight:weight}}>
       <SpecimenQuote font={font} alphabet={alphabet} custom={custom} customText={customText} editing={editing} onTextChange={onTextChange} onFinishEditing={onFinishEditing} onEdit={onEdit} editor={{active,status,size,weight,onResize}} />
     </div>

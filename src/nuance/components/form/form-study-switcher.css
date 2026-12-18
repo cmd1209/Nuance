@@ -1,15 +1,3 @@
-.form-study-switcher {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--gap-md);
-    width: 100%;
-    max-width: var(--app-reading-width);
-    padding-bottom: var(--gap-lg);
-    text-align: start;
-}
-
 .form-study-switcher__names {
     display: flex;
     flex: 1 1 0;
@@ -19,10 +7,10 @@
 }
 
 .form-study-switcher__name.nuance-button {
-    min-width: var(--size-target-min);
+    min-width: var(--control-height);
     height: auto;
-    min-height: var(--size-target-min);
-    max-width: 100%;
+    min-height: var(--control-height);
+    max-width: min(100%, 24ch);
     padding: var(--padding-sm) var(--padding-md);
     border-radius: var(--radius-control);
     overflow-wrap: anywhere;
@@ -48,10 +36,13 @@
 }
 
 .form-study-switcher__actions .composition-action {
-    min-width: var(--size-target-min);
-    min-height: var(--size-target-min);
+    min-width: var(--control-height);
+    min-height: var(--control-height);
 }
 
 .form-study-switcher__name > span {
     min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }

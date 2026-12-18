@@ -66,6 +66,23 @@ export function TypesSection({hidden,onViewChange,account,onSignIn,favorites,sav
   }
   const full=!!selected && !canSaveTypeface(favorites.saved,selected.id);
   const definition=FOUNDATION_SECTIONS.types;
+  const typefaceActions = selected && <>
+    <Button className="composition-action" aria-label="Reset typeface" title="Reset text, size and weight" onClick={() => {
+      setSpecimenModes(previous => ({ ...previous, [selected.id]: "quote" }));
+      setCustomTexts(previous => { const next = { ...previous }; delete next[selected.id]; return next; });
+      setSpecimenSizes(previous => { const next = { ...previous }; delete next[selected.id]; return next; });
+      setSpecimenWeights(previous => ({ ...previous, [selected.id]: selected.loading.specimenWeight })); setEditingText(false);
+    }} leadingIcon={<RotateCcw size={20} aria-hidden="true" />} />
+    <Button className="composition-action" onClick={() => { void save(); }} disabled={saving || account.authLoading || favorites.loading || !!account.user && account.dataLoading || full}
+      aria-busy={saving} aria-label={saving ? "Saving typeface…" : full ? `Save typeface — limit reached (${MAX_SAVED_TYPEFACES}/${MAX_SAVED_TYPEFACES})` : "Save typeface"}
+      title={full ? "Delete a typeface in Saved to make room." : saving ? "Saving typeface…" : "Save typeface"} leadingIcon={<HeartPlus size={20} aria-hidden="true" />} />
+    <Button className="composition-action" onClick={() => { setSpecimenModes(previous => ({ ...previous, [selected.id]: nextMode })); setEditingText(nextMode === "edit"); }}
+      aria-label={modeAction} title={`${modeAction} · Quote | Alphabet | Edit`}
+      leadingIcon={nextMode === "edit" ? <TextCursorInput size={20} aria-hidden="true" /> : nextMode === "quote" ? <MessageSquareQuote size={20} aria-hidden="true" /> : <CaseSensitive size={20} aria-hidden="true" />} />
+    <Button className="composition-action" disabled={weights.length < 2} aria-label={weightAction} title={weightAction}
+      onClick={() => setSpecimenWeights(previous => ({ ...previous, [selected.id]: nextWeight }))}
+      leadingIcon={<TypeOutline size={20} aria-hidden="true" />} />
+  </>;
   return <SectionLayout hidden={hidden} title={definition.title} headingId="types-heading" notice={notice} description={definition.descriptions[state.view]}
     navigation={<SectionNavigation prefix="types" label="Type views" value={state.view} hasDraft={!!selected} onChange={changeView} />}>
     <section id="types-explore-panel" role="tabpanel" aria-labelledby="types-explore-tab" hidden={state.view !== "explore"}>
@@ -82,26 +99,10 @@ export function TypesSection({hidden,onViewChange,account,onSignIn,favorites,sav
         }} onSignIn={onSignIn} onExplore={()=>{changeView("explore");document.getElementById("types-explore-tab")?.focus({preventScroll:true});}} />
     </section>
     {selected && <section id="types-edit-panel" className="nuance-stage" role="tabpanel" aria-labelledby="types-edit-tab" hidden={state.view !== "edit"}>
-      <TypefaceDetail key={selected.id} font={selected} active={!hidden && state.view === "edit"} size={specimenSizes[selected.id]} alphabet={alphabet} weight={weight} custom={mode==="edit"} customText={customTexts[selected.id]} editing={editingText}
+      <TypefaceDetail actions={typefaceActions} key={selected.id} font={selected} active={!hidden && state.view === "edit"} size={specimenSizes[selected.id]} alphabet={alphabet} weight={weight} custom={mode==="edit"} customText={customTexts[selected.id]} editing={editingText}
         onTextChange={text=>setCustomTexts(previous=>({...previous,[selected.id]:text}))} onFinishEditing={()=>setEditingText(false)} onEdit={()=>setEditingText(true)}
         onResize={size=>setSpecimenSizes(previous=>({...previous,[selected.id]:size}))} />
-      <div className="composition-actions" role="group" aria-label="Typeface actions">
-        <Button className="composition-action" onClick={()=>{setSpecimenModes(previous=>({...previous,[selected.id]:nextMode}));setEditingText(nextMode==="edit");}}
-          aria-label={modeAction} title={`${modeAction} · Quote | Alphabet | Edit`}
-          leadingIcon={nextMode==="edit"?<TextCursorInput size={20} aria-hidden="true" />:nextMode==="quote"?<MessageSquareQuote size={20} aria-hidden="true" />:<CaseSensitive size={20} aria-hidden="true" />} />
-        <Button className="composition-action" aria-label="Reset typeface" title="Reset text, size and weight" onClick={()=>{
-          setSpecimenModes(previous=>({...previous,[selected.id]:"quote"}));
-          setCustomTexts(previous=>{const next={...previous};delete next[selected.id];return next;});
-          setSpecimenSizes(previous=>{const next={...previous};delete next[selected.id];return next;});
-          setSpecimenWeights(previous=>({...previous,[selected.id]:selected.loading.specimenWeight}));setEditingText(false);
-        }} leadingIcon={<RotateCcw size={20} aria-hidden="true" />} />
-        <Button className="composition-action" disabled={weights.length<2} aria-label={weightAction} title={weightAction}
-          onClick={()=>setSpecimenWeights(previous=>({...previous,[selected.id]:nextWeight}))}
-          leadingIcon={<TypeOutline size={20} aria-hidden="true" />} />
-        <Button className="composition-action" onClick={()=>{void save();}} disabled={saving||account.authLoading||favorites.loading||!!account.user&&account.dataLoading||full}
-          aria-busy={saving} aria-label={saving?"Saving typeface…":full?`Save typeface — limit reached (${MAX_SAVED_TYPEFACES}/${MAX_SAVED_TYPEFACES})`:"Save typeface"}
-          title={full?"Delete a typeface in Saved to make room.":saving?"Saving typeface…":"Save typeface"} leadingIcon={<HeartPlus size={20} aria-hidden="true" />} />
-      </div>
+
     </section>}
   </SectionLayout>;
 }

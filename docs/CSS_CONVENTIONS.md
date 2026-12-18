@@ -122,6 +122,12 @@ These styles belong in `interface-controls.css`, rather than another component's
 stylesheet. Form editors share `.interface-editor` for reading width and UI
 typography; preview artwork keeps its own selected design tokens.
 
+All editors use `EditorHeader` for the current name and actions. Its shared
+styles live in `editor-header.css`; do not recreate bottom toolbars or separate
+name/action layouts. Standalone headers stick beneath the measured section
+heading. Use `sticky={false}` only when the header is embedded in an existing
+sticky heading or mobile editing bar.
+
 ### Shared heading hierarchy
 
 Nuance's UI headings are defined once in `src/nuance/nuance.css`, scoped to `.nuance-app`:

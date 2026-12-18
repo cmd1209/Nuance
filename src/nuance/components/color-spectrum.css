@@ -1,25 +1,3 @@
-.composition-actions.color-composition-actions {
-    align-self: center;
-    width: min(100%, var(--artwork-width));
-}
-
-.color-composition-actions::before {
-    flex: 1;
-    content: "";
-}
-
-.color-composition-actions__tools {
-    display: flex;
-    align-items: center;
-    gap: var(--gap-sm);
-}
-
-.color-composition-actions__advanced {
-    display: flex;
-    flex: 1;
-    justify-content: flex-end;
-}
-
 .color-spectrum {
     order: 2;
     width: min(100%, var(--artwork-width));
@@ -48,13 +26,6 @@
     align-items: baseline;
     justify-content: space-between;
     gap: var(--gap-sm);
-}
-
-.color-spectrum__heading p {
-    margin: 0;
-    color: var(--color-text-secondary);
-    font-size: var(--caption-font-size);
-    line-height: var(--caption-line-height);
 }
 
 .color-spectrum__identity {

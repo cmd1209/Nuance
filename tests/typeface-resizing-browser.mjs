@@ -14,6 +14,11 @@ const quote=page.getByRole('slider',{name:'Quote size',exact:true});
 const captionSize=()=>page.locator('.type-detail .type-specimen__quote-caption').evaluate(el=>getComputedStyle(el).fontSize);
 const size=handle=>handle.getAttribute('aria-valuenow').then(Number);
 const explore=()=>page.getByRole('tab',{name:'Explore',exact:true}).click();
+async function showQuote(){
+  const edit=page.getByRole('button',{name:'Edit text',exact:true});
+  if(await edit.count())await edit.click();
+  await page.getByRole('button',{name:'Show quote',exact:true}).click();
+}
 async function aligned(){
   await page.waitForFunction(()=>[...document.querySelectorAll('#types-edit-panel .type-line')].every(line=>{
     const marker=line.querySelector('.type-line__baseline-marker').getBoundingClientRect();
@@ -29,7 +34,7 @@ async function aligned(){
 }
 try{
   await page.goto(base);
-  await page.getByRole('navigation',{name:'Design exploration'}).getByRole('button',{name:'Type',exact:true}).click();
+  await page.getByRole('button',{name:'Explore Type',exact:true}).click();
   assert.equal(await page.getByRole('slider').count(),0,'discovery specimens stay read-only');
   const exploreSize=fontId=>page.locator(`#types-explore-panel [data-font-id="${fontId}"] .type-specimen__quote-text`).evaluate(el=>parseFloat(getComputedStyle(el).fontSize));
   assert.equal(await exploreSize('google-fonts:dm-serif-display'),28,'Explore defaults to 28px');
@@ -47,11 +52,11 @@ try{
   assert.equal(await page.locator('.type-detail .type-specimen__quote-text').textContent(),'AaBbCcDdEeFfGgHhIiJjKkLlMmNnOoPpQqRrSsTtUuVvWwXxYyZz');
   assert.equal(await page.locator('.type-detail .type-specimen__quote-caption').count(),0,'alphabet mode hides attribution');
   assert.equal(await size(alphabet),original,'toggling keeps the text size');
-  assert.equal(await page.getByRole('button',{name:'Show quote',exact:true}).getAttribute('aria-pressed'),'true');
+  assert.equal(await page.getByRole('button',{name:'Edit text',exact:true}).isVisible(),true);
   await aligned();
   await alphabet.focus();await alphabet.press('ArrowUp');assert.equal(await size(alphabet),original+1);
   await alphabet.press('ArrowDown');
-  await page.getByRole('button',{name:'Show quote',exact:true}).press('Space');
+  await showQuote();
   assert.equal(await page.locator('.type-detail .type-specimen__quote-text').textContent(),originalText);
   assert.equal(await captionSize(),captionOriginal);
   assert.equal(await size(quote),original);
@@ -92,7 +97,7 @@ try{
   await page.getByRole('button',{name:'Show alphabet',exact:true}).click();
   await weightButton().click();assert.equal(await renderedWeight(),500,'weight changes also apply to alphabet mode');
   await aligned();assert.equal(await size(alphabet),28,'changing weight keeps the text size');
-  await page.getByRole('button',{name:'Show quote',exact:true}).click();assert.equal(await renderedWeight(),500);
+  await showQuote();assert.equal(await renderedWeight(),500);
   await explore();
   assert.equal(await page.locator('#types-explore-panel [data-font-id="google-fonts:inter"] .type-specimen__quote-text').evaluate(el=>Number(getComputedStyle(el).fontWeight)),500,'Explore reflects the edited weight');
   await page.getByRole('button',{name:'Preview Inter',exact:true}).click();
@@ -109,12 +114,12 @@ try{
     await aligned();assert.equal(await size(alphabet),192);
     assert.equal(await page.locator('.type-detail .type-specimen__quote-caption').count(),0);
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'alphabet must wrap within the specimen');
-    await page.getByRole('button',{name:'Show quote',exact:true}).click();
+    await showQuote();
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'large text must wrap without page overflow');
     assert.ok(await page.locator('#types-edit-panel').evaluate(stage=>{
-      const actions=stage.querySelector('.composition-actions'),specimen=stage.querySelector('.type-specimen');
-      return actions.getBoundingClientRect().top>=specimen.getBoundingClientRect().bottom-1 && getComputedStyle(stage).backgroundImage.includes('linear-gradient');
-    }),'actions stay below the specimen inside the gradient');
+      const header=stage.querySelector('.editor-header'),artwork=stage.querySelector('.type-detail__artwork');
+      return header.querySelector('[aria-label="Typeface actions"]')!==null && header.getBoundingClientRect().bottom<=artwork.getBoundingClientRect().top+1 && getComputedStyle(stage).backgroundImage.includes('linear-gradient');
+    }),'actions stay in the header above the specimen inside the gradient');
     await page.screenshot({path:`${artifacts}/baseline-${width}.png`,fullPage:true});
   }
   assert.deepEqual(errors,[]);

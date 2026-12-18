@@ -122,7 +122,7 @@ page.on('dialog',()=>confirmations++);
 try {
   await page.goto(base); await click('View Design');
   await page.getByRole('heading',{name:'Recent studio',exact:true}).waitFor();
-  assert.equal(await title.locator('..').getAttribute('class'),'designs-template-controls');
+  assert.equal(await title.locator('..').evaluate(node=>node.closest('.designs-template-controls')!==null),true);
   assert.equal(await surface.getAttribute('data-template'),'dashboard');
   assert.equal(await surface.getAttribute('data-density'),'spacious');
   assert.equal(await surface.getAttribute('data-sizing-id'),sizingStudy.id);
@@ -141,7 +141,7 @@ try {
   assert.equal(await title.textContent(),longName);
   for(const width of [1440,1100,1025]) {
     await page.setViewportSize({width,height:900});
-    const geometry=await title.locator('..').evaluate(node=>({
+    const geometry=await page.locator('.designs-template-controls').evaluate(node=>({
       overflow:document.documentElement.scrollWidth>innerWidth,
       parent:node.getBoundingClientRect().toJSON(),title:node.querySelector('h2').getBoundingClientRect().toJSON(),
       actions:node.querySelector('[aria-label="Design actions"]').getBoundingClientRect().toJSON(),

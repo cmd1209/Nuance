@@ -1,0 +1,57 @@
+.editor-header {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--gap-sm) var(--gap-lg);
+    width: 100%;
+    min-width: 0;
+    padding-block: var(--padding-sm);
+    background: var(--color-bg-canvas);
+    text-align: start;
+}
+
+.editor-header--sticky {
+    position: sticky;
+    top: var(--section-heading-height, 0px);
+    z-index: calc(var(--z-section-heading) - 1);
+}
+
+.editor-header--embedded {
+    padding-block: 0;
+    background: transparent;
+}
+
+.editor-header__name {
+    display: flex;
+    flex: 0 1 auto;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--gap-sm);
+    min-width: 0;
+    max-width: 100%;
+}
+
+.editor-header__name h2 {
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+}
+
+.editor-header__actions {
+    display: flex;
+    flex: 0 0 auto;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--gap-xs);
+    min-width: 0;
+}
+
+.editor-header--artwork {
+    max-width: var(--artwork-width);
+}
+
+.editor-header--reading {
+    max-width: var(--app-reading-width);
+}

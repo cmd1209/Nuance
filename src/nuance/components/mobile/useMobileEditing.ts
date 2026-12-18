@@ -33,7 +33,8 @@ export function useMobileEditing(root:RefObject<HTMLDivElement>) {
       if(field && keyboardReduced)sawKeyboard=true;
       const editing=media.matches && field && (!sawKeyboard || keyboardReduced);
       const heading=field?.closest(".section-layout")?.querySelector(".section-layout__heading");
-      const clearance=(heading?.getBoundingClientRect().height??0)+16;
+      const editorHeader=field?.closest(".section-layout")?.querySelector(".editor-header--sticky");
+      const clearance=(heading?.getBoundingClientRect().height??0)+(editorHeader?.getBoundingClientRect().height??0)+16;
       app!.style.setProperty("--mobile-viewport-height",`${height}px`);
       app!.style.setProperty("--mobile-viewport-bottom",`${top+height}px`);
       app!.style.setProperty("--mobile-editor-height",`${Math.max(44,height-clearance-72)}px`);

@@ -129,7 +129,7 @@ async function statusBelowPreview() {
 try {
   await page.goto(base);await click('View Design');
   await page.getByRole('heading',{name:'Quiet studio',exact:true}).waitFor();
-  const identity=title.locator('..');
+  const identity=page.locator('.designs-template-controls');
   assert.equal(await identity.getByRole('button',{name:'Save design',exact:true}).count(),1);
   assert.equal(await identity.getByRole('button',{name:'Reload design',exact:true}).count(),1);
   assert.equal(await identity.getByRole('button',{name:'More design actions',exact:true}).count(),1);

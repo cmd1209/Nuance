@@ -21,7 +21,7 @@ async function makePage(mobile){
  });
  await context.route('**/*',route=>new URL(route.request().url()).origin===new URL(base).origin?route.continue():route.fulfill({status:200,contentType:'application/json',body:'[]'}));
  const page=await context.newPage();page.setDefaultTimeout(8000);page.on('pageerror',error=>errors.push(error.message));
- await page.goto(base);await page.getByRole('heading',{name:'Color',exact:true}).waitFor();
+ await page.goto(base);await page.getByRole('button',{name:'Explore Color',exact:true}).click();await page.getByRole('heading',{name:'Color',exact:true}).waitFor();
  return page;
 }
 async function setKeyboard(page,height,top=0){await page.evaluate(({height,top})=>window.testKeyboard(height,top),{height,top});await page.evaluate(()=>new Promise(requestAnimationFrame));}
